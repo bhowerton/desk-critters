@@ -1,0 +1,17 @@
+name: Pet idea
+description: Suggest a new species, companion or characteristic behavior.
+body:
+  - type: input
+    id: pet
+    attributes:
+      label: Which pet?
+      placeholder: A long-haired cat
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: What would make this pet feel familiar?
+      description: Describe a distinctive movement, expression or reaction. Only share references you have permission to publish.
+    validations:
+      required: true

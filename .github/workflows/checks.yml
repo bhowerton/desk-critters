@@ -1,0 +1,33 @@
+name: Check animation and Studio
+on:
+  workflow_call:
+    inputs:
+      upload-studio:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: pnpm test
+      - run: pnpm package:studio
+      - name: Exercise the extracted Studio download
+        run: |
+          unzip -q release/Desk-Critters-Studio.zip -d "$RUNNER_TEMP/studio"
+          node tools/check-studio.js "$RUNNER_TEMP/studio/index.html"
+      - if: inputs.upload-studio
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Desk-Critters-Studio
+          path: release/Desk-Critters-Studio.zip
+          if-no-files-found: error
+          retention-days: 7

@@ -1,0 +1,47 @@
+{
+  "name": "desk-critters",
+  "version": "0.6.0",
+  "description": "Animated 3D desktop pets for macOS and Windows",
+  "license": "(MIT OR Apache-2.0)",
+  "repository": "github:bhowerton/desk-critters",
+  "electronVersion": "45.8.1",
+  "engines": {
+    "node": ">=24"
+  },
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.29.3",
+  "scripts": {
+    "bake": "node tools/bake.js",
+    "build": "esbuild src/main.js --bundle --minify --legal-comments=inline --target=es2022 --outfile=dist/desk-critters.js",
+    "build:desktop": "esbuild src/overlay.js --bundle --minify --legal-comments=inline --target=es2022 --outfile=desktop/overlay.js",
+    "package:mac": "pnpm build:desktop && node tools/package.js darwin",
+    "package:win": "pnpm build:desktop && node tools/package.js win32",
+    "package:studio": "pnpm build && node tools/package-studio.js",
+    "dmg:mac": "bash tools/mac-dmg.sh --local",
+    "installer:win": "pwsh -NoProfile -File tools/windows-installer.ps1",
+    "check:mac": "node tools/check-desktop.js darwin",
+    "check:win": "node tools/check-desktop.js win32",
+    "reel": "pnpm build && pnpm review --scene reel --width 1920 --height 1080 --dpr 2 --fps 60 --file Stella --out release",
+    "extras": "pnpm build && pnpm review --scene extras --width 1920 --height 1080 --dpr 2 --fps 60 --file Stella-extras --out release",
+    "companions": "pnpm build && pnpm review --scene companions --width 1920 --height 1080 --dpr 2 --fps 60 --file Stella-and-Molly --out release",
+    "check:studio": "pnpm build && node tools/check-studio.js",
+    "test": "node --test",
+    "review": "node tools/review.js"
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@electron/fuses": "2.1.3",
+    "@electron/osx-sign": "2.7.2",
+    "@electron/packager": "20.3.1",
+    "esbuild": "0.28.2",
+    "playwright-core": "1.66.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  }
+}

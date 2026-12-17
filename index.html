@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#b1c6df">
+  <title>Desk Critters · Studio</title>
+  <link rel="icon" href="desktop/brand.png">
+  <link rel="stylesheet" href="studio.css">
+  <link rel="license" href="desktop/credits.txt" title="Motion capture and software credits">
+</head>
+<body>
+  <canvas aria-label="Stella and Molly, interactive desktop pets"></canvas>
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 52 49" class="mark" aria-hidden="true">
+        <path d="M25 0c1 0 2 .7 2.5 2l4.1 11.4a4 4 0 0 0 3 2.5l12.6 1.6c2.6.3 3.3 3.1 1.5 4.8l-9 8a3.6 3.6 0 0 0-1.2 3.9l2.5 11.2c.5 2.5-1.3 3.9-3.7 2.6l-10.4-6.1a4.2 4.2 0 0 0-4.1 0L12.5 48c-2.3 1.3-4.7-.3-4.1-2.7L11 33.7c.3-1.3 0-2.4-1-3.3l-9-8c-1.7-1.7-.8-4.5 1.6-4.9L15 15.9a4.1 4.1 0 0 0 3.2-2.6L22.6 2A2.7 2.7 0 0 1 25 0Z"/>
+        <g fill="#fff9e9">
+          <ellipse cx="15.6" cy="23" rx="2.25" ry="3.14" transform="rotate(-31 16 23)"/>
+          <ellipse cx="21.4" cy="19.5" rx="2.43" ry="3.38" transform="rotate(-12 21 20)"/>
+          <ellipse cx="28.4" cy="19.5" rx="2.43" ry="3.38" transform="rotate(12 28 20)"/>
+          <ellipse cx="34.1" cy="23" rx="2.25" ry="3.14" transform="rotate(31 34 23)"/>
+          <path d="M17.6 31c0-2.3 3.7-7.7 7.3-7.7 3.6 0 7.4 5.4 7.4 7.7 0 4.6-4.9 2.7-7.4 2.7s-7.3 1.9-7.3-2.7"/>
+        </g>
+      </svg>
+      <span>Desk Critters</span>
+    </div>
+    <div id="dogs" role="group" aria-label="Pets on screen">
+      <button data-dog="stella" aria-pressed="false">Stella</button>
+      <button data-dog="molly" aria-pressed="false">Molly</button>
+      <button data-dog="both" aria-pressed="true">Both</button>
+    </div>
+    <div class="tools">
+      <button id="size" aria-pressed="false" title="Preview at desktop size (D)" aria-label="Desktop size">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2.4"/><path d="M9 20h6m-3-3v3M6.8 13.5h2"/></svg>
+        <span>Desktop size</span>
+      </button>
+      <button id="full" title="Toggle full screen (F)" aria-label="Toggle full screen">
+        <svg viewBox="0 0 24 24"><path d="M4 9V5a1 1 0 0 1 1-1h4m6 0h4a1 1 0 0 1 1 1v4m0 6v4a1 1 0 0 1-1 1h-4m-6 0H5a1 1 0 0 1-1-1v-4"/></svg>
+      </button>
+    </div>
+  </header>
+  <footer>
+    <div class="status">
+      <p id="hint">Click to call or pet either companion <b>·</b> Drag to move <b>·</b> Shift-drag to pet</p>
+      <div id="playback" hidden>
+        <button id="toggle" aria-label="Pause" title="Pause (Space)">
+          <svg viewBox="0 0 24 24" id="pause"><path d="M8 5v14m8-14v14" stroke-width="4"/></svg>
+          <svg viewBox="0 0 24 24" id="play"><path d="M6 4l14 8-14 8Z" fill="currentColor"/></svg>
+        </button>
+        <input aria-label="Scene position" type="range" min="0" max="1000" value="0" id="timeline">
+        <output for="timeline" id="elapsed"></output>
+        <button id="restart" aria-label="Replay" title="Replay (R)">
+          <svg viewBox="0 0 24 24"><path d="M4.5 9A8.1 8.1 0 1 1 5 16M4.5 3v6h6"/></svg>
+        </button>
+      </div>
+    </div>
+    <nav aria-label="Activities">
+      <button data-scene="live" title="Follow the cursor and roam (0)" aria-pressed="true">
+        <i></i> Live
+      </button>
+      <span class="rule"></span>
+      <button data-scene="play" title="Play together (1)" aria-pressed="false" hidden>
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 9a8 8 0 0 0 8-6M13 21a8 8 0 0 1 8-6"/></svg>
+        <span>Play<span class="wide"> together</span></span>
+      </button>
+      <button data-scene="welcome" title="Welcome home (1)" aria-pressed="false">
+        <svg viewBox="0 0 24 24"><path d="M12 20.5 3.9 13C-1.8 7.3 5.9.1 11.4 5.8l.6.6.6-.6C18.1.1 25.8 7.3 20.1 13Z"/></svg>
+        <span>Welcome<span class="wide"> home</span></span>
+      </button>
+      <button data-scene="point" title="Find a bird (2)" aria-pressed="false" hidden>
+        <svg viewBox="0 0 24 24"><path d="M4 16 14 5a4 4 0 0 1 7 3l2 1-3 1c-1 7-4 9-10 9H4l2-3H4ZM13 11l-4 4m3 4v2m4-3v3M17 7h.1"/></svg>
+        <span><span class="wide">Find a </span>bird</span>
+      </button>
+      <button data-scene="stare" title="The stare (2)" aria-pressed="false">
+        <svg viewBox="0 0 24 24"><path d="M1.8 12s3.5-7 10.2-7 10.2 7 10.2 7-3.5 7-10.2 7-10.2-7-10.2-7Z"/><circle cx="12" cy="12" r="3.2"/></svg>
+        <span><span class="wide">The </span>stare</span>
+      </button>
+      <button data-scene="nap" title="Afternoon nap (3)" aria-pressed="false">
+        <svg viewBox="0 0 24 24"><path d="M20.9 14.5A9.2 9.2 0 0 1 9.4 3 9.2 9.2 0 1 0 20.9 14.5ZM17.8 2.7v5m-2.5-2.5h5"/></svg>
+        <span><span class="wide">Afternoon </span>nap</span>
+      </button>
+      <button data-scene="outside" title="The outside dance (4)" aria-pressed="false">
+        <svg viewBox="0 0 24 24"><path d="m7.7 13.2 2.9 2.3 7.8-5.1c6.4-4.5-.5-11.8-5.2-5.2L7.7 13.2Zm1.5 1.2L7 17M4 17l-1.2 1.6a2.2 2.2 0 0 0 3.4 2.8l1.9-2.3L5 16.4"/></svg>
+        <span>Outside<span class="wide"> dance</span></span>
+      </button>
+      <button id="more" aria-expanded="false" aria-controls="moments" title="More activities" aria-label="More activities">
+        <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="4.8" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19.2" cy="12" r="1.3"/></svg>
+        <span id="moreLabel">More</span>
+      </button>
+      <div id="moments" role="group" aria-label="More activities" hidden></div>
+    </nav>
+  </footer>
+  <p role="alert" id="error" hidden></p>
+  <script src="dist/desk-critters.js"></script>
+</body>
+</html>

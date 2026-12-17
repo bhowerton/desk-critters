@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'">
+  <title>Desk Critters</title>
+  <link rel="stylesheet" href="controls.css">
+  <script type="module" src="controls.js"></script>
+</head>
+<body>
+  <header>
+    <img src="brand.png" alt="Desk Critters" width="50" height="50">
+    <nav aria-label="Companion controls" class="segments">
+      <button aria-controls="activities">Activities</button>
+      <button aria-controls="settings">Settings</button>
+    </nav>
+  </header>
+  <main id="activities" aria-label="Activities" hidden>
+    <div id="pair" hidden>
+      <div class="grid">
+        <button data-action="play">Play together</button>
+        <button data-action="point">Find a bird</button>
+      </div>
+      <div class="segments" role="group" aria-label="Choose a pet for an activity">
+        <label><input type="radio" name="focus" value="stella">Stella</label>
+        <label><input type="radio" name="focus" value="molly">Molly</label>
+      </div>
+    </div>
+    <h2 id="withDog">With Stella</h2>
+    <div class="grid">
+      <button data-action="come">Come here</button>
+      <button data-action="pet">Pet Stella</button>
+      <button data-action="stare">The stare</button>
+      <button data-action="point" id="soloPoint" hidden>Find a bird</button>
+      <button data-action="wiggle">Happy wiggle</button>
+      <button data-action="outside">Go outside</button>
+      <button data-action="leash">Bring the leash</button>
+    </div>
+    <h2>Rest</h2>
+    <div class="grid">
+      <button data-action="nap">Take a nap</button>
+      <button data-action="dream">Sweet dreams</button>
+      <button data-action="stretch">Stretch and yawn</button>
+    </div>
+    <h2>On your screen</h2>
+    <div class="grid">
+      <button data-action="chase">Chase the cursor</button>
+      <button data-action="scoot">Scoot over</button>
+      <button data-action="sniff">Sniff a download</button>
+      <button data-action="chin">Rest on a window</button>
+      <button data-action="peek">Peek around a window</button>
+    </div>
+  </main>
+  <main id="settings" aria-label="Settings" hidden>
+    <section>
+      <div class="row">
+        Pets
+        <div class="segments" role="group" aria-label="Pets on screen">
+          <label><input type="radio" name="dogs" value="stella">Stella</label>
+          <label><input type="radio" name="dogs" value="molly">Molly</label>
+          <label><input type="radio" name="dogs" value="both">Both</label>
+        </div>
+      </div>
+      <div class="row">
+        Size
+        <div class="segments" role="group" aria-label="Size">
+          <label><input type="radio" name="size" value="1.08">Small</label>
+          <label><input type="radio" name="size" value="1.5">Medium</label>
+          <label><input type="radio" name="size" value="2.05">Large</label>
+        </div>
+      </div>
+      <div class="row">
+        Movement
+        <div class="segments" role="group" aria-label="Movement">
+          <label><input type="radio" name="bottomOnly" value="true">Bottom only</label>
+          <label><input type="radio" name="bottomOnly" value="false">Roam freely</label>
+        </div>
+      </div>
+      <label class="row multi"><span id="moveLabel">Move to display</span><select id="display"></select></label>
+      <label class="row multi">Walk between displays<input type="checkbox" id="travel"></label>
+    </section>
+    <section>
+      <div class="row">
+        <label for="remind">Walk reminder</label>
+        <input type="time" id="time" aria-label="Walk time" value="18:00" required>
+        <input type="checkbox" id="remind">
+      </div>
+      <label class="row">
+        <span>Quiet mode<small>Pause surprises and reminders</small></span>
+        <input type="checkbox" id="quiet">
+      </label>
+    </section>
+    <details>
+      <summary>More options</summary>
+      <section>
+        <label class="row">
+          <span>Play around windows<small id="freeHint">Available when roaming freely</small></span>
+          <input type="checkbox" id="windows">
+        </label>
+        <label class="row">
+          <span>Notice new downloads<small id="unavailable" role="status">Downloads folder unavailable</small></span>
+          <input type="checkbox" id="downloads">
+        </label>
+        <label class="row">
+          <span>Click through pets<small>Send clicks to the app underneath</small></span>
+          <input type="checkbox" id="passThrough">
+        </label>
+      </section>
+    </details>
+    <p id="tip">Drag to move Stella. Shift-drag to pet her.</p>
+  </main>
+</body>
+</html>

@@ -1,0 +1,39 @@
+import { execFileSync } from 'node:child_process'
+import { existsSync, mkdirSync, mkdtempSync, readlinkSync, rmdirSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import app from '../desktop/package.json' with { type: 'json' }
+
+const { productName } = app
+
+const [platform, ...args] = process.argv.slice(2)
+if (platform !== process.platform) throw Error('Run this check on the target OS')
+const mac = platform === 'darwin'
+const arch = mac ? (args.includes('--universal') ? 'universal' : process.arch) : 'x64'
+const out = resolve(process.env.DESK_CRITTERS_OUTPUT || 'release')
+mkdirSync('review', { recursive: true })
+const run = (command, flags) => execFileSync(command, flags, { stdio: 'inherit', timeout: 100000 })
+function check(folder) {
+  const binary = mac
+    ? join(folder, productName + '.app', 'Contents', 'MacOS', productName)
+    : join(folder, productName + '.exe')
+  run(binary, ['--smoke-test', ...args.filter(arg => !['--universal', '--dmg'].includes(arg))])
+}
+
+if (mac && args.includes('--dmg')) {
+  const mount = mkdtempSync(join(tmpdir(), 'desk-critters-dmg-'))
+  let attached = false
+  try {
+    run('hdiutil', ['attach', '-readonly', '-nobrowse', '-noautoopen', '-mountpoint', mount,
+      join(out, 'Desk-Critters-mac.dmg')])
+    attached = true
+    if (readlinkSync(join(mount, 'Applications')) !== '/Applications') throw Error('Missing Applications link')
+    run('codesign', ['--verify', '--deep', '--strict', join(mount, productName + '.app')])
+    check(mount)
+  } finally {
+    if (attached) run('hdiutil', ['detach', mount])
+    if (existsSync(mount)) rmdirSync(mount)
+  }
+} else {
+  check(join(out, [productName, platform, arch].join('-')))
+}

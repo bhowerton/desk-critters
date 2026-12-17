@@ -1,0 +1,27 @@
+name: Bug report
+description: Report an issue with a pet, the desktop app or Studio.
+body:
+  - type: markdown
+    attributes:
+      value: Please use [private reporting](https://github.com/bhowerton/desk-critters/security/advisories/new) for security problems.
+  - type: input
+    id: setup
+    attributes:
+      label: Version and platform
+      placeholder: Desk Critters 0.6.0, Windows 11, two displays
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce it?
+      description: Include the selected pets, relevant options and what you expected to happen.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened?
+      description: A short capture can help with movement issues. Hide any personal or work information.
+    validations:
+      required: true
