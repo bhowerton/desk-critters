@@ -8,7 +8,7 @@
 
 ## Download
 
-Choose a file from the [latest GitHub release](https://github.com/bhowerton/desk-critters/releases/latest). The download links become active with the first published release.
+Choose a download below or [read the latest release notes](https://github.com/bhowerton/desk-critters/releases/latest).
 
 | Platform | Download | How to start |
 | --- | --- | --- |

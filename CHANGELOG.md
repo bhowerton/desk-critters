@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.8.0 (unreleased)
+## 0.8.0
 
 - Meet Lady, a brindle dog with spotted white socks and a feathery tail. Give her a belly rub or watch her fall asleep with her chin on her paws.
 - Molly has a fuller muzzle, a speckled chin and soft folds along her upper lip that lift as she pants.
