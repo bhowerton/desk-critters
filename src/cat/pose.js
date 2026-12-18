@@ -2,7 +2,7 @@ import { V, between, toward, mix, smooth, peak, rad, angles, rotated } from '../
 import { feet } from '../legs.js'
 
 export const scale=1.18
-export const catScale=id=>id==='blueboy'?1.56:scale
+export const catScale=id=>id==='blueboy'?1.56:id==='clio'?1.04:scale
 export const extraLength=id=>id==='blueboy'?3.8:0
 export const lengths=front=>front?[8.65,9.72,3.15]:[11.1,10.85,7.28]
 export const anchor=({front,s})=>V(front?12.9+s*.97:-14.32-s*1.13,1.49,s*(front?3.89:4.78))

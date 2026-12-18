@@ -102,8 +102,11 @@ function spine(mesh,palette,style){
   const chain=[0,6,12,18,24,27.3,30.6,34,37].map(d=>[d,new Joint(palette,V(d))])
   const profile=outline.map(([d,h,w])=>{
     const fullness=calico?smooth(-8,3,d)*smooth(33,18,d):0
+    // Round Clio's flanks and lower belly, tapering into her shoulders.
+    const belly=fullness*smooth(24,10,d)
     const ruff=longhair?smooth(22,29,d)*smooth(36,31,d):0
-    return [d,.24*fullness-.39*ruff,h+.38*fullness+1.12*ruff,w+1.01*fullness+2.07*ruff]
+    return [d,.24*fullness-.18*belly-.39*ruff,
+      h+.38*fullness+.87*belly+1.12*ruff,w+1.01*fullness+1.04*belly+2.07*ruff]
   })
   mesh.loft(profile,{
     rows:93,sides:68,color:style.body,weights:p=>jointsAt(chain,p.x),

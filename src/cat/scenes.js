@@ -56,8 +56,10 @@ export function catScene(scene,t,{id='clementine',view,portrait}={}){
       const down=smooth(.3,2.64,t)
       Object.assign(view,{x:-7+10*down,y:29-13*down,z:8*down,height:91-30*down,width:117-28*down,elevation:12+3*down})
     }
+    for(const k of ['x','y','z'])view[k]*=size/scale
     if(id==='blueboy'){
-      for(const k of ['x','y','z','height','width'])view[k]*=size/scale
+      view.height*=size/scale
+      view.width*=size/scale
       const bias=scene==='pounce'||scene==='blink'?1:.5
       view.x-=extraLength(id)*size*bias*Math.cos(root.yaw*rad)
       if(scene!=='lounge'){
@@ -79,16 +81,20 @@ export function catScene(scene,t,{id='clementine',view,portrait}={}){
 // the handoff so neither the winding nor the shadow flips at Clio's paws.
 export const yarnGame={id:'play',title:'Play together',duration:passTime+catClips.find(c=>c.id==='pounce').duration}
 const start=yarnPath(0),end=yarnPath(passTime)
-const spacing=(start.x+end.x)*scale/2
+const handoff=(end.x-start.x)*scale/2
+const clioScale=catScale('clio')
 export function passYarn(t,depth){
   const a=catScene('pounce',t)
   const b=catScene('pounce',t-passTime,{id:'clio'})
-  a.root=frame(-spacing+a.root.origin.length(),depth-end.z*scale)
-  b.root=frame(spacing-b.root.origin.length(),depth+start.z*scale,180)
+  a.root=frame(handoff-end.x*scale+a.root.origin.length(),depth-end.z*scale)
+  b.root=frame(handoff+start.x*clioScale-b.root.origin.length(),depth+start.z*clioScale,180)
   if(t>=passTime){
-    const world=atWorld(b.root,b.cue.position.multiplyScalar(scale))
+    // Clio rolls the same ball a shorter distance. Preserve its radius
+    // and bounce height, and turn the wool by the distance she covers.
+    const world=atWorld(b.root,b.cue.position.clone().multiplyScalar(clioScale))
     a.cue.position=atLocal(a.root,world).divideScalar(scale)
-    a.cue.spin-=b.cue.spin
+    a.cue.position.y=b.cue.position.y
+    a.cue.spin-=b.cue.spin*clioScale/scale
     a.cue.size=t<passTime+1?1:b.cue.size
   }
   b.cue=null

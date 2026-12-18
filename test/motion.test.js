@@ -6,7 +6,9 @@ import { makeDog, makeStella } from '../src/body.js'
 import { rollFrame } from '../src/belly.js'
 import { makeCat } from '../src/cat/model.js'
 import { Cat } from '../src/cat/live.js'
-import { catClips, catScene, loafClip, loungeClip } from '../src/cat/scenes.js'
+import { catClips, catScene, loafClip, loungeClip, passYarn } from '../src/cat/scenes.js'
+import { passTime } from '../src/cat/actions.js'
+import { catScale } from '../src/cat/pose.js'
 import { atWorld, frame } from '../src/gait.js'
 import { playClip, playPose } from '../src/play.js'
 import { birdFlight, point } from '../src/field.js'
@@ -72,6 +74,17 @@ for(const id of ['clementine','blueboy'])test(roster.names[id]+' keeps footing t
   assert.ok(contacts.some(paws=>paws.every(grounded=>!grounded)))
   assert.ok(contacts.some(([a,b,c,d])=>a&&b&&!c&&!d))
   assert.ok(contacts.at(-1).every(Boolean))
+})
+
+test('the yarn rolls continuously into reach of Clio’s smaller paws',()=>{
+  const world=(cat,p)=>atWorld(cat.root,p.clone().multiplyScalar(catScale(cat.id)))
+  const ball=cat=>world(cat,cat.cue.position)
+  const [before]=passYarn(passTime-1/60,0)
+  const [after]=passYarn(passTime+1/60,0)
+  assert.ok(ball(before).distanceTo(ball(after))<.01,'yarn jumped at the handoff')
+  assert.ok(Math.abs(before.cue.spin-after.cue.spin)<.01,'winding changed at the handoff')
+  const [owner,,clio]=passYarn(passTime+4.94,0)
+  assert.ok(world(clio,clio.pose.legs[0].foot).distanceTo(ball(owner))<6,'Clio missed the ball')
 })
 
 test('Clementine can ignore one approach and swat several times on the next while the dog backs away',()=>{
