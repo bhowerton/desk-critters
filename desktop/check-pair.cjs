@@ -8,9 +8,23 @@ const {ids}=require('./roster.cjs')
 
 const wait=async condition=>{while(!condition())await delay(80)}
 const click=(ui,selector)=>ui.executeJavaScript('document.querySelector('+JSON.stringify(selector)+').click()')
+
+// A hidden window can lose its first compositor frame during a resize.
+// Retry only that readback error, without restarting the app or skipping assertions.
+async function captureFrame(ui){
+  for(let attempt=0;;attempt++){
+    try{return await ui.capturePage()}
+    catch(error){
+      if(error.message!=='UnknownVizError'||attempt>=3||ui.isDestroyed())throw error
+      await delay(100*(attempt+1))
+    }
+  }
+}
+
 async function capture(ui,name){
+  const image=await captureFrame(ui)
+  assert.ok(!image.isEmpty(),'No frame for '+name)
   if(process.argv.includes('--review-frames')){
-    const image=await ui.capturePage()
     fs.writeFileSync(join(process.cwd(),'review',name+'.png'),image.toPNG())
   }
   assert.ok(await ui.executeJavaScript('document.body.offsetHeight<=innerHeight+1'))
@@ -19,8 +33,16 @@ async function capture(ui,name){
 // Launch checks accept the defaults. Interaction checks pick just Stella.
 async function checkWelcome(panel,launchCheck,file,pets){
   const ui=panel.webContents
-  await ui.capturePage()
-  await ui.executeJavaScript('Promise.all(Array.from(document.querySelectorAll("#portraits img"),img=>img.decode()))')
+  const count=await ui.executeJavaScript(`(async()=>{
+    const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve))
+    while(!document.querySelector('#portraits img'))await frame()
+    const portraits=Array.from(document.querySelectorAll('#portraits img'))
+    await Promise.all(portraits.map(img=>img.decode()))
+    await frame()
+    await frame()
+    return portraits.length
+  })()`)
+  assert.equal(count,ids.length)
   await capture(ui,'desktop-welcome')
   if(!launchCheck){
     for(const id of ids)if(id!=='stella')await click(ui,'[name=pet][value='+id+']')
@@ -43,7 +65,7 @@ async function checkPair({controls,pets,pair,options,changeSetting}){
   const open=async page=>{
     const panel=await controls.open(page)
     const ui=panel.webContents
-    await ui.capturePage()
+    await captureFrame(ui)
     await delay(180)
     return ui
   }
@@ -163,4 +185,4 @@ async function checkPair({controls,pets,pair,options,changeSetting}){
   app.exit(0)
 }
 
-module.exports={checkWelcome,checkPair}
+module.exports={captureFrame,checkWelcome,checkPair}

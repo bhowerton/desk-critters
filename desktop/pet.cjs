@@ -188,7 +188,7 @@ function movement(){
 
 async function edgeBounds(name){
   // Only the hidden app's transparent canvas is captured for this check.
-  const image=await win.webContents.capturePage()
+  const image=await require('./check-pair.cjs').captureFrame(win.webContents)
   const {width,height}=image.getSize(),scale=width/win.getBounds().width
   const pixels=image.toBitmap()
   let left=width,right=0,top=height,bottom=0
@@ -301,7 +301,7 @@ async function checkControls(){
 async function checkFrame(){
   // A new hidden window can report ready before layout and shader compilation.
   // Wait for the first positioned render before sampling the compositor.
-  await win.webContents.capturePage()
+  await require('./check-pair.cjs').captureFrame(win.webContents)
   await win.webContents.executeJavaScript(`new Promise(done=>{
     function rendered(){
       if(document.querySelector('canvas').style.transform)requestAnimationFrame(()=>done(true))
