@@ -58,13 +58,16 @@ export class Sculpt {
       const interp = k => a[k].clone().multiplyScalar(w).addScaledVector(b[k],u).addScaledVector(c[k],v)
       const n = interp('n').normalize()
       const root = a.p.clone().addScaledVector(ab,u).addScaledVector(ac,v)
-      const len = (a.length*w + b.length*u + c.length*v)*(.36+.82*this.random())
-      if(len < .04) continue
       const dir = interp('comb').projectOnPlane(n)
+      // Keep cowlicks short where the comb meets the surface head on.
+      const growth = drape ? (.46+.66*this.random())*Math.min(1,.45+.84*dir.length()) : .36+.82*this.random()
+      const len = (a.length*w + b.length*u + c.length*v)*growth
+      if(len < .04) continue
       const jitter = () => this.random()-.5
       dir.addScaledVector(V(jitter(),jitter(),jitter()),.38).normalize()
       const across = unit(n.clone().cross(dir))
-      const wide = (.049+.065*this.random())*Math.min(len*2,1)
+      const guard = drape&&len>1.35
+      const wide = (.049+.065*this.random())*Math.min(len*2,1)*(guard?1.14:1)
       const tip = root.clone().addScaledVector(dir,len).addScaledVector(n,len*(.075+.21*this.random()))
       root.addScaledVector(n,-.013)
       const col = interp('c').multiplyScalar(mix(1,.71+.45*this.random(),this.strandContrast))
@@ -81,10 +84,13 @@ export class Sculpt {
       this.vertex(root.clone().addScaledVector(across,-wide),normal,col,weights,finish)
       // Long guard hairs lift away from the undercoat before bending
       // along the lay of the fur. Keep that curve bound to the same joint.
-      if(drape&&len>1.35){
-        const mid=root.clone().lerp(tip,.51).addScaledVector(n,.145*len)
-        tip.addScaledVector(drape,.47*len)
-        const taper=wide*.59
+      if(guard){
+        // The dense undercoat props up the guard hairs. Bow them out
+        // at the middle, then let the fine ends fall back together.
+        tip.addScaledVector(n,.096*len)
+        const mid=root.clone().lerp(tip,.48).addScaledVector(n,.18*len).addScaledVector(drape,.086*len)
+        tip.addScaledVector(drape,.49*len)
+        const taper=wide*.65
         this.vertex(mid.clone().addScaledVector(across,taper),normal,col,weights,finish)
         this.vertex(mid.addScaledVector(across,-taper),normal,col,weights,finish)
         this.vertex(tip,normal,col.multiplyScalar(1.06),weights,finish)

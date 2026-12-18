@@ -62,14 +62,14 @@ function ear(mesh,palette,s,coat){
     const tip=root.clone().add(V(-.32,.27+1.38*mesh.random(),s*(.19+mesh.random()*.83)))
     mesh.line([root,tip],u=>.043*(1-u),{joint,color:coat.ear(.68,s),rows:3,sides:4})
   }
-  for(let i=0;i<(longhair?83:49);i++){
-    const t=.23+.46*mesh.random()
+  for(let i=0;i<(longhair?102:49);i++){
+    const t=(longhair?.17:.23)+.46*mesh.random()
     const root=section(t,-.86+.1*mesh.random(),.38)
-    const len=(.67+.84*mesh.random())*(1.24-t)*(longhair?1.55:1)
-    const fan=longhair?.96*mesh.random()-.32:0
-    mesh.line([root,root.clone().addScaledVector(V(.39,.59+fan*.64,s*.89),len),
-      root.clone().addScaledVector(V(.56,.94+fan,s*2.13),len)],u=>.039*(1-u)+.003,
-      {joint,color:shade(longhair?coat.rim:fawn,pale,mesh.random()),rows:5,sides:4})
+    const len=(.67+.84*mesh.random())*(1.24-t)*(longhair?1.66:1)
+    const fan=longhair?1.21*mesh.random()-.78:0
+    mesh.line([root,root.clone().addScaledVector(V(longhair?.7:.39,.59+fan*.64,s*.89),len),
+      root.clone().addScaledVector(V(.56,.94+fan,s*2.13),len)],u=>(longhair?.052:.039)*(1-u)+.003,
+      {joint,color:shade(longhair?coat.rim:fawn,pale,mesh.random()*(longhair?.74:1)),rows:5,sides:4})
   }
   return (head,q,turn)=>joint.set(head.place(pivot),q.clone().multiply(angles(turn*s,0,turn*.68*s)))
 }
@@ -77,7 +77,10 @@ function ear(mesh,palette,s,coat){
 function muzzle(mesh,palette,joint,coat){
   const {longhair,calico}=coat
   const jaw=new Joint(palette,V(3,-2.71)), tongue=new Joint(palette,V(6.66,-3.6))
-  mesh.oval(V(5.65,-3.87),V(1.91,1.23,longhair?2.61:2.27),{joint:jaw,color:coat.chin,fur:longhair?.92:.3,comb:V(-1,-1),density:26})
+  mesh.oval(V(5.65,-3.87),V(1.91,1.23,longhair?2.61:2.27),{
+    joint:jaw,color:coat.chin,density:26,comb:V(-1,-1),
+    fur:longhair?p=>.81+1.38*smooth(-4,-4.95,p.y):.3,drape:longhair&&V(0,-.93)
+  })
   mesh.oval(V(5.97,-3.49),V(1.22,.28,1.62),{joint,color:ink})
   mesh.oval(V(7.87,-3.52),V(1.61,.31,.92),{joint:tongue,color:color(0xe67f88),finish:2})
   for(const s of [-1,1]){
@@ -130,15 +133,20 @@ function muzzle(mesh,palette,joint,coat){
 
 export function catHead(mesh,palette,coat){
   const joint=new Joint(palette)
+  const sideburn=y=>peak((y+.85)/3.39)
   mesh.surface({joint,rows:75,sides:116,point:(t,a)=>{
     const y=.5-5.5*cos(PI*t),ring=cross(y),z=ring[2]*sin(a)
-    return V(surfaceX(y,z,cos(a),ring),y,z)
-  },color:coat.face,comb:p=>coat.longhair?V(-1,.12*p.y-1.05,p.z*.14):V(-1,.25*p.y-.49,p.z*.23),
-  fur:p=>{
-    const cheeks=peak((p.y+2)/1.55)
-    const fluff=coat.longhair?(1.07+2.84*cheeks)*smooth(4.83,1.85,p.x):0
-    return .64+.57*cheeks-.59*smooth(2.69,5.24,p.x)+fluff
-  },drape:coat.longhair&&V(-.24,-.76),density:25})
+    // The cheek ruff fans out below the ears, clear of the eye sockets.
+    const ruff=coat.longhair?sideburn(y)*smooth(4.7,6.7,abs(z)):0
+    return V(surfaceX(y,z,cos(a),ring),y-.25*ruff,z+.87*ruff*sin(a))
+  },color:coat.face,
+    comb:({y,z})=>coat.longhair?V(-1,.08*y-1.04,z*.18+.19*sin(2.57*y)):V(-1,.25*y-.49,z*.23),
+    fur:({x,y})=>{
+      const cheeks=peak((y+2)/1.55)
+      const fluff=coat.longhair?(.83+2.94*sideburn(y)+1.82*smooth(-2.5,-4.7,y))*smooth(4.83,1.85,x):0
+      return .64+.57*cheeks-.59*smooth(2.69,5.24,x)+fluff
+    },drape:coat.longhair&&V(-.25,-1.03),density:25
+  })
   const left=ear(mesh,palette,-1,coat),right=ear(mesh,palette,1,coat)
   const mouth=muzzle(mesh,palette,joint,coat)
   const eyes=catEyes(skin,coat)

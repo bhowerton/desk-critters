@@ -13,7 +13,7 @@ export function mantle({x,y,z},n,t,a){
   const top=cos(a),side=sin(a)
   const fleck=ripple(x+.35*z,y-.27*z)
   const lock=cos(1.78*z+.13*x)+.46*cos(3.52*z-.22*x)
-  const bib=smooth(22,34,x+.82*fleck+1.57*lock-.42*abs(z))*smooth(.62,-.73,top+.13*fleck)
+  const bib=smooth(19,34,x+.82*fleck+2.52*lock-.33*abs(z))*smooth(.62,-.73,top+.13*fleck)
   const hips=smooth(10,1,x)*smooth(.63,-.56,top)
   const ridge=sin(.72*x+.37*y+.47*side+.24*fleck)
   const stripes=peak(ridge/.41)*smooth(-.8,.33,top)
@@ -22,7 +22,8 @@ export function mantle({x,y,z},n,t,a){
   let c=shade(smoke,slate,smooth(-.94,.85,top+.11*swirl))
   c=shade(c,soot,.61*stripes+.4*smooth(.83,1,top))
   c=shade(c,silver,.7*hips+.14*swirl)
-  c=shade(c,shade(mink,frost,smooth(24,35,x+.87*lock)),bib)
+  const strands=shade(mink,frost,smooth(23,37,x+2.7*lock))
+  c=shade(c,strands,.91*bib)
   c=shade(c,soot,bars*.57*smooth(15,24,x)*smooth(33,26,x))
   return c.multiplyScalar(1+.087*fleck)
 }
@@ -68,7 +69,8 @@ export function face({x,y,z}){
   c=shade(c,soot,.72*whisker*smooth(3.15,5.24,u)*smooth(-4,.45,x))
   c=shade(c,sand,.95*spot(u/1.27,(h+1.15)/2.24)*front)
   c=shade(c,frost,smooth(-1.49,-4.06,h+.12*u)*front)
-  return shade(c,silver,smooth(-1.72,-5,h)*smooth(4.03,6.54,u)).multiplyScalar(1+.06*fleck)
+  const fringe=smooth(-.54,-3.87,h+.31*fleck+.36*cos(2.2*u))*smooth(2.87,6.4,u)
+  return shade(c,silver,fringe).multiplyScalar(1+.06*fleck)
 }
 
 export function muzzle({x,y,z}){

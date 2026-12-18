@@ -13,6 +13,8 @@ export class Cat extends Companion {
     super(id,seed)
     this.clio=id==='clio'
     this.scale=catScale(id)
+    // The tip of Blue Boy's plume reaches behind him in a full crouch.
+    this.edgeMargin=id==='blueboy'?110:56
     this.clips=clipsForCat(id)
     this.root=frame(0,0,62)
     this.pitch=1
@@ -271,8 +273,7 @@ export class Cat extends Companion {
     this.time+=dt
     this.sinceTouch+=dt
     this.halfWidth=width/2
-    // Leave room behind Blue Boy for the full plume when he crouches.
-    const edge=Math.max(4,this.halfWidth-(this.id==='blueboy'?106:56))
+    const edge=Math.max(4,this.halfWidth-this.edgeMargin)
     if(this.match?.waiting)return this.together(now)
     if(this.scene)return this.perform(dt)
     this.decide(edge)

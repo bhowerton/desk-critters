@@ -27,7 +27,7 @@ function init(bridge) {
   let edge=null,bounds=null,reminder=false
   let area,areas=[],bottomOnly=true,travel=true,cursorId,previousId
   const firstTrip=({stella:18,molly:48,clementine:67,lady:89,clio:111,blueboy:133})[dog]*live.random(.87,1.13)
-  const span=dog==='blueboy'?220:196
+  const span=cat?Math.max(196,2*live.edgeMargin):196
   let raised=0,displayId,pitch=6.1,tripAt=firstTrip,grip,shiftY=0
   const pixel=new Uint8Array(4)
 

@@ -135,6 +135,7 @@ function start(){
   if(capture){
     const gl=canvas.getContext('webgl2')
     const large=live.id==='blueboy'
+    const lane=large?2*(live.edgeMargin+70):0
     const sequence=[[.3,'call',115],[4.82,'pet'],[7.8,'call',-114],[13,'act',live.cat?'pounce':'outside']]
     let turned=false
     window.still=(name,time,angle)=>{
@@ -160,7 +161,7 @@ function start(){
           {x:side*(4+29*step),y:36,z:0,height:112,width:271+55*step,elevation:7},angle)
       } else if(name==='walk'){
         // Exercise the live gait with a walk, an about-face and a trot.
-        const width=large?352:276
+        const width=lane||276
         if(!current){
           live.root.origin.x=-68
           live.wish={x:68,trot:false}
@@ -176,7 +177,7 @@ function start(){
         stage.draw(current,{x:current.root.origin.x*.6,y:large?37:29,z:0,height:large?105:91,width:large?245:211,elevation:8},angle)
       } else if(name==='carry'){
         // Replay a pickup, reversal, pause and release on the live rig.
-        const width=large?352:270
+        const width=lane||270
         const lift=t=>16*smooth(.55,1.24,t)*smooth(4.36,3.74,t)
         while(live.time<time){
           const t=live.time

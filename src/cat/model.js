@@ -28,7 +28,7 @@ function collar(mesh,palette,chain,longhair){
   else pawTag(mesh,tag)
   const [a,b,w]=at(30.84)
   return (p,yaw,slope)=>{
-    const atNeck=m=>V(30.84,longhair?-9.06+3.1*p.curl:-6.4,0).applyMatrix4(m)
+    const atNeck=m=>V(30.84,longhair?-9.34+3.38*p.curl:-6.4,0).applyMatrix4(m)
     const hook=between(atNeck(palette[a]),atNeck(palette[b]),w)
     strap?.set(hook,angles(yaw,slope),V(1,1-.82*p.curl,1))
     tag.set(hook,angles(yaw+6,Math.max(7,85-slope)*(longhair?.62:.94)+p.tag,p.tag*.65))
@@ -67,9 +67,9 @@ function tail(mesh,palette,{tail:paint,longhair}){
     [13,0,2.34,2.34],[20,0,2.29,2.29],[28,0,2.2,2.2],
     [34,0,2.04,2.04],[36.66,0,1.76,1.76],[37.66,0,1.14,1.14],[38,0,.07,.07]],{
     rows:104,sides:28,color:paint,weights:p=>jointsAt(chain,p.x),
-    fur:longhair?p=>2.4+2.7*smooth(0,16,p.x):.78,comb:V(1),drape:longhair&&V(.42),density:longhair?14:20
+    fur:longhair?p=>2.94+3.19*smooth(0,16,p.x):.78,comb:V(1),drape:longhair&&V(.32),density:longhair?14:20
   },longhair?p=>{
-    const depth=1.16+.57*smooth(0,14,p.x)-.38*smooth(28,38,p.x)
+    const depth=1.19+.68*smooth(0,14,p.x)-.47*smooth(28,38,p.x)
     return V(p.x,p.y*depth,p.z*depth)
   }:undefined)
   return (p,base)=>{
@@ -104,17 +104,22 @@ function spine(mesh,palette,style){
     const fullness=calico?smooth(-8,3,d)*smooth(33,18,d):0
     // Round Clio's flanks and lower belly, tapering into her shoulders.
     const belly=fullness*smooth(24,10,d)
-    const ruff=longhair?smooth(22,29,d)*smooth(36,31,d):0
-    return [d,.24*fullness-.18*belly-.39*ruff,
-      h+.38*fullness+.87*belly+1.12*ruff,w+1.01*fullness+1.04*belly+2.07*ruff]
+    const undercoat=longhair?smooth(-8,1,d)*smooth(30,21,d):0
+    const ruff=longhair?smooth(19,28,d)*smooth(36,31,d):0
+    return [d,.24*fullness-.18*belly-.42*ruff,
+      h+.38*fullness+.87*belly+.54*undercoat+1.49*ruff,
+      w+1.01*fullness+1.04*belly+.76*undercoat+2.93*ruff]
   })
   mesh.loft(profile,{
     rows:93,sides:68,color:style.body,weights:p=>jointsAt(chain,p.x),
-    // Taper the mane where it meets the independently turning skull.
-    fur:p=>longhair?.52+smooth(34,29,p.x)*(2.02+1.33*smooth(5,-6,p.y)+(1.59+.63*cos(p.z*1.72))*smooth(20,29,p.x)):
-      .94+.39*smooth(-1,-6,p.y),
-    comb:longhair?p=>V(-1,-.68+.39*smooth(13,28,p.x),
-      .24*sin(p.x*1.4+p.z)+smooth(20,29,p.x)*(.12*p.z-.26*sin(1.68*p.z))):V(-1,-.5),
+    // Longer, parted locks at the bib taper off under the turning head.
+    fur:longhair?({x,y,z})=>{
+      const skirt=smooth(6,-5,y)
+      const bib=smooth(18,28,x)*(2.06+.94*cos(1.78*z+.13*x))
+      return .56+smooth(34,29,x)*(2.52+1.54*skirt+bib)
+    }:p=>.94+.39*smooth(-1,-6,p.y),
+    comb:longhair?({x,z})=>V(-1,-.72+.43*smooth(13,28,x),
+      .24*sin(x*1.4+z)+smooth(20,29,x)*(.14*z-.54*sin(1.78*z+.13*x))):V(-1,-.5),
     drape:longhair&&V(-.56,-.29),density:longhair?16:21
   })
   const necklace=calico?null:collar(mesh,palette,chain,longhair)
