@@ -10,7 +10,7 @@
   <link rel="license" href="desktop/credits.txt" title="Motion capture and software credits">
 </head>
 <body>
-  <canvas aria-label="Stella and Molly, interactive desktop pets"></canvas>
+  <canvas aria-label="Stella, Molly and Clementine, interactive desktop pets"></canvas>
   <header>
     <div class="brand">
       <svg viewBox="0 0 52 49" class="mark" aria-hidden="true">
@@ -28,7 +28,10 @@
     <div id="dogs" role="group" aria-label="Pets on screen">
       <button data-dog="stella" aria-pressed="false">Stella</button>
       <button data-dog="molly" aria-pressed="false">Molly</button>
-      <button data-dog="both" aria-pressed="true">Both</button>
+      <button data-dog="clementine" aria-pressed="false">Clementine</button>
+      <button data-dog="lady" aria-pressed="false">Lady</button>
+      <button data-dog="dogs" aria-pressed="false" title="Stella, Molly and Lady">Dogs</button>
+      <button data-dog="all" aria-pressed="true" title="All four pets">All</button>
     </div>
     <div class="tools">
       <button id="size" aria-pressed="false" title="Preview at desktop size (D)" aria-label="Desktop size">
@@ -42,7 +45,7 @@
   </header>
   <footer>
     <div class="status">
-      <p id="hint">Click to call or pet either companion <b>·</b> Drag to move <b>·</b> Shift-drag to pet</p>
+      <p id="hint">Click the floor to call the nearest pet · Drag to move · Shift-drag to pet</p>
       <div id="playback" hidden>
         <button id="toggle" aria-label="Pause" title="Pause (Space)">
           <svg viewBox="0 0 24 24" id="pause"><path d="M8 5v14m8-14v14" stroke-width="4"/></svg>
@@ -64,6 +67,18 @@
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 9a8 8 0 0 0 8-6M13 21a8 8 0 0 1 8-6"/></svg>
         <span>Play<span class="wide"> together</span></span>
       </button>
+      <button data-scene="together" title="Family portrait (2)" aria-pressed="false" hidden>
+        <svg viewBox="0 0 24 24"><path d="M3 6h4l2-3h6l2 3h4v14H3Z"/><circle cx="12" cy="13" r="4"/></svg>
+        <span><span class="wide">Family </span>portrait</span>
+      </button>
+      <button data-scene="pounce" title="Pounce on yarn (1)" aria-pressed="false" hidden>
+        <svg viewBox="0 0 24 24"><circle cx="10" cy="11" r="8"/><path d="M3 7q8 1 11 11M6 4q8 2 11 11m-6-5 5-4M3 15l5-5M14 18q2 3 8 1"/></svg>
+        <span>Pounce</span>
+      </button>
+      <button data-scene="knead" title="Make biscuits (2)" aria-pressed="false" hidden>
+        <svg viewBox="0 0 24 24"><path d="M3 18q-1-5 4-8 5 3 4 8-4 2-8 0Zm10-5q-1-5 4-8 5 3 4 8-4 2-8 0ZM5 4v2m4-2v2m6 12 4 2"/></svg>
+        <span><span class="wide">Make </span>biscuits</span>
+      </button>
       <button data-scene="welcome" title="Welcome home (1)" aria-pressed="false">
         <svg viewBox="0 0 24 24"><path d="M12 20.5 3.9 13C-1.8 7.3 5.9.1 11.4 5.8l.6.6.6-.6C18.1.1 25.8 7.3 20.1 13Z"/></svg>
         <span>Welcome<span class="wide"> home</span></span>
@@ -72,6 +87,10 @@
         <svg viewBox="0 0 24 24"><path d="M4 16 14 5a4 4 0 0 1 7 3l2 1-3 1c-1 7-4 9-10 9H4l2-3H4ZM13 11l-4 4m3 4v2m4-3v3M17 7h.1"/></svg>
         <span><span class="wide">Find a </span>bird</span>
       </button>
+      <button data-scene="belly" title="Belly rub (2)" aria-pressed="false" hidden>
+        <svg viewBox="0 0 24 24"><path d="M2 11a10 10 0 0 1 19-3m0-5v5h-5M22 13a10 10 0 0 1-19 3m0 5v-5h5"/><path d="M12 16 8.4 12.4c-2.2-2.6 1.3-5.2 3.6-2.5 2.3-2.7 5.8-.1 3.6 2.5Z"/></svg>
+        <span>Belly rub</span>
+      </button>
       <button data-scene="stare" title="The stare (2)" aria-pressed="false">
         <svg viewBox="0 0 24 24"><path d="M1.8 12s3.5-7 10.2-7 10.2 7 10.2 7-3.5 7-10.2 7-10.2-7-10.2-7Z"/><circle cx="12" cy="12" r="3.2"/></svg>
         <span><span class="wide">The </span>stare</span>
@@ -79,6 +98,10 @@
       <button data-scene="nap" title="Afternoon nap (3)" aria-pressed="false">
         <svg viewBox="0 0 24 24"><path d="M20.9 14.5A9.2 9.2 0 0 1 9.4 3 9.2 9.2 0 1 0 20.9 14.5ZM17.8 2.7v5m-2.5-2.5h5"/></svg>
         <span><span class="wide">Afternoon </span>nap</span>
+      </button>
+      <button data-scene="groom" title="Wash up (4)" aria-pressed="false" hidden>
+        <svg viewBox="0 0 24 24"><path d="m4 6 5 2a11 11 0 0 1 6 0l5-2v9c0 7-16 7-16 0Z M8 13h1m6 0h1m-5 3h2M15 3V1m-1 1h2"/></svg>
+        <span>Wash<span class="wide"> up</span></span>
       </button>
       <button data-scene="outside" title="The outside dance (4)" aria-pressed="false">
         <svg viewBox="0 0 24 24"><path d="m7.7 13.2 2.9 2.3 7.8-5.1c6.4-4.5-.5-11.8-5.2-5.2L7.7 13.2Zm1.5 1.2L7 17M4 17l-1.2 1.6a2.2 2.2 0 0 0 3.4 2.8l1.9-2.3L5 16.4"/></svg>

@@ -7,6 +7,7 @@ import { once } from 'node:events'
 import { spawn } from 'node:child_process'
 import { clips } from '../src/clips.js'
 import { playClip } from '../src/play.js'
+import { catClips } from '../src/cat/scenes.js'
 
 const {values:args} = parseArgs({options:{
   width:{type:'string',default:'1120'},height:{type:'string',default:'800'},
@@ -16,7 +17,20 @@ const {values:args} = parseArgs({options:{
   view:{type:'string',default:'studio'},angle:{type:'string',default:'0'},
   dpr:{type:'string',default:'1'}, dog:{type:'string'}, software:{type:'boolean'}, file:{type:'string'}
 }})
-const reel=args.scene==='companions'?[clips.find(c=>c.id==='point'),playClip]:
+const catClip=id=>catClips.find(c=>c.id===id)
+if(['clementine','lady'].includes(args.scene))args.dog=args.scene
+if(args.scene==='walk')args.dog='clementine'
+if(args.scene==='belly')args.dog='lady'
+const reel=args.scene==='lady'?[
+  {id:'welcome',duration:6.6},{id:'wiggle',duration:4.6},
+  clips.find(c=>c.id==='belly'),{id:'nap',from:2.26,duration:7.7},
+  {id:'together',from:1.3,duration:4.9}
+]:args.scene==='clementine'?[
+  {id:'blink',duration:4.45},{id:'walk',duration:9.96},catClip('pounce'),
+  {id:'swat',duration:2.86},{id:'groom',duration:4.1},
+  catClip('stretch'),catClip('knead'),{id:'nap',from:2,duration:6.5},
+  {id:'together',from:1.3,duration:4.9}
+]:args.scene==='companions'?[clips.find(c=>c.id==='point'),playClip]:
   args.scene==='extras'?clips.slice(4).filter(c=>!c.dog):args.scene==='reel'?
   ['welcome','stare','outside','nap'].map(id=>clips.find(c=>c.id===id)):null
 if(reel)args.duration=reel.reduce((a,b)=>a+b.duration,0)
@@ -40,7 +54,10 @@ export async function review(){
       if(reel) {
         for(const clip of reel){
           scene=clip.id
-          if(time<clip.duration)break
+          if(time<clip.duration){
+            time+=clip.from??0
+            break
+          }
           time-=clip.duration
         }
         if(args.scene==='companions'&&scene==='point'&&time>=7.88)scene='portrait'
@@ -59,8 +76,11 @@ export async function review(){
         '-framerate',args.fps,'-vcodec','mjpeg','-i','-','-vcodec','libx264','-preset','fast',
         '-vf','scale='+Number(args.width)+':'+Number(args.height)+':flags=lanczos:in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p',
         '-colorspace','bt709','-color_trc','bt709','-color_primaries','bt709','-crf','15',
-        '-metadata','title=Desk Critters · '+(args.scene==='companions'?'Stella & Molly':args.dog==='molly'?'Molly':'Stella'),
-        '-metadata','comment=Adapted dog motion capture by Lei Han et al. https://doi.org/10.6084/m9.figshare.24968946.v1 CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ — retimed and retargeted.',
+        '-metadata','title=Desk Critters · '+(args.scene==='companions'?'Stella & Molly':args.dog==='all'?'All four pets':
+          args.scene==='swat'?'A little space':args.dog==='lady'?'Lady':
+          args.dog==='clementine'?'Clementine':args.dog==='molly'?'Molly':'Stella'),
+        '-metadata',args.dog==='clementine'&&!['swat','clementine','together'].includes(args.scene)?'comment=Original 3D animation from Desk Critters':
+          'comment=Adapted dog motion capture by Lei Han et al. https://doi.org/10.6084/m9.figshare.24968946.v1 CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ — retimed and retargeted.',
         '-movflags','+faststart',file],{stdio:['pipe','inherit','inherit']})
       const done=once(encoder,'exit')
       try {

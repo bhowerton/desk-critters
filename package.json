@@ -1,6 +1,6 @@
 {
   "name": "desk-critters",
-  "version": "0.6.0",
+  "version": "0.8.0",
   "description": "Animated 3D desktop pets for macOS and Windows",
   "license": "(MIT OR Apache-2.0)",
   "repository": "github:bhowerton/desk-critters",
@@ -20,11 +20,15 @@
     "package:studio": "pnpm build && node tools/package-studio.js",
     "dmg:mac": "bash tools/mac-dmg.sh --local",
     "installer:win": "pwsh -NoProfile -File tools/windows-installer.ps1",
+    "release:check": "node tools/version.js check",
+    "release:prepare": "node tools/version.js prepare",
     "check:mac": "node tools/check-desktop.js darwin",
     "check:win": "node tools/check-desktop.js win32",
     "reel": "pnpm build && pnpm review --scene reel --width 1920 --height 1080 --dpr 2 --fps 60 --file Stella --out release",
     "extras": "pnpm build && pnpm review --scene extras --width 1920 --height 1080 --dpr 2 --fps 60 --file Stella-extras --out release",
     "companions": "pnpm build && pnpm review --scene companions --width 1920 --height 1080 --dpr 2 --fps 60 --file Stella-and-Molly --out release",
+    "clementine": "pnpm build && pnpm review --scene clementine --width 1920 --height 1080 --dpr 2 --fps 60 --file Clementine --out release",
+    "lady": "pnpm build && pnpm review --scene lady --width 1920 --height 1080 --dpr 2 --fps 60 --file Lady --out release",
     "check:studio": "pnpm build && node tools/check-studio.js",
     "test": "node --test",
     "review": "node tools/review.js"

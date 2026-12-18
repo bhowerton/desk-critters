@@ -5,6 +5,7 @@ import {blendMarkers,follow,recorded} from './motion.js'
 import {feet,footRest} from './legs.js'
 import {dreaming, moment, moments} from './moments.js'
 import {fieldClip, point} from './field.js'
+import {bellyClip, bellyRub} from './belly.js'
 
 const {sin,cos,PI}=Math
 const hold=(t,a,b,c,d)=>smooth(a,b,t)*smooth(d,c,t)
@@ -14,7 +15,7 @@ export const clips=[
   {id:'stare',title:'The stare',duration:10.6},
   {id:'nap',title:'Afternoon nap',duration:10.8},
   {id:'outside',title:'The outside dance',duration:6},
-  ...moments,fieldClip
+  ...moments,fieldClip,bellyClip
 ]
 
 function alive(p,t) {
@@ -117,13 +118,14 @@ function welcome(p,t) {
   return f
 }
 
-function nap(p,t,waking) {
+function nap(p,t,waking,lady) {
   const active=hold(t,.28,1.07,3.01,4.01)
   const circle=u=>{
     const theta=smooth(0,5.12,u)
-    return frame(-5+23*sin(tau*theta),18*(1-cos(tau*theta)),360*theta)
+    const turn=lady?58*smooth(2.61,5.12,u):0
+    return frame(-5+23*sin(tau*theta),18*(1-cos(tau*theta)),360*theta+turn)
   }
-  const f=stride(p,circle,(t-.52)*1.54,{turning:1,amplitude:active,plant:.51,stepHeight:5.3})
+  const f=stride(p,circle,(t-.52)*1.54,{turning:1,amplitude:active,plant:.51,stepHeight:5.3,scale:lady?1.1:1})
   // She checks the ground twice, shifts onto the far hip, lets her forelegs
   // take her weight, then tucks her chin. The head follows the chest down.
   const sink=smooth(3.82,5.14,t)
@@ -137,8 +139,8 @@ function nap(p,t,waking) {
   const breath=cos(tau*(t-7.37)/4.14)
   p.breath=mix(p.breath,breath,fold)
   p.shoulder.y-=6.4*low
-  p.hip.lerp(V(-15.7,10.62,.41),sink)
-  p.shoulder.lerp(V(16.1,13.02,.42),fold)
+  p.hip.lerp(lady?V(-19.65,11.15,-.83):V(-15.7,10.62,.41),sink)
+  p.shoulder.lerp(lady?V(18.7,14.48,.13):V(16.1,13.02,.42),fold)
   p.hip.y+=fold*.18*breath
   p.shoulder.y+=fold*.26*breath
   p.front=angles(17*active+29*fold+17*curl,21*(sink-fold)-4*fold-6*low,9*fold)
@@ -153,10 +155,30 @@ function nap(p,t,waking) {
   p.earR+=8*low+13*fold+22*curl
   p.blink=Math.max(blinkAt(t,.34,2.58,4.23,5.8),smooth(6.42,7.02,t))
   p.brow=-.35*rest
+  if(lady){
+    // Lady settles on one hip and watches for a moment before resting
+    // her chin between her outstretched, freckled paws.
+    p.front=angles(17*active,21*(sink-fold)-3*fold-6*low,2*fold)
+    p.back=angles(-14*active-18*sink,26*(sink-fold),-31*sink)
+    p.arc.z=-4.2*active-1.26*fold
+    p.neckTuck=8.11*curl
+    p.neckLift=mix(p.neckLift,47-59.6*curl-1.29*breath,fold)
+    p.neckYaw=mix(p.neckYaw,5-5*curl,fold)
+    p.headYaw=mix(p.headYaw,23*(1-curl),fold)
+    p.headPitch=mix(p.headPitch,-9-4.7*curl,fold)
+    p.roll=mix(p.roll,-8.4+6.6*curl,fold)
+    p.lookY=.14*curl
+    p.blink=Math.max(blinkAt(t,.34,2.58,4.23,5.76,7.21),smooth(7.9,8.73,t))
+  }
 
   // Folded joints need explicit bend planes. A standing pole vector becomes
   // ambiguous once the hocks and wrists are lying across the floor.
-  const target=[
+  const target=lady?[
+    [V(45.54,2.63,4.81),-8,4,V(20.2,4.16,10.43),V(39.87,3.18,5.63)],
+    [V(46.41,2.61,-4.79),8,-5,V(21.02,4.09,-10.52),V(40.72,3.24,-5.72)],
+    [V(-12.3,2.7,29.8),47,19,V(-6.88,10.78,17.15),V(-20.58,3.1,23.17)],
+    [V(-8.72,2.64,1.93),26,7,V(-2.33,5.38,-7.81),V(-18.29,2.98,-2.91)]
+  ]:[
     [V(4.1,2.65,27.6),157,8,V(5.2,4.25,9.37),V(9.88,3.02,24.7)],
     [V(10.5,2.62,21.7),119,-6,V(18.65,3.78,.2),V(13.35,3.27,16.21)],
     [V(-7.6,2.69,24.96),18,12,V(-3.22,11.02,18.99),V(-18.56,2.91,20.52)],
@@ -166,26 +188,26 @@ function nap(p,t,waking) {
     const [goal,yaw,roll,knee,wrist]=target[i]
     const {front,s}=feet[i]
     const turn=front?fold:sink
-    const u=front?smooth(4.96,6.42,t+s*.155):smooth(3.74,5.18,t+s*.138)
+    const u=front?(lady?smooth(4.67,6.26,t+s*.144):smooth(4.96,6.42,t+s*.155)):smooth(3.74,5.18,t+s*.138)
     const lift=sin(PI*u)
     if(u>0) {
-      const pivot=front?V(39+s,3.12,s*9.5):V(-2.86,2.75,s*12.4)
+      const pivot=front?V((lady?31:39)+s,3.12,s*9.5):V(-2.86,2.75,s*12.4)
       const forward=smooth(0,.38,u)
       const side=smooth(.38,1,u)
       g.foot.lerp(pivot,forward).lerp(goal,side)
       g.foot.y+=Math.max(0,sin(forward*PI))*(front?2.63:3.4)+sin(side*PI)*1.54
-      g.foot.z+=s*lift*2.38+(front?4.76:0)*sin(side*PI)
-      g.foot.x+=(front?9.77:0)*sin(side*PI)
+      g.foot.z+=s*lift*2.38+(front&&!lady?4.76:0)*sin(side*PI)
+      g.foot.x+=(front&&!lady?9.77:0)*sin(side*PI)
       g.yaw=mix(g.yaw,yaw,side)
       g.angle=mix(g.angle,front?85:87,turn)
       g.toe=-lift*9
       g.roll=side*roll
       g.spread+=s*.41*turn
-      g.shift.y+=turn*(front?2:0)
+      if(front)g.shift.y+=turn*(lady?4.12:2)
       if(i===2)g.shift.addScaledVector(V(-4.27,-.26,1.22),sink)
       const pastern=rotated(toward(goal,wrist),angles(g.yaw-yaw))
       const folded=g.foot.clone().add(pastern)
-      g.markers={knee,wrist:folded,weight:smooth(.47,1,u)}
+      g.markers={knee,wrist:folded,weight:lady&&front?smooth(.7,1,fold):smooth(.47,1,u)}
     }
   })
   return f
@@ -283,18 +305,19 @@ function outside(p,t) {
   return f
 }
 
-export function sample(scene,t,waking=false){
+export function sample(scene,t,waking=false,id='stella'){
   const p=restPose()
   alive(p,t)
   let f
   switch(scene) {
     case 'point': return point(t)
+    case 'belly': f=bellyRub(p,t); break
     case 'stare': f=stare(p,t); break
     case 'welcome': f=welcome(p,t); break
     case 'nap':
     case 'dream': {
       const k=scene==='dream'?7.63+t:t
-      f=nap(p,k,waking)
+      f=nap(p,k,waking,id==='lady')
       if(k>7.63&&!waking)dreaming(p,k-7.63)
       break
     }

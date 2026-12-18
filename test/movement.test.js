@@ -11,37 +11,56 @@ const main={id:1,x:0,y:34,width:1600,height:956}
 const left={id:2,x:-1280,y:-190,width:1280,height:730}
 const upper={id:3,x:140,y:-900,width:1260,height:870}
 
-test('import only recognized Stella settings once and preserve the old file',t=>{
+test('only a new profile needs setup, and Stella preferences migrate once',t=>{
   const dir=mkdtempSync(join(tmpdir(),'desk-critters-test-'))
   t.after(()=>rmSync(dir,{recursive:true,force:true}))
   const legacy=join(dir,'stella.json'),file=join(dir,'Desk Critters','preferences.json')
+  assert.equal(events.loadPreferences(file,legacy),null)
+  assert.equal(events.preferences().size,1.08)
   const original=JSON.stringify({dogs:'molly',size:99,quiet:true,other:'do not import'})
   writeFileSync(legacy,original)
   const expected=events.preferences({dogs:'molly',quiet:true})
   assert.deepEqual(events.loadPreferences(file,legacy),expected)
   assert.deepEqual(JSON.parse(readFileSync(file,'utf8')),expected)
   assert.equal(readFileSync(legacy,'utf8'),original)
-  writeFileSync(file,JSON.stringify({dogs:'both'}))
-  assert.deepEqual(events.loadPreferences(file,legacy),events.preferences())
+  writeFileSync(file,JSON.stringify({dogs:'both',size:1.5,bottomOnly:false}))
+  const both=events.loadPreferences(file,legacy)
+  assert.deepEqual(both.dogs,['stella','molly'])
+  assert.equal(both.size,1.5)
+  assert.equal(both.bottomOnly,false)
+  writeFileSync(file,JSON.stringify({dogs:[],size:2.05}))
+  const empty=events.loadPreferences(file,legacy)
+  assert.deepEqual(empty.dogs,[])
+  assert.equal(empty.size,2.05)
+})
+
+test('old pet choices and explicit selections survive reloading, including no pets',()=>{
+  assert.deepEqual(events.preferences({dogs:'all'}).dogs,['stella','molly','clementine','lady'])
+  assert.deepEqual(events.preferences({dogs:'molly-clementine'}).dogs,['molly','clementine'])
+  const ladySpot={display:left.id,x:.62,lift:.3}
+  const mixed=events.preferences({dogs:['lady','clementine','lady'],ladySpot})
+  assert.deepEqual(mixed.dogs,['clementine','lady'])
+  assert.deepEqual(events.preferences({...mixed,dogs:[]}),{...mixed,dogs:[],ladySpot})
 })
 
 test('a drop on a negative-origin display keeps its grab point and restores safely',()=>{
   const grip={x:14,y:-66},cursor={x:-510,y:54}
-  const spot=placement.dragSpot(left,cursor,grip,events.preferences())
+  const roaming=events.preferences({bottomOnly:false})
+  const spot=placement.dragSpot(left,cursor,grip,roaming)
   assert.equal(left.x+spot.x+grip.x,cursor.x)
   assert.equal(left.y+left.height-spot.lift+grip.y,cursor.y)
   const second={display:main.id,x:.4,lift:.21}
-  const saved=events.preferences({spot:placement.saveSpot(left,spot),mollySpot:second,dogs:'molly',travel:false,bottomOnly:true})
-  assert.equal(saved.dogs,'molly')
+  const saved=events.preferences({spot:placement.saveSpot(left,spot),mollySpot:second,dogs:'molly',travel:false})
+  assert.deepEqual(saved.dogs,['molly'])
   assert.deepEqual(saved.mollySpot,second)
   assert.equal(saved.travel,false)
   assert.equal(saved.spot.display,left.id)
   assert.equal(placement.restoreSpot(main,saved.spot,saved).lift,0)
-  assert.deepEqual(placement.restoreSpot(left,saved.spot,events.preferences()),spot)
+  assert.deepEqual(placement.restoreSpot(left,saved.spot,roaming),spot)
 })
 
 test('moving Stella cancels her route and gives her time to settle before roaming',()=>{
-  const dog=new Companion()
+  const dog=new Companion('stella',24)
   dog.roamDepth=420
   dog.call(410)
   for(let n=0;n<75;n++)dog.update(1/30,1100)

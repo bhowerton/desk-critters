@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { copyFileSync, mkdirSync, readdirSync } from 'node:fs'
+import { copyFileSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { packager } from '@electron/packager'
 import { flipFuses, FuseVersion, FuseV1Options as Fuse } from '@electron/fuses'
@@ -10,6 +10,7 @@ const platform = process.argv[2]
 if (!['darwin', 'win32'].includes(platform)) throw Error('Specify darwin or win32')
 if (project.version !== app.version) throw Error('App and project versions differ')
 const mac = platform === 'darwin'
+const release = process.argv.includes('--release')
 const arch = mac ? (process.argv.includes('--universal') ? 'universal' : process.arch) : 'x64'
 const out = resolve(process.env.DESK_CRITTERS_OUTPUT || 'release')
 const helper = resolve('dist', mac ? 'critter-window' : 'critter-window.exe')
@@ -33,15 +34,23 @@ if (mac) {
 // Keep local settings, reference material and build inputs out of the app.
 const files = new Set([
   'package.json', 'app.cjs', 'bridge.cjs', 'check-pair.cjs', 'events.cjs', 'pair.cjs',
-  'placement.cjs', 'pet.cjs', 'index.html', 'overlay.js', 'controls-preload.cjs',
+  'placement.cjs', 'pet.cjs', 'roster.cjs', 'index.html', 'overlay.js', 'controls-preload.cjs',
+  'updates.cjs', 'update-feed.cjs', 'install.cjs',
   'controls.cjs', 'controls.css', 'controls.html', 'controls.js', 'brand.png',
+  'stella.png', 'molly.png', 'clementine.png', 'lady.png',
   'PawTemplate.png', 'tray.png'
 ])
+if (!mac) files.add('install-windows.ps1')
 const [folder] = await packager({
   dir: 'desktop', name: app.productName, appBundleId: app.appId, appVersion: app.version,
   electronVersion: project.electronVersion, platform, arch, out, overwrite: true,
   icon: resolve('assets/desk-critters'), asar: true, prune: false,
   ignore: file => !!file && !files.has(file.replace(/^\//, '')),
+  // Only distribution packages opt into background checks. Keep this flag
+  // inside the integrity-protected app.asar, never in user preferences.
+  afterCopy: [({buildPath}) => {
+    writeFileSync(join(buildPath, 'package.json'), JSON.stringify({...app, release}))
+  }],
   extendInfo: { LSUIElement: true },
   appCopyright: 'Copyright © 2026 The Desk Critters contributors',
   win32metadata: { CompanyName: 'The Desk Critters contributors', FileDescription: app.description },

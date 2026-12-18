@@ -6,11 +6,11 @@ const {followWindow}=require('./events.cjs')
 const {strip,dragSpot,saveSpot,restoreSpot}=require('./placement.cjs')
 const mac=process.platform==='darwin'
 
-// One small transparent strip per dog. Native mouse capture, display
+// One small transparent strip per pet. Native mouse capture, display
 // coordinates and window tracking belong exclusively to that strip.
 function createPet(id,host){
 const {smoke,options,areas,save,controls,menu,fail,refreshDisplays,updateAreas,setMovement}=host
-const spotKey=id==='molly'?'mollySpot':'spot'
+const spotKey=id==='stella'?'spot':id+'Spot'
 let win,interval,lastPointer,stopBounds
 let hit=false,grabbed=false,ignoring=true,hidden=true,ready=false,edge=null
 let active,offset=0,grip=null
@@ -234,6 +234,7 @@ async function checkDrag(x,y){
   event('mouseMove',x+22,y)
   await delay(180)
   if(!grip||!grabbed)throw Error('The mouse drag did not pick up Stella')
+  setMovement(false)
   const rise=Math.round(height*.33)
   testCursor={id:original.id,x:start.x+Math.round(width*.28),y:start.y+y-rise}
   pointer()
@@ -298,14 +299,22 @@ async function checkControls(){
 }
 
 async function checkFrame(){
-  // A hidden surface may not get a compositor frame until the first capture.
+  // A new hidden window can report ready before layout and shader compilation.
+  // Wait for the first positioned render before sampling the compositor.
   await win.webContents.capturePage()
-  await win.webContents.executeJavaScript('new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(true))))')
+  await win.webContents.executeJavaScript(`new Promise(done=>{
+    function rendered(){
+      if(document.querySelector('canvas').style.transform)requestAnimationFrame(()=>done(true))
+      else requestAnimationFrame(rendered)
+    }
+    requestAnimationFrame(rendered)
+  })`)
   await edgeBounds('launch-'+id)
 }
 
 async function check() {
   if(process.argv.includes('--check-travel')){
+    setMovement(false)
     // Two hidden, overlapping work areas let us exercise the full native
     // handoff, including the renderer deciding to leave the first display.
     const first=active
@@ -472,12 +481,14 @@ function create(){
     if(event.sender===win.webContents&&!hidden)host.report(id,view)
   })
   ipcMain.on('failed',(event,text)=>{if(event.sender===win.webContents)fail(text)})
-  win.loadFile(join(__dirname,'index.html'),{query:{dog:id}}).catch(e=>fail(e.message))
+  const query=smoke?{dog:id,seed:'38'}:{dog:id}
+  win.loadFile(join(__dirname,'index.html'),{query}).catch(e=>fail(e.message))
 }
 create()
 return {
   id,show,hide,command,movement,refresh,moveToDisplay,layout,check,edgeBounds,
   get active(){return active},get visible(){return ready&&!hidden},
+  get held(){return grabbed||!!grip},
   get win(){return win},get ready(){return ready},checkFrame,
   updateClicks:()=>ignoreClicks(options.passThrough||!hit||hidden),
   dispose(){clearInterval(interval);stopBounds?.()}

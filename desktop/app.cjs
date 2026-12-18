@@ -3,10 +3,13 @@ const {join}=require('node:path')
 const fs=require('node:fs')
 const {tmpdir}=require('node:os')
 const {preferences,loadPreferences,timeOfDay,walkDue,watchDownloads}=require('./events.cjs')
-const {productName,appId}=require('./package.json')
+const {productName,appId,release}=require('./package.json')
+const {createUpdates}=require('./updates.cjs')
+const {releases}=require('./update-feed.cjs')
 const {createControls}=require('./controls.cjs')
 const {createPet}=require('./pet.cjs')
 const {Pair}=require('./pair.cjs')
+const {ids,names,isDog,label}=require('./roster.cjs')
 
 app.setName(productName)
 if(process.platform==='win32')app.setAppUserModelId(appId)
@@ -20,16 +23,18 @@ if(smoke){
   app.once('quit',()=>fs.rmSync(temp,{recursive:true,force:true,maxRetries:2}))
 }
 const settingsFile=join(app.getPath('userData'),'preferences.json')
-let options=smoke?preferences():loadPreferences(settingsFile,join(app.getPath('appData'),'Stella','stella.json'))
-if(smoke&&!launchCheck)options.dogs='stella'
-const names={stella:'Stella',molly:'Molly',both:'both pets'}
-const pets=new Map(),areas=[]
-let focus=options.dogs==='molly'?'molly':'stella'
-let tray,controls,clock,stopDownloads,lastNotice=0,downloadsUnavailable=false
+const saved=loadPreferences(settingsFile,smoke?null:join(app.getPath('appData'),'Stella','stella.json'))
+const options=saved??preferences()
+let choosing=saved===null
+const roster=()=>options.dogs
+const pets=new Map(),views=new Map(),areas=[]
+let focus=roster()[0]
+let tray,controls,clock,updates,stopDownloads,lastNotice=0,downloadsUnavailable=false
 let hidden=false,locked=false,started=false,playRequested=false
 const now=()=>Date.now()/1000
 const pair=new Pair((id,name,data)=>pets.get(id)?.command(name,data))
-const selected=id=>options.dogs==='both'||options.dogs===id
+const selected=id=>roster().includes(id)
+const dogs=()=>roster().filter(isDog)
 const current=()=>pets.get(focus)
 function fail(text){
   if(smoke)console.error(text)
@@ -37,9 +42,13 @@ function fail(text){
   app.exit(1)
 }
 function save(){
-  if(smoke)return
-  try { fs.writeFileSync(settingsFile,JSON.stringify(options),{mode:0o600}) }
-  catch { console.warn('Could not save Desk Critters preferences') }
+  try {
+    fs.writeFileSync(settingsFile,JSON.stringify(options),{mode:0o600})
+    return true
+  } catch {
+    console.warn('Could not save Desk Critters preferences')
+    return false
+  }
 }
 
 function tick(){
@@ -50,10 +59,11 @@ function tick(){
     pet.command('clock',{hour:smoke?12:timeOfDay(date),walkHour,windows:windows&&!options.bottomOnly,quiet,passThrough})
   }
   const day=!smoke&&walkDue(options,date)
-  if(day&&current()?.visible){
+  const walker=isDog(focus)?current():pets.get(dogs()[0])
+  if(day&&walker?.visible){
     options.lastWalk=day
     save()
-    current().command('walk-time')
+    walker.command('walk-time')
   }
 }
 
@@ -61,11 +71,11 @@ function downloads(){
   stopDownloads?.()
   stopDownloads=null
   downloadsUnavailable=false
-  if(!options.downloads||hidden||locked||options.quiet||smoke)return
+  if(!options.downloads||!roster().length||hidden||locked||options.quiet||smoke)return
   stopDownloads=watchDownloads(app.getPath('downloads'),()=>{
     if(Date.now()-lastNotice<22000||hidden||locked||options.quiet)return
     lastNotice=Date.now()
-    pets.get(selected('molly')?'molly':'stella')?.command('download')
+    pets.get(selected('molly')?'molly':dogs()[0]??roster()[0])?.command('download')
   },()=>{
     downloadsUnavailable=true
     options.downloads=false
@@ -79,8 +89,9 @@ function stopPlay(){
   if(pair.session)pair.stop(now())
 }
 function report(id,view){
-  if(options.dogs!=='both'||hidden||locked||!areas.some(a=>a.id===view?.display))return
+  if(!selected(id)||roster().length<2||hidden||locked||!areas.some(a=>a.id===view?.display))return
   if(![view.width,view.x,view.depth].every(Number.isFinite))return
+  views.set(id,{x:view.x,depth:view.depth,display:view.display})
   pair.report(id,view,now(),options.quiet||playRequested)
   if(playRequested&&pair.begin(now(),true))playRequested=false
 }
@@ -100,26 +111,39 @@ function updateAreas(list){
 }
 
 function initialSpot(id,area,saved){
-  if(options.dogs!=='both')return saved
+  const order=['stella','clementine','lady','molly'].filter(selected)
+  if(saved||order.length<2)return saved
   const {width}=area
-  const margin=Math.min(width/2,68*options.size)
-  const gap=Math.min(width*.35,215*options.size)
-  const x=options.spot?.display===area.id?options.spot.x*width:(width-gap)/2
-  if(id==='stella')return saved||{x,lift:0}
-  if(saved&&(Math.abs(saved.x-x)>110*options.size||options.spot?.display!==area.id))return saved
-  return {x:Math.max(margin,Math.min(width-margin,x+(x>width/2?-gap:gap))),lift:0}
+  const margin=Math.min(width/2,83*options.size)
+  const gap=Math.min((width-2*margin)/(order.length-1),215*options.size)
+  const slot=key=>width/2+(order.indexOf(key)-(order.length-1)/2)*gap
+  // Include saved spots even when another pet's first report hasn't arrived yet.
+  const occupied=order.filter(key=>key!==id).map(key=>{
+    const view=views.get(key)
+    if(view)return view.display===area.id?width/2+view.x*options.size:null
+    const spot=options[key==='stella'?'spot':key+'Spot']
+    return spot?spot.display===area.id?width*spot.x:null:slot(key)
+  }).filter(x=>x!=null).sort((a,b)=>a-b)
+  const clearance=x=>Math.min(...occupied.map(other=>Math.abs(x-other)))
+  let x=slot(id)
+  if(clearance(x)<Math.min(gap,120*options.size)){
+    const gaps=occupied.slice(1).map((pos,i)=>(pos+occupied[i])/2)
+    for(const pos of [margin,...gaps,width-margin])if(clearance(pos)>clearance(x))x=pos
+  }
+  views.set(id,{x:(x-width/2)/options.size,display:area.id})
+  return {x,lift:0}
 }
 
 function syncPets(){
-  for(const id of ['stella','molly']){
-    if(selected(id)&&!pets.has(id)){
+  for(const id of roster()){
+    if(!pets.has(id)){
       pets.set(id,createPet(id,{smoke,options,areas,controls,save,menu,fail,refreshDisplays,updateAreas,
         setMovement,initialSpot,ready,report,interact,popup}))
     }
   }
-  if(options.dogs==='both')pair.enable(now())
+  pair.enable(now(),roster())
   for(const pet of pets.values()){
-    pet.command('pair',options.dogs==='both')
+    pet.command('pair',roster().length>1&&selected(pet.id))
     if(hidden||locked||!selected(pet.id))pet.hide()
     else pet.show()
   }
@@ -148,19 +172,59 @@ function setMovement(bottomOnly){
   menu()
 }
 function interact(id){
-  stopPlay()
+  updates.active()
+  if(id!=='clementine'||pair.session?.swats)stopPlay()
   focus=id
   controls.sync()
 }
 function popup(id){
+  updates.active()
   focus=id
   controls.sync()
   tray?.popUpContextMenu()
 }
 
+function setRoster(next,added){
+  stopPlay()
+  options.dogs=next
+  if(added)focus=added
+  else if(!selected(focus))focus=next[0]
+  save()
+  show()
+}
+
 function changeSetting(key,value){
+  if(choosing){
+    if(key!=='setup'||!Array.isArray(value?.dogs)||!value.dogs.every(id=>ids.includes(id)))return
+    const {dogs,size}=preferences(value)
+    if(size!==value.size)return
+    options.dogs=dogs
+    options.size=size
+    focus=dogs[0]
+    choosing=false
+    if(!save()&&!smoke)dialog.showMessageBoxSync({
+      type:'warning',message:'Couldn’t save your choices',
+      detail:'They’ll apply for this session. You may be asked again next time.'
+    })
+    controls.close()
+    startDesktop()
+    return
+  }
+  updates.active()
+  if(key==='updates'&&preferences({updates:value}).updates===value){
+    options.updates=value
+    save()
+    controls.sync()
+    return
+  }
+  if(key==='pet'&&ids.includes(value)){
+    if(selected(value))setRoster(roster().filter(id=>id!==value))
+    else setRoster(ids.filter(id=>selected(id)||id===value),value)
+    return
+  }
+  if(key==='allPets'&&typeof value==='boolean')return setRoster(value?[...ids]:[])
   if(key==='focus'){
-    if(options.dogs==='both'&&pets.has(value)){
+    if(selected(value)&&pets.has(value)){
       focus=value
       controls.sync()
     }
@@ -168,24 +232,19 @@ function changeSetting(key,value){
   }
   if(key==='display'){
     const area=areas.find(a=>a.id===value)
-    if(area&&area.id!==current()?.active.id){
+    if(area&&current()&&area.id!==current().active.id){
       stopPlay()
       if(hidden)show()
       current().moveToDisplay(area)
     }
     return
   }
-  if(!['dogs','bottomOnly','size','walkHour','quiet','travel','windows','downloads','passThrough'].includes(key))return
+  if(!['bottomOnly','size','walkHour','quiet','travel','windows','downloads','passThrough'].includes(key))return
   if(preferences({[key]:value})[key]!==value||options[key]===value)return
   if(key==='bottomOnly')return setMovement(value)
-  if(['size','dogs','travel','quiet'].includes(key))stopPlay()
+  if(['size','travel','quiet'].includes(key))stopPlay()
   options[key]=value
   save()
-  if(key==='dogs'){
-    if(value!=='both')focus=value
-    syncPets()
-    return
-  }
   for(const pet of pets.values()){
     if(key==='size')pet.command('size',value)
     if(key==='travel')pet.layout()
@@ -197,39 +256,53 @@ function changeSetting(key,value){
 }
 
 function perform(action){
-  if(!['come','pet','stare','outside','nap','stretch','wiggle','leash','dream','chin','peek','sniff','chase','scoot','point','play'].includes(action))return
+  if(choosing)return
+  updates.active()
+  if(action==='check-update')return !smoke&&updates.check()
+  if(action==='install-update')return !smoke&&updates.install()
+  if(action==='credits')return shell.showItemInFolder(join(process.resourcesPath,'credits.txt'))
+  if(action==='releases')return shell.openExternal(releases+'/latest').catch(()=>{})
+  if(!current())return
+  const specific=focus==='clementine'?['knead','groom','blink','pounce']:
+    ['outside','wiggle','leash','dream','chin','peek','sniff']
+  if(focus==='stella')specific.push('stare')
+  if(focus==='lady')specific.push('belly')
+  if(!['come','pet','nap','stretch','chase','scoot','point','play',...specific].includes(action))return
   if(options.bottomOnly&&['chin','peek'].includes(action))return
-  if(action==='point'&&!selected('molly')||action==='play'&&options.dogs!=='both')return
+  if(action==='point'&&!selected('molly')||action==='play'&&dogs().length<2)return
   controls.close()
   if(hidden)show()
-  stopPlay()
+  if(focus!=='clementine'||pair.session?.swats||action==='play'||action==='point')stopPlay()
   if(action==='play'){
-    const area=current().active
+    const participants=dogs()
+    const area=focus==='clementine'?pets.get(participants[0]).active:current().active
     // A deliberate invitation can reunite them. Automatic play always
     // waits for the dogs to be on the same display on their own.
-    for(const pet of pets.values())if(pet.active.id!==area.id){
-      pet.moveToDisplay(area,{x:area.width*(pet.id==='molly'?.69:.31),remember:false})
+    for(const id of participants){
+      const pet=pets.get(id)
+      if(pet.active.id!==area.id)pet.moveToDisplay(area,{x:area.width*(participants.indexOf(id)+1)/(participants.length+1),remember:false})
     }
-    pair.views={}
+    pair.views=pair.views.clementine?{clementine:pair.views.clementine}:{}
     playRequested=true
   }else pets.get(action==='point'?'molly':focus).command(action)
 }
 
-async function about(){
-  const {response}=await dialog.showMessageBox({
-    title:'About '+productName,message:productName+' '+app.getVersion(),
-    detail:'Animated desktop pets by the Desk Critters contributors.\n\nMotion capture adapted from Lei Han and colleagues under CC BY 4.0. See the bundled credits and licenses for details.',
-    icon:nativeImage.createFromPath(join(__dirname,'brand.png')),
-    buttons:['OK','Show credits and licenses'],defaultId:0,cancelId:0
-  })
-  if(response===1)shell.showItemInFolder(join(process.resourcesPath,'credits.txt'))
+function about(){
+  updates.active()
+  controls.open('about')
 }
 
 function menu(){
   controls?.sync()
-  const name=names[options.dogs]
+  const {available,updated,phase,release}=updates.status
+  const updateLabel=phase==='ready'?'Restart to update…':
+    phase==='downloading'||phase==='verifying'||phase==='installing'?'Updating Desk Critters…':
+    available?(release?'Update to v':'Version ')+available+'…':
+    updated?'Updated to v'+updated+' · What changed…':'Check for updates…'
+  const name=roster().length===ids.length?'all pets':roster().length>2?'pets':label(roster())
+  const empty=!roster().length
   const list=Menu.buildFromTemplate([
-    ...(hidden?[{label:'Show '+name,click:show}]:[
+    ...(empty?[{label:'Show all pets',click:()=>setRoster([...ids])}]:hidden?[{label:'Show '+name,click:show}]:[
       {label:'Come here',click:()=>perform('come')},
       {label:'Activities…',click:()=>controls.open('activities')},
       {type:'separator'},
@@ -238,11 +311,16 @@ function menu(){
     ]),
     {label:'Settings…',click:()=>controls.open('settings')},
     {type:'separator'},
-    ...(hidden?[]:[{label:'Hide '+name,click:hide}]),
+    ...(hidden||empty?[]:[{label:'Hide '+name,click:hide}]),
     {label:'About '+productName+'…',click:about},
+    {label:updateLabel,click:()=>{
+      about()
+      if(!available&&!updated&&!smoke)updates.check()
+    }},
     {label:'Quit '+productName,click:()=>app.quit()}
   ])
-  tray?.setToolTip(productName+' · '+(options.dogs==='both'?'Stella & Molly':name))
+  list.on('menu-will-close',updates.active)
+  tray?.setToolTip(productName+' · '+(empty?'No pets on screen':label(roster())))
   tray?.setContextMenu(list)
   return list
 }
@@ -257,20 +335,21 @@ function ready(id){
     return
   }
   const pet=pets.get(id)
-  pet.command('pair',options.dogs==='both')
+  pet.command('pair',roster().length>1&&selected(id))
   if(!selected(id)||hidden||locked)pet.command('pause')
   else pet.show()
   tick()
-  if(!smoke&&!options.quiet&&!hidden&&!locked&&selected(id)&&(options.dogs!=='both'||id==='stella'))
-    pet.command('wiggle')
-  if(started)return
-  started=true
-  if(smoke){
+  if(!smoke&&!options.quiet&&!hidden&&!locked&&id===roster()[0])
+    pet.command(id==='clementine'?'blink':'wiggle')
+  if(smoke&&!started){
+    started=true
     const check=process.argv.includes('--check-pair')?
-      ()=>require('./check-pair.cjs')({controls,pets,pair,options,changeSetting}):pet.check
+      ()=>require('./check-pair.cjs').checkPair({controls,pets,pair,options,changeSetting}):pet.check
     setTimeout(()=>check().catch(e=>fail(e.stack)),900)
-    return
   }
+}
+function createTray(){
+  started=true
   const icon=nativeImage.createFromPath(join(__dirname,mac?'PawTemplate.png':'tray.png')).resize({width:mac?18:24})
   if(mac)icon.setTemplateImage(true)
   tray=new Tray(icon)
@@ -279,20 +358,36 @@ function ready(id){
   downloads()
   menu()
 }
-function create(){
+async function create(){
+  updates=createUpdates({
+    version:app.getVersion(),profile:app.getPath('userData'),release:app.isPackaged&&release===true,
+    installer:require('./install.cjs'),mode:()=>options.updates,
+    idle:()=>!hidden&&!locked&&!controls.isOpen&&!playRequested&&!pair.session&&
+      ![...pets.values()].some(p=>p.held),
+    notify:status=>status.phase==='downloading'&&status.progress>0?controls.sync():menu()
+  })
   controls=createControls({
-    smoke,changeSetting,perform,
-    state:()=>({options,focus,downloadsUnavailable,display:current()?.active.id,
+    smoke,changeSetting,perform,onClose:()=>choosing?app.quit():updates.active(),
+    state:()=>({options,focus,names,downloadsUnavailable,update:updates.status,display:current()?.active.id,
       displays:areas.map(({id,label,primary})=>({id,label,primary}))})
   })
+  if(smoke)setTimeout(()=>fail('Desktop check timed out'),78000)
+  if(choosing){
+    const panel=await controls.open('welcome')
+    if(smoke)await require('./check-pair.cjs').checkWelcome(panel,launchCheck,settingsFile,pets)
+    return
+  }
+  startDesktop()
+}
+function startDesktop(){
   refreshDisplays()
   syncPets()
   // The hidden checks supply their own display changes. A real monitor or
   // lock event must not replace the simulated layout or pause its renderer.
-  if(smoke){
-    setTimeout(()=>fail('Desktop check timed out'),78000)
-    return
-  }
+  if(smoke)return
+  createTray()
+  updates.start()
+  powerMonitor.on('resume',()=>{updates.active();updates.tick()})
   for(const change of ['display-metrics-changed','display-added','display-removed'])screen.on(change,refreshDisplays)
   powerMonitor.on('lock-screen',()=>{
     stopPlay()
@@ -301,18 +396,29 @@ function create(){
     downloads()
   })
   powerMonitor.on('unlock-screen',()=>{
+    updates.active()
     locked=false
     if(!hidden){
       show()
-      if(!options.quiet)current().command('come')
+      if(!options.quiet)current()?.command('come')
     }
   })
 }
 if(!smoke&&!app.requestSingleInstanceLock())app.quit()
 else {
   if(mac)app.dock.hide()
-  app.on('second-instance',()=>{if(started){show();current().command('pet')}})
+  // The tray remains available when every pet is switched off.
+  app.on('window-all-closed',()=>{})
+  app.on('second-instance',()=>{
+    if(choosing)return controls?.open('welcome')
+    if(!started)return
+    updates.active()
+    if(!roster().length)return controls.open('settings')
+    if(hidden)show()
+    current().command('pet')
+  })
   app.on('before-quit',()=>{
+    updates?.stop()
     clearInterval(clock)
     for(const pet of pets.values())pet.dispose()
     stopDownloads?.()

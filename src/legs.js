@@ -1,5 +1,6 @@
 import { V, Joint, rad, angles, rotated, toward, between, unit, clamp, smooth } from './math.js'
 import { color, shade, jointsAt } from './sculpt.js'
+import { stocking, breeches, ladyPaw } from './lady.js'
 
 const black=color(0x1b1a20), buff=color(0xe6ab76), white=color(0xf9edde)
 
@@ -11,8 +12,8 @@ export const attachment = ({front,s}) => front?V(3,.35,s*6.14):V(0,0,s*6.85)
 
 // Solve in the leg plane with opposite poles for the stifle and the elbow.
 // Compressing the pastern is separate from planting the paw.
-export function solveLeg(root,foot,front,yaw,ankle,spread) {
-  const upper=front?15.55:19.4, lower=front?20.15:17.3, heel=front?5.8:10.75
+export function solveLeg(root,foot,front,yaw,ankle,spread,lengths) {
+  const [upper,lower,heel]=lengths??(front?[15.55,20.15,5.8]:[19.4,17.3,10.75])
   const q=angles(yaw)
   const wrist=foot.clone().add(rotated(V(-Math.sin(rad*ankle)*heel,Math.cos(rad*ankle)*heel),q))
   const reach=toward(root,wrist)
@@ -24,17 +25,18 @@ export function solveLeg(root,foot,front,yaw,ankle,spread) {
   return {knee,wrist}
 }
 
-function segmentRotation(a,b,yaw){
+export function segmentRotation(a,b,yaw){
   const basis=angles(yaw)
   const local=toward(a,b).applyQuaternion(basis.clone().invert())
   const pitch=Math.atan2(local.x,-local.y)/rad
-  const roll=-Math.asin(clamp(local.z/local.length(),-1,1))/rad
+  const roll=-Math.asin(clamp(local.z/Math.max(.001,local.length()),-1,1))/rad
   return basis.multiply(angles(0,pitch,roll))
 }
 
-function paw(mesh,joint,front,molly) {
+function paw(mesh,joint,front,s,molly,lady) {
   const width=front?1:.95
   const style={joint,color:molly?color(0x9a9a9a):white,finish:molly?-1:0,fur:.28,comb:V(1,-1),density:11}
+  if(lady)Object.assign(style,{color:p=>ladyPaw(p,front,s),fur:.72,comb:V(1,-.75),density:17})
   mesh.oval(V(.76,.09,0),V(3.51,2.68,2.99*width),style,angles(0,-14))
   mesh.oval(V(-.13,-1.94,0),V(2.03,.66,2.22),{joint,color:color(0x563f40)})
   for(const k of [-1.5,-.5,.5,1.5]){
@@ -66,7 +68,8 @@ const hind=[
   [51.85,2.45,2.21,.47,0],[53,.03,.04,.02,0]
 ]
 
-export function makeLeg(mesh,palette,{front,s},molly=false) {
+export function makeLeg(mesh,palette,{front,s},id) {
+  const molly=id==='molly',lady=id==='lady'
   const profile=front?fore:hind
   const l1=front?14.65:18.35,l2=front?35.95:38.15,l3=front?41.75:51.65
   const upper=new Joint(palette), lower=new Joint(palette,V(0,-l1))
@@ -86,16 +89,18 @@ export function makeLeg(mesh,palette,{front,s},molly=false) {
   }
   // Turn the longitudinal sweep so +X in the profile points down the limb.
   mesh.loft(profile.map(([d,h,w,x,z])=>[d,x,h,w,0,s*z]),{
-    sides:36,color:molly?p=>V(228-84*smooth(l2-5,l3,-p.y)):pigment,
+    sides:lady?48:36,rows:lady?109:(profile.length-1)*4,
+    color:lady?stocking(front,s):molly?p=>V(228-84*smooth(l2-5,l3,-p.y)):pigment,
     finish:molly?-2:0,weights:p=>jointsAt(chain,-p.y),
-    fur:molly?.29:p=>.42+.79*smooth(l2,0,-p.y),comb:V(-.28,-1),density:10.3
+    fur:lady?p=>.49+smooth(l2,11,-p.y)*(.76+1.21*smooth(0,-3,p.x)):
+      molly?.29:p=>.42+.79*smooth(l2,0,-p.y),comb:V(-.28,-1),density:10.3
   },p=>V(p.y*(molly?.91:1),-p.x,p.z*(molly?.94:1)))
   // Preserve the volume of the hamstrings through a deep stifle bend.
-  if(thigh)mesh.oval(V(),V(8.72,13.68,5.51),{
-    joint:thigh,sides:40,rows:32,density:11,fur:molly?.4:1.23,comb:V(-.6,-1),
-    finish:molly?-2:0,color:molly?V(220):p=>shade(black,buff,smooth(6,12,-p.y*.74-s*p.z-p.x*.46)*.72)
+  if(thigh)mesh.oval(V(),lady?V(8.16,13.42,5.08):V(8.72,13.68,5.51),{
+    joint:thigh,sides:40,rows:32,density:11,fur:lady?p=>.55+1.65*smooth(-2.6,.1,s*p.z):molly?.4:1.23,comb:V(-.6,-1),
+    finish:molly?-2:0,color:lady?p=>breeches(p,s):molly?V(220):p=>shade(black,buff,smooth(6,12,-p.y*.74-s*p.z-p.x*.46)*.72)
   })
-  paw(mesh,pawBone,front,molly)
+  paw(mesh,pawBone,front,s,molly,lady)
 
   return function moveLeg(root,goal) {
     const {foot,yaw,angle,spread,toe,turn,roll}=goal

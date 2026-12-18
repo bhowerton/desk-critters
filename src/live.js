@@ -5,7 +5,10 @@ import { clips, sample } from './clips.js'
 import { affection, wag } from './moments.js'
 import { Carry, blendPose } from './carry.js'
 import { airScent, fieldPass, point } from './field.js'
-import { playClip, playPose } from './play.js'
+import { playEnd, playPose } from './play.js'
+import { habits, Idle, randomFor } from './rhythm.js'
+import { swatPose } from './swat.js'
+import pairing from '../desktop/pair.cjs'
 
 const {abs,sin,cos}=Math
 const damp=(v,target,k,dt)=>mix(v,target,1-Math.exp(-k*dt))
@@ -15,64 +18,80 @@ const damp=(v,target,k,dt)=>mix(v,target,1-Math.exp(-k*dt))
 function blendLook(p,prior,elapsed) {
   if(!prior||elapsed>=.44)return
   const u=smooth(0,.44,elapsed)
-  for(const key of ['headYaw','headPitch','neckYaw','neckLift','roll','earR','earL','open','lookX','lookY','blink','brow']){
+  for(const key of ['headYaw','headPitch','neckYaw','neckLift','roll','earR','earL','open','lookX','lookY','blink','brow','tail','wag']){
     p[key]=mix(prior[key],p[key],u)
   }
 }
 
-function plan(start,end,direction,trot,depth=0,cast=0) {
+// Constant speed between short acceleration and braking ramps.
+function progress(t,duration,rampSeconds){
+  const time=clamp(t/duration)
+  const ramp=Math.min(.28,rampSeconds/duration)
+  const edge=Math.min(time,1-time)
+  const eased=(edge<ramp?.5*edge*edge/ramp:edge-ramp*.5)/(1-ramp)
+  return time>.5?1-eased:eased
+}
+
+export function plan(start,end,direction,trot,{depth=0,cast=0,cat=false,backing=false,pace=1}={}) {
   const dx=end-start.origin.x,dz=depth-start.origin.z
   const distance=Math.hypot(dx,dz)
-  const target=distance<12?direction:abs(dz)>4?Math.atan2(dz,dx)/rad:dx>0?9:171
+  const target=distance<12||backing?direction:cat||abs(dz)>4?Math.atan2(dz,dx)/rad:dx>0?9:171
   // Use the shortest turn, including when walking away from the viewer.
   const near=(from,to)=>to+360*Math.round((from-to)/360)
   const heading=near(start.yaw,target)
   const facing=near(heading,direction)
   const turn=abs(start.yaw-heading)
-  const pivot=turn/169
-  const travel=distance<1?.17:Math.max(.67,distance/(trot?144:73)+.28)
-  const finish=abs(heading-facing)/163
+  const rate=cat?(trot?2.16:1.64):(trot?1.98:1.41)
+  // A cat's paws pass much closer together. Limit the angle covered
+  // per step so the inside and outside paws never trade places.
+  const pivot=turn/(cat?56*rate:169)
+  const speed=cat?(trot?95:61):(trot?144:73)
+  const travel=distance<1?.17:Math.max(.67,distance/speed+.28)
+  const finish=abs(heading-facing)/(cat?56*rate:163)
   const duration=pivot+travel+finish
-  const rate=trot?1.98:1.41
   const route=cycle=>{
     const t=cycle/rate
-    const a=smooth(0,pivot+.29,t)
-    const time=clamp((t-pivot)/travel)
-    // Ease into an even pace, then shorten the final step.
-    const ramp=Math.min(.28,.26/travel)
-    const edge=Math.min(time,1-time)
-    const eased=(edge<ramp?.5*edge*edge/ramp:edge-ramp*.5)/(1-ramp)
-    const u=time>.5?1-eased:eased
-    const b=smooth(pivot+travel-.17,duration,t)
+    const a=cat?progress(t,pivot+.2,.2):smooth(0,pivot+.29,t)
+    const u=progress(t-pivot,travel,.26)
+    const b=cat?progress(t-(pivot+travel-.17),finish+.17,.17):smooth(pivot+travel-.17,duration,t)
     // Quarter across the available strip, turning the nose into the
     // next cast. Both ends of the pass are tangent to the original route.
     const turn=cast?Math.atan(-cast*tau*sin(2*tau*u)/dx)/rad:0
     return frame(mix(start.origin.x,end,u),mix(start.origin.z,depth,u)-cast*sin(tau*u)**2,
       mix(mix(start.yaw,heading+turn,a),facing,b))
   }
-  return {route,rate,duration,trot,end:frame(end,depth,direction)}
+  // Retime the whole path once per walk. The distance between contacts
+  // and the feet's world-space anchors stay identical at every cadence.
+  return {route,rate:rate*pace,duration:duration/pace,trot,end:frame(end,depth,direction)}
 }
 
 export class Companion {
-  constructor(id='stella') {
+  constructor(id='stella',seed) {
     this.id=id
     this.molly=id==='molly'
+    this.lady=id==='lady'
+    this.habits=habits[id]
+    const roll=this.random=randomFor(id,seed)
+    this.idle=new Idle(this.habits,roll)
+    this.pace=this.habits.pace*roll(.97,1.03)
+    this.attention=roll(2.1,5.7)/this.pace
+    this.napFactor=roll(.87,1.14)
+    this.napRate=1
     this.time=0
-    this.root=this.molly?frame(5,0,113):frame(-5,0,67)
-    this.seat=1
+    this.root=this.lady?frame(0,0,61):this.molly?frame(5,0,113):frame(-5,0,67)
     this.motion=null
     this.wish=null
     this.scene=null
     this.sinceTouch=0
-    this.nextWalk=this.molly?4.1:7
-    this.nextPoint=this.molly?10:Infinity
-    this.gaze=this.molly?-20:20
+    this.nextWalk=this.firstWalk=roll(...this.habits.first)
+    this.sitAt=Infinity
+    this.nextPoint=this.molly?roll(9.3,13.5):Infinity
+    this.gaze=this.lady?29:this.molly?-20:20
     this.pitch=-9
     this.affection=0
+    this.curiosity=1
     this.pointer=null
-    this.blink=this.molly?2.19:1.35
     this.visit=0
-    this.turns=0
     this.halfWidth=110
     this.sleep=0
     this.rising=0
@@ -87,11 +106,11 @@ export class Companion {
     this.nudgeAt=-Infinity
     this.greeting=-Infinity
     this.dodgeUntil=0
-    this.chaseAfter=39
+    this.chaseAfter=roll(32,51)
     this.chaseUntil=0
     this.boredUntil=0
-    this.stareAfter=208
-    this.windowAfter=this.molly?196:137
+    this.stareAfter=roll(172,242)
+    this.windowAfter=(this.lady?251:this.molly?196:137)*roll(.89,1.11)
     this.windows=false
     this.centerDepth=0
     this.roamDepth=0
@@ -105,10 +124,19 @@ export class Companion {
     this.walkHour=18
     this.quiet=false
     this.stretched=false
+    this.stretchAt=Infinity
     this.nextLook='peek'
+    this.seat=roll()<this.habits.sit?1:id==='clementine'?0:-.4
   }
 
   get staring(){return this.stare!==-Infinity}
+  get walkEdge(){return Math.max(this.halfWidth-(this.lady?84:68),8)}
+  get canReact(){
+    const m=this.motion
+    return !this.quiet&&!this.hand&&!this.held&&!this.carry&&!this.wish&&!this.sleep&&!this.staring&&
+      !this.scene&&!this.match&&!m?.trip&&!m?.greet&&!m?.chase&&!m?.action&&!m?.clip&&!m?.dodge&&!m?.stop&&
+      this.visit<this.time&&this.greeting+2.49<this.time
+  }
   get free(){
     return !this.match&&!this.scene&&!this.motion&&!this.wish&&!this.sleep&&!this.staring&&
       !this.hand&&!this.held&&this.time>=this.settleUntil&&
@@ -117,23 +145,36 @@ export class Companion {
   get morning(){return this.hour>=5&&this.hour<11}
   get walkSoon(){return this.walkHour!=null&&this.hour>=this.walkHour-.32&&this.hour<=this.walkHour+.17}
   get sleepy(){return this.hour>=13&&this.hour<16.5||this.hour<5||this.hour>=21.5}
-  get restInterval(){return this.quiet?22:(this.walkSoon?4.5:this.morning?6:this.sleepy?14:9)*(this.molly?.73:1)}
+  get restInterval(){return this.quiet?22:(this.walkSoon?4.5:this.morning?6:this.sleepy?14:9)*this.habits.rest}
+  rest(seconds=this.restInterval*this.random(.61,1.47)){
+    this.deferred=false
+    this.nextWalk=this.time+seconds
+    const sit=seconds>3.7&&(this.quiet||this.random()<this.habits.sit)
+    this.sitAt=sit?this.time+seconds*this.random(.18,.54):Infinity
+  }
+  walkPace(){return this.pace*this.random(.91,1.09)}
   report(display,width){
     const {x,z}=this.lastFrame?.root.origin??this.root.origin
-    return {display,width,x,depth:z,free:this.free&&!this.carry,waiting:this.match?.waiting?this.match.token:null,
-      done:this.played,interrupted:this.interrupted}
+    const goal=this.motion?.end.origin.x??this.wish?.x??x
+    const leaving=!!this.wish||!!this.motion&&this.motion.t<.9
+    return {display,width,x,depth:z,free:this.free&&!this.carry,canReact:this.canReact,
+      goal,leaving,
+      waiting:this.match?.waiting?this.match.token:null,
+      done:this.completed,interrupted:this.interrupted}
   }
   receive(name,data){
-    if(name==='neighbor')this.neighbor=data
+    if(name==='territory')this.territory=data
+    else if(name==='neighbor')this.neighbor=data
     else if(name==='meet')this.meet(data)
     else if(name==='play')this.startPlay(data)
     else if(name==='stop-play')this.stopPlay(data)
   }
   meet(mark){
-    if(this.held||this.hand){this.interrupted=mark.token;return}
+    if(this.held||this.hand||mark.swats&&!this.canReact){this.interrupted=mark.token;return}
     this.acknowledge()
     this.match={...mark}
-    this.wish={x:mark.x,facing:mark.yaw,trot:true,meeting:true}
+    this.wish={x:mark.x,facing:mark.yaw,depth:mark.depth,trot:true,meeting:true,
+      after:this.time+(mark.joinAfter||0)}
   }
   startPlay({at,token}){
     if(this.match?.token===token&&this.match.waiting)this.match.at=at
@@ -145,7 +186,7 @@ export class Companion {
     if(this.wish?.meeting)this.wish=null
     if(this.match.waiting)this.easeOut()
     this.match=null
-    this.nextWalk=this.time+this.restInterval
+    this.rest()
   }
   easeOut(){
     if(!this.lastFrame)return
@@ -156,58 +197,87 @@ export class Companion {
   }
   together(now){
     const {at,token}=this.match
+    if(this.match.swats){
+      const t=at==null?0:clamp(now-at,0,pairing.swatDuration)
+      const state=swatPose(this.id,this.match,t)
+      this.root=state.root
+      if(this.id!=='clementine')blendLook(state.pose,this.entry,this.time-this.match.arrived)
+      if(t===pairing.swatDuration){
+        this.match=null
+        this.completed=token
+        this.finish(state.pose)
+        this.sinceTouch=0
+        this.rest()
+      }
+      return state
+    }
     if(at==null||now<at){
       const p=restPose()
-      p.breath=sin(this.time*2.64)
+      const idle=this.idle.sample(this.time)
+      p.breath=idle.breath
       p.neckLift+=.84*p.breath
       p.headPitch=-8
-      p.wag=19*sin(12.7*this.time)
+      p.wag=19*sin(12.7*idle.time)
       p.tail=-10
-      p.blink=blinkAt(this.time%3.7,1.23)
+      p.blink=blinkAt(this.time,idle.blink)
       blendLook(p,this.entry,this.time-this.match.arrived)
+      this.match.ready=p
       return {pose:p,root:this.root}
     }
-    const t=Math.min(playClip.duration,now-at)
+    const end=playEnd(this.match)
+    const t=Math.min(end,now-at)
     const state=playPose(this.id,this.match,t)
+    blendLook(state.pose,this.match.ready??this.entry,t)
     this.root=state.root
-    if(t>=playClip.duration){
+    if(t>=end){
       this.match=null
-      this.played=token
+      this.completed=this.played=token
       this.finish(state.pose)
       this.sinceTouch=0
-      this.nextWalk=this.time+this.restInterval
+      this.rest()
     }
     return state
   }
   setClock(hour,walkHour=18) {
+    const wasMorning=this.morning
     if(hour<this.hour-2)this.stretched=false
     this.hour=hour
     this.walkHour=walkHour
+    if(this.morning&&!wasMorning&&this.habits.stretch)this.stretchAt=this.time+this.random(...this.habits.stretch)
   }
   watch(x,y,interactive=true){
     const prev=this.pointer
-    const nearest=!this.neighbor||abs(x-this.root.origin.x)<=abs(x-this.neighbor.x)
-    if(this.sleep>0&&!this.wake&&interactive&&!this.quiet&&nearest){
-      if(this.sinceTouch>80)this.call(x)
-      else if(this.autoNap&&this.sinceTouch>24)this.wake=true
+    const gap=x-this.root.origin.x
+    const nearest=this.territory?this.territory.others.every(pos=>abs(gap)<=abs(x-pos)):
+      !this.neighbor||abs(gap)<=abs(x-this.neighbor.x)
+    if(this.sleep>0&&!this.wake&&interactive&&!this.quiet){
+      if(nearest&&this.sinceTouch>80)this.call(x)
+      else if(this.autoNap){
+        // The nearest pet notices a return first. Let the others stir
+        // in place, without restarting their timers on every mousemove.
+        if(nearest&&this.sinceTouch>24)this.wake=true
+        else this.wakeAt??=this.time+this.random(3,17)/this.pace
+      }
     }
-    if(interactive&&prev&&!this.quiet&&nearest&&this.free&&this.time>this.chaseAfter){
+    // Desk activity keeps the household awake, but only the nearest pet
+    // follows it. Everyone else can finish a look at their own pace.
+    if(interactive)this.sinceTouch=0
+    if(!nearest)return
+    if(interactive&&prev&&!this.quiet&&this.free&&this.time>this.chaseAfter){
       const dx=x-prev.x,dt=this.time-prev.at
-      const gap=x-this.root.origin.x
       if(dt<.19&&y>-10&&y<133&&abs(dx)>Math.max(5,dt*160)&&abs(gap)>58&&abs(gap)<227&&gap*dx>0){
         this.chase(x)
       }
     }
     // Give her one more chance to catch a moving pointer. After that
     // she looks away for a few seconds, even if it keeps moving.
-    if(interactive&&nearest&&this.motion?.chase&&!this.wish&&!this.hand&&this.motion.t>.56&&
+    if(interactive&&this.motion?.chase&&!this.wish&&!this.hand&&this.motion.t>.56&&
       this.chaseUntil>this.time&&abs(x-this.motion.end.origin.x)>104){
       const here=this.root.origin.x
       this.wish={x:here+clamp(x-here,-178,178),trot:true,chase:true}
       this.chaseUntil=0
     }
-    this.pointer={x,y,at:this.time,until:this.time+4.7}
-    if(interactive)this.sinceTouch=0
+    this.pointer={x,y,at:this.time,until:this.time+this.attention}
   }
   acknowledge(){
     if(this.match)this.stopPlay(this.match.token)
@@ -234,7 +304,7 @@ export class Companion {
     this.touchZone=zone
     this.visit=this.time+1.31
     this.nudgeAt=this.visit+.65
-    this.nextWalk=this.time+(this.root.origin.z<-1?3.8:this.restInterval)
+    this.rest(this.root.origin.z<-1?this.random(3.3,4.6):undefined)
     this.greeting=this.time-.23
   }
   stroke(zone,speed){
@@ -255,15 +325,16 @@ export class Companion {
     this.hand=false
     this.visit=this.time+(this.time-this.touchedAt<.28?1.19:.46)
     this.nudgeAt=this.visit+.62
-    this.nextWalk=this.time+(this.root.origin.z<-1?3.25:this.restInterval)
+    this.rest(this.root.origin.z<-1?this.random(2.9,4.1):undefined)
     this.sinceTouch=0
   }
   // Picking her up interrupts the current route, including window gestures.
   // Keep the same swing through the entire drag, including display changes.
+  makeCarry(){return new Carry(this.lastFrame)}
   relocate(x,depth,held=false,hand){
     if(this.match)this.stopPlay(this.match.token)
     this.previousPose=null
-    if(held&&!this.held)this.carry=new Carry(this.lastFrame)
+    if(held&&!this.held)this.carry=this.makeCarry()
     if(held||this.held)this.carry.move(hand?.x??x,hand?.y??depth)
     this.root=frame(x,depth,this.root.yaw)
     this.held=held
@@ -274,7 +345,8 @@ export class Companion {
     this.chaseUntil=0
     this.explore=false
     this.settleUntil=this.time+26
-    this.nextWalk=held?Infinity:this.settleUntil
+    this.sitAt=this.nextWalk=Infinity
+    if(!held)this.rest(26+this.random(0,5))
     this.pointer=null
   }
   call(x){
@@ -287,22 +359,24 @@ export class Companion {
     const gap=x-here
     this.wish={x:here+clamp(gap,-197,197),trot:true,chase:true}
     this.chaseUntil=this.time+3.8
-    this.chaseAfter=this.time+(this.walkSoon?43:89)
+    this.chaseAfter=this.time+(this.walkSoon?this.random(32,55):this.random(65,116))
   }
   scoot(x){
     if(this.hand||this.sleep||this.scene||this.staring||this.match)return false
     const here=this.root.origin.x
-    const edge=Math.max(this.halfWidth-68,8)
+    const edge=this.walkEdge
+    const {lo,hi}=this.territory??{lo:-edge,hi:edge}
     let sign=here>x?1:-1
-    if(abs(here+sign*110)>edge)sign=here>0?-1:1
+    if(here+sign*110<lo||here+sign*110>hi)sign=here>(lo+hi)/2?-1:1
     this.acknowledge()
-    this.wish={x:clamp(here+sign*114,-edge,edge),trot:true,dodge:true}
+    this.wish={x:clamp(here+sign*114,lo,hi),trot:true,dodge:true}
     this.dodgeUntil=this.time+4
     return true
   }
   act(action){
     if(!clips.some(c=>c.id===action)||action==='welcome')return
     if(action==='point'&&!this.molly)return
+    if(action==='belly'&&!this.lady||action==='stare'&&this.id!=='stella')return
     if(action==='dream'&&this.sleep>=7.55&&!this.wake){
       this.sleep=7.64
       this.sinceTouch=0
@@ -311,53 +385,120 @@ export class Companion {
     if(action==='nap'&&this.sleep&&!this.wake)return
     this.acknowledge()
     this.wish={action:action==='dream'?'nap':action}
-    if(action==='point')this.nextPoint=this.time+78+36*(1+sin(this.turns*4.1))
+    if(action==='point')this.nextPoint=this.time+this.random(78,150)
     if(action==='stretch')this.stretched=true
     if(action==='peek'||action==='chin'){
       this.nextLook=action==='peek'?'chin':'peek'
-      this.windowAfter=this.time+232+39*sin(this.turns)
+      this.windowAfter=this.time+this.random(193,271)
     }
+  }
+  wander(edge){
+    const trip=!this.quiet&&this.nextTrip?.()
+    if(trip)return {x:trip.x,depth:trip.depth,trot:true,trip}
+    const {x:here,z}=this.root.origin
+    const cat=this.id==='clementine'
+    const roll=this.random
+    // Sometimes watch a companion setting off before choosing a route.
+    // Only defer once, and never delay a call or a deliberate excursion.
+    if(!this.deferred&&!this.explore&&(this.territory??this.neighbor)?.leaving&&roll()<.81){
+      this.nextWalk=this.time+roll(1.35,3.61)
+      this.deferred=true
+      return null
+    }
+    // Return to the taskbar between excursions, even when the last
+    // walk ended early. Occasionally take just a few steps along it.
+    const roam=!this.quiet&&this.roamDepth>0&&z>=-1&&(this.explore||roll()<(cat?.36:.67))
+    this.explore=false
+    const depth=roam?-this.roamDepth*roll(.17,.86):0
+    let {lo,hi}=this.territory??{lo:-edge,hi:edge}
+    if(this.neighbor&&!this.territory){
+      const inner=Math.min(64,edge)
+      if(this.neighbor.left)hi=-inner
+      else lo=inner
+    }
+    const sign=here>(lo+hi)/2?-1:1
+    const inset=roll(.035,.39)
+    let x=mix(lo,hi,sign<0?inset:1-inset)
+    const neighbor=this.territory?.cat
+    if(!cat&&neighbor&&!depth&&!this.quiet&&!this.walkSoon&&
+      abs(neighbor.depth)<10&&abs(neighbor.x-here)<238&&roll()<.32){
+      // Only leave the lane to investigate an adjacent resting cat.
+      x=neighbor.x+Math.sign(here-neighbor.x)*(this.lady?100:94)
+      return {x,depth,trot:false,approach:true,after:this.time+.48}
+    }else if(abs(x-here)>143&&roll()<.28){
+      x=clamp(here+sign*roll(44,119),lo,hi)
+    }
+    // After a short-lane pounce the cat can be outside her usual lane.
+    // Don't step back into it through a dog who came over to visit.
+    if(cat&&this.territory){
+      const {clearLo,clearHi}=this.territory
+      x=clearLo<=clearHi?clamp(x,clearLo,clearHi):here
+    }
+    const distance=Math.hypot(x-here,depth-z)
+    // A crowded shelf may offer only a paw's width. Don't keep
+    // spinning in place just because a timer went off.
+    if(distance<1||distance<16&&here>=lo&&here<=hi&&roll()<.59){
+      this.rest()
+      return null
+    }
+    const greet=this.walkSoon&&!this.quiet
+    const angle=roll(9,distance<35?78:46)
+    const trot=!this.quiet&&(greet||distance>48&&(z<-1||roll()<this.habits.trot+(this.morning&&!cat?.21:0)))
+    return {x,depth,trot,greet,facing:greet?undefined:x>here?angle:180-angle}
   }
   moveTo(wish) {
     const {x,trot,greet,chase,dodge,trip}=wish
-    const edge=Math.max(this.halfWidth-68,8)
+    const edge=this.walkEdge
     const here=this.root.origin.x
     const right=x>here
     const offset=greet?31:chase?41:0
-    const target=trip?x:clamp(right?Math.max(here,x-offset):Math.min(here,x+offset),-edge,edge)
+    let target=trip?x:clamp(right?Math.max(here,x-offset):Math.min(here,x+offset),-edge,edge)
+    // She may have left to chase yarn while we were still standing up.
+    if(wish.approach&&!this.territory?.cat){
+      this.wish=null
+      this.rest()
+      return
+    }
+    if(this.territory&&chase)target=clamp(target,this.territory.lo,this.territory.hi)
     const facing=wish.facing??(trip?.axis==='z'?74:greet?(right?48:132):(right?11:169))
     const depth=wish.depth??(chase||dodge?this.root.origin.z:0)
     const field=this.molly&&!this.quiet&&!greet&&!chase&&!dodge&&!trip&&!wish.meeting
     const cast=field&&abs(target-here)>183&&!depth&&!this.root.origin.z?
       Math.min(this.roamDepth,abs(target-here)*.068,49):0
-    this.motion={...plan(this.root,target,facing,!!trot,depth,cast),
-      t:-.27,greet,chase,dodge,trip,field,meeting:wish.meeting}
+    const backing=!!this.match?.swats
+    this.motion={...plan(this.root,target,facing,!!trot,{depth,cast,backing,pace:this.walkPace()}),
+      t:-.27,greet,chase,dodge,trip,field,meeting:wish.meeting,backing}
     this.wish=null
-    this.turns++
   }
   begin(action,actionEdge){
     const clip=clips.find(item=>item.id===action)
     if(action==='point'){
-      const {side,start,run}=fieldPass(this.root.origin.x,this.halfWidth,this.neighbor)
-      this.motion={...plan(this.root,start,side>0?8:172,false),t:-.17,action,side,run}
+      const {side,start,run}=fieldPass(this.root.origin.x,this.halfWidth,this.neighbor,this.territory)
+      this.motion={...plan(this.root,start,side>0?8:172,false,{pace:this.walkPace()}),t:-.17,action,side,run}
       this.wish=null
       return
     }
     const target=clip?.heading??(action==='outside'?11:action==='stare'?90:0)
     const room=action==='outside'?226:action==='leash'?119:87
     const limit=Math.max(-actionEdge,this.halfWidth-room)
-    const x=action==='stare'?0:clamp(this.root.origin.x,-actionEdge,limit)
+    // The center may be occupied by a sleeping cat. Come as close as
+    // possible without stepping into her path.
+    const center=this.territory?clamp(0,this.territory.lo,this.territory.hi):0
+    const x=action==='stare'?center:clamp(this.root.origin.x,-actionEdge,limit)
     const depth=action==='stare'?this.centerDepth:
-      ['nap','wiggle','stretch','sniff'].includes(action)?this.root.origin.z:0
-    this.motion={...plan(this.root,x,target,false,depth),t:-.17,action}
+      ['nap','wiggle','stretch','sniff','belly'].includes(action)?this.root.origin.z:0
+    this.motion={...plan(this.root,x,target,false,{depth,pace:this.walkPace()}),t:-.17,action}
     this.wish=null
   }
   // On the desktop the renderer masks a peek or chin rest against the
   // current window. Give it time to duck below the work area at both ends.
   cinematic(dt,edge){
     const action=this.scene
-    action.t+=dt
     const {id,home,duration,window}=action
+    // Linger belly-up under a hand. Keep breathing and wriggling while
+    // the clock for the rise is held back.
+    const linger=id==='belly'&&this.hand&&action.t>=3.52&&action.t<5.43
+    if(!linger)action.t+=dt
     const k=clamp(action.t,0,duration)
     const moment=id==='point'?point(k,action.side,action.run):sample(id,k)
     const {pose,root,cue}=moment
@@ -374,12 +515,20 @@ export class Companion {
     if(this.hand||this.visit>this.time||this.affection>.0001||this.time<this.nudgeAt+1.2){
       const weight=smooth(-27,30,pose.neckLift)*smooth(16,34,pose.shoulder.y)
       this.respond(pose,dt,0,0,weight)
+      if(id==='belly'){
+        const happy=this.affection*smooth(-45,-110,pose.bellyRoll)
+        pose.blink=Math.max(pose.blink,.92*happy)
+        pose.bellyRoll+=happy*(3+2*this.rub)*sin(5.63*this.time)
+        pose.roll+=happy*7.43*cos(3.8*this.time)
+        pose.wag+=happy*17*sin(8.2*this.time)
+        pose.shoulder.y+=happy*.49*sin(3.1*this.time)
+      }
     }
     if(action.t>=duration+(window?.49:0)) {
       this.root=frame(clamp(root.origin.x,-edge,edge),this.root.origin.z,root.yaw+(id==='outside'?360:0))
       this.scene=null
       this.finish(pose)
-      this.nextWalk=this.time+this.restInterval
+      this.rest()
     }
     return moment
   }
@@ -412,23 +561,65 @@ export class Companion {
   }
 
   update(dt,width,now=this.time+dt) {
+    if(!this.sleep||!this.autoNap||this.quiet||this.wake)this.wakeAt=null
+    else if(this.wakeAt!=null&&this.time>=this.wakeAt)this.wake=true
     const base=this.animate(dt,width,now)
     if(this.previousPose){
       const weight=smooth(.42,0,this.time-this.blendFrom)
       blendPose(base.pose,this.previousPose,weight)
       if(!weight)this.previousPose=null
     }
+    if(this.lady){
+      const p=base.pose
+      // The brush follows the sweep at the tail base by about a tenth
+      // of a second. A tiny follow-through remains as she settles.
+      this.tip=damp(this.tip??p.wag,p.wag,9,dt)
+      p.tailBeat=p.wag-this.tip
+      p.wag=mix(p.wag,this.tip,.59)
+    }
     this.lastFrame=this.carry?this.carry.update(base,dt,this.held):base
     if(this.carry?.done)this.carry=null
     this.lastFrame.id=this.id
     return this.lastFrame
+  }
+  advance(p,dt,walk=stride){
+    const active=this.motion
+    // Brake over half a step so a touch interrupts a walk mid-route.
+    const stopTime=.31
+    if(this.wish||active.stop||active.braking){
+      active.braking=(active.braking||0)+dt
+      active.stopAt??=active.t+stopTime/2
+      // Integrate the easing curve so we know the precise final footprint
+      // in advance, even when the frame rate changes during a stop.
+      const u=clamp(active.braking/stopTime)
+      active.t=active.stopAt-stopTime*(.5-u+u**3-.5*u**4)
+    }else active.t+=dt
+    const brake=smooth(0,stopTime,active.braking||0)
+    const {t:clock,route,rate,duration,trot,trip}=active
+    const moving=smooth(-.16,.24,clock)*smooth(duration+.19,duration-.18,clock)*(1-brake)
+    this.root=walk(p,route,clock*rate,{amplitude:moving,trot,stepHeight:trot?8.2:5.7,
+      scale:this.lady?1.1:1,backing:active.backing})
+    if(trip&&!trip.entered&&trip.sign*(this.root.origin[trip.axis]-trip.at)>=0){
+      // Keep the stride clock and supporting paw through a display handoff.
+      const shift=f=>{
+        f.origin.x+=trip.xShift
+        f.origin.z+=trip.zShift
+        return f
+      }
+      shift(this.root)
+      shift(active.end)
+      active.route=cycles=>shift(route(cycles))
+      trip.entered=true
+      trip.arrive()
+    }
+    return {moving,brake,plant:Math.max(brake,smooth(duration,duration+.23,clock))}
   }
   animate(dt,width,now) {
     this.time+=dt
     const t=this.time
     this.sinceTouch+=dt
     this.halfWidth=width*.5
-    const edge=Math.max(8,this.halfWidth-68)
+    const edge=this.walkEdge
     const actionEdge=Math.max(0,this.halfWidth-87)
     const pointer=this.pointer?.until>t ? this.pointer : null
     if(this.match?.waiting)return this.together(now)
@@ -441,10 +632,10 @@ export class Companion {
         const k=Math.min(7.55,this.sleep)
         this.sleep=k+clamp(standAt-k,-step,step)
       }
-      else this.sleep+=dt
+      else this.sleep+=dt*this.napRate
       const k=this.sleep
       const up=smooth(0,.39,this.rising)
-      const nap=sample('nap',k,up)
+      const nap=sample('nap',k,up,this.id)
       blendLook(nap.pose,this.entry,k)
       if(this.wake)nap.pose.blink*=1-smooth(0,.205,this.rising)
       this.root.origin.x=clamp(this.root.origin.x,-actionEdge,actionEdge)
@@ -453,8 +644,8 @@ export class Companion {
         this.sleep=0
         this.rising=0
         this.finish(nap.pose)
-        this.root=frame(this.root.origin.x,this.root.origin.z)
-        this.nextWalk=t+5
+        this.root=frame(this.root.origin.x,this.root.origin.z,nap.root.yaw-360)
+        this.rest(this.random(3.8,7.6))
         this.gaze=0
         this.pitch=-9
         if(!this.wish&&!this.hand&&!this.autoNap) {
@@ -467,37 +658,23 @@ export class Companion {
       return nap
     }
     if(!this.motion&&!this.wish&&!this.hand&&!this.held&&!this.staring){
-      if(this.sinceTouch>(this.sleepy?32:this.morning?69:49)+(this.molly?17:0)) {
+      if(this.sinceTouch>((this.sleepy?32:this.morning?69:49)+(this.molly?17:this.lady?-7:0))*this.napFactor) {
         this.wish={action:'nap',automatic:true}
       } else if(this.free&&!this.quiet&&t>=this.nextPoint){
         this.act('point')
-      } else if(this.free&&!this.quiet&&this.morning&&!this.stretched&&t>(this.molly?29:5.6)) {
+      } else if(this.free&&!this.quiet&&this.morning&&!this.stretched&&t>this.stretchAt) {
         this.act('stretch')
-      } else if(!this.molly&&this.free&&!this.quiet&&this.autoStare&&t>this.stareAfter&&this.sinceTouch<12){
+      } else if(this.id==='stella'&&this.free&&!this.quiet&&this.autoStare&&t>this.stareAfter&&this.sinceTouch<12){
         this.act('stare')
         this.autoAttention=true
       } else if(this.free&&!this.quiet&&this.windows&&t>this.windowAfter&&this.sinceTouch<19){
         this.act(this.nextLook)
       } else if(t>=this.nextWalk) {
-        const trip=!this.quiet&&this.nextTrip?.()
-        // Come back to the taskbar between excursions. The same path
-        // drives the gait and the ground line, even on diagonal walks.
-        const roam=!this.quiet&&this.root.origin.z>=-1&&(this.explore||this.turns%3!==(this.molly?1:2))
-        this.explore=false
-        const depth=roam?-this.roamDepth*(.47+.35*sin(2.4*this.turns)) : 0
-        let x=(this.root.origin.x<=0?1:-1)*edge*(.66+.25*sin(2.2*this.turns))
-        if(this.neighbor){
-          const inner=Math.min(64,edge)
-          const fraction=abs(this.root.origin.x)>(edge+inner)*.5?.11:.89
-          x=(this.neighbor.left?-1:1)*mix(inner,edge,fraction+.096*sin(2.2*this.turns))
-        }
-        this.wish=trip?{x:trip.x,depth:trip.depth,trot:true,trip}:
-          {x,depth,trot:this.root.origin.z<-1||!this.quiet&&(this.walkSoon||this.molly&&this.turns%3!==1||
-            this.morning&&this.turns%3===1),greet:this.walkSoon&&!this.quiet}
+        this.wish=this.wander(edge)
       }
     }
-    if(this.wish&&!this.motion){
-      this.seat=Math.max(-.4,this.seat-dt*1.33)
+    if(this.wish&&!this.motion&&t>=(this.wish.after??0)){
+      this.seat=Math.max(-.4,this.seat-dt*1.33*this.pace)
       if(this.seat<=-.4) {
         if(this.wish.action){
           this.autoNap=!!this.wish.automatic
@@ -509,29 +686,9 @@ export class Companion {
     const active=this.motion
     let moving=0
     if(active) {
-      // A tap during a walk must not have to wait for the far edge.
-      // Brake over half a step, setting down the raised paws before turning.
-      if(this.wish||active.stop) active.braking=(active.braking||0)+dt
-      const brake=smooth(0,.31,active.braking||0)
-      active.t+=dt*(1-brake)
-      const {t:clock,route,rate,duration,trot}=active
-      moving=smooth(-.16,.24,clock)*smooth(duration+.19,duration-.18,clock)*(1-brake)
-      this.root=stride(p,route,clock*rate,{amplitude:moving,trot,stepHeight:trot?8.2:5.7})
-      const trip=active.trip
-      if(trip&&!trip.entered&&trip.sign*(this.root.origin[trip.axis]-trip.at)>=0){
-        // Keep the stride clock and the supporting leg through the handoff.
-        const shift=f=>{
-          f.origin.x+=trip.xShift
-          f.origin.z+=trip.zShift
-          return f
-        }
-        shift(this.root)
-        shift(active.end)
-        active.route=cycles=>shift(route(cycles))
-        trip.entered=true
-        trip.arrive()
-      }
-      const plant=Math.max(brake,smooth(duration,duration+.23,clock))
+      const step=this.advance(p,dt)
+      const {brake,plant}=step
+      moving=step.moving
       if(plant>0){
         const rest=restPose()
         for(const [i,g] of p.legs.entries()){
@@ -543,9 +700,9 @@ export class Companion {
       }
       if(plant>=1){
         if(!brake) this.root=active.end
-        else if(trip)this.root.origin.z=clamp(this.root.origin.z,-this.roamDepth,0)
+        else if(active.trip)this.root.origin.z=clamp(this.root.origin.z,-this.roamDepth,0)
         this.motion=null
-        this.nextWalk=t+this.restInterval+1.24*sin(this.turns)
+        this.rest()
         if(active.greet&&!this.wish&&!active.stop)this.greeting=t
         if(active.chase&&!this.wish&&!active.stop)this.boredUntil=t+3.8
         if(active.meeting&&this.match&&!brake){
@@ -556,11 +713,13 @@ export class Companion {
         if(active.stop) this.stare=-Infinity
         else if(!this.wish&&active.action==='nap'){
           this.sleep=.001
+          this.napRate=this.random(.93,1.07)*this.pace
+          this.napFactor=this.random(.87,1.14)
           this.wake=false
         } else if(!this.wish&&active.action==='stare'){
           this.stare=t
           this.nextWalk=Infinity
-          this.stareAfter=t+260+49*sin(this.turns)
+          this.stareAfter=t+this.random(211,309)
         } else if(active.action&&!this.wish){
           const {id,duration}=clips.find(c=>c.id===active.action)
           const window=id==='peek'||id==='chin'
@@ -568,8 +727,8 @@ export class Companion {
           this.scene={id,duration,t:window?-.49:0,home:this.root.origin.x+(side?side*run:0),window,side,run}
         }
       }
-    } else if(!this.wish&&(t>this.nextWalk-Math.max(3,this.restInterval*.64)||this.staring)) {
-      this.seat=Math.min(1,this.seat+dt*.99)
+    } else if(!this.wish&&!this.hand&&(t>this.sitAt||this.staring)) {
+      this.seat=Math.min(1,this.seat+dt*.99*this.pace)
     }
     settle(p,this.seat)
     const sitting=smooth(0,1,this.seat)
@@ -579,43 +738,64 @@ export class Companion {
     let want=90-f.yaw
     let lift=-11
     const staring=this.staring
-    if(pointer&&!staring&&!this.hand&&t>this.boredUntil){
+    const idle=this.idle.sample(t)
+    const tracking=pointer&&!staring&&!this.hand&&t>this.boredUntil
+    if(tracking){
       const dx=pointer.x-nose.x
       want=Math.atan2(32,dx)/rad-f.yaw
       lift=clamp((pointer.y-62)*.49-9,-27,-5)
     }
     want-=360*Math.round(want/360)
+    if(!tracking&&!this.hand&&!staring){
+      want=mix(want,want*.32+idle.side*31,idle.look)
+      lift+=idle.listen*6+idle.look*3-idle.sniff*8
+    }
+    if(this.match?.swats||this.motion?.meeting){
+      want=0
+      lift=-8
+    }
     const hold=1-smooth(.01,.83,moving)
     const limit=62+6*sitting
     want=clamp(want,-limit,limit)*hold
     const look=want-this.gaze
-    this.gaze=damp(this.gaze,want,6.6,dt)
-    this.pitch=damp(this.pitch,mix(-6,lift,hold),6.2,dt)
-    const breath=sin(tau*t/(this.molly?3.16:3.63))
-    const tilt=staring?0:smooth(.09,.86,t%8.3)*smooth(4.1,2.61,t%8.3)
-    const glance=peak(((t+2.14)%10-5.67)/.171)
+    this.gaze=damp(this.gaze,want,6.6*this.pace,dt)
+    this.pitch=damp(this.pitch,mix(-6,lift,hold),6.2*this.pace,dt)
+    const {breath,time,side}=idle
+    // Let a half-finished sniff or head tilt fade as she notices a cue.
+    this.curiosity=damp(this.curiosity,this.match||this.wish||staring?0:this.quiet?.41:1,7.4,dt)
+    const interest=hold*(1-this.affection)*this.curiosity
+    const tilt=interest*idle.listen
+    const sniff=interest*idle.sniff
     p.headYaw=this.gaze
-    p.headPitch+=this.pitch+(staring?.19:.68)*breath
+    p.headPitch+=this.pitch+(staring?.19:.68)*breath+sniff*2.3*sin(time*13.6)
     p.neckYaw=clamp(.35*this.gaze,-23,23)
-    p.neckLift+=-3+this.pitch*.25+(staring?.18:.74)*breath
+    p.neckLift+=-3+this.pitch*.25+(staring?.18:.74)*breath-12*sniff
     p.lookX=clamp(look*.011,-.245,.245)
-    p.lookY=clamp((lift-this.pitch)*.009+(pointer&&!staring&&t>this.boredUntil?smooth(68,125,pointer.y)*.19:0),-.15,.21)
+    p.lookY=clamp((lift-this.pitch)*.009+(tracking?smooth(68,125,pointer.y)*.19:0),-.15,.21)
     p.breath=breath
     p.shoulder.y+=.28*breath
-    p.roll=staring?0:hold*(-13.5*tilt+2*sin(t*1.9))*cos(this.turns*Math.PI/2)
+    p.shoulder.x+=sniff*1.17
+    p.shoulder.z+=interest*idle.look*side*.87
+    p.roll=side*14*tilt+interest*1.28*sin(time*1.9)
     if(!staring){
-      p.earL+=11*glance+4*sin(2.13*t)
-      p.earR+=-3*sin(1.37*t)+13*peak((t%7-5.69)/.105)
+      p.earL+=14*idle.left+3*sin(2.13*time)+tilt*(side<0?11:3)
+      p.earR+=14*idle.right-3*sin(1.37*time)+tilt*(side>0?11:3)
     }
-    p.open=staring?0:.56*moving+.46*(1-sitting)*hold+.38*peak(((t%11)-4.99)/1.13)
-    p.pant=sin(t*14)
+    const open=this.lady?.18:this.molly?.42:.32
+    p.open=staring?0:.56*moving+(open*(1-sitting)*hold+.51*interest*idle.pant)*(1-.87*sniff)
+    p.pant=sin(time*14)
     p.brow=.51*tilt
-    if(t>this.blink+.16) this.blink=t+3.4+1.15*sin(t*2.6)
-    p.blink=blinkAt(t,this.blink)
+    p.blink=blinkAt(t,idle.blink)
     this.respond(p,dt,moving,sitting)
+    if(this.lady){
+      const sway=moving*(active?.trot?11:7)
+      const attention=this.quiet?0:interest*(idle.wag+.34*idle.listen)
+      p.tail=Math.max(p.tail,-36+32*moving+18*attention+33*this.affection)
+      p.wag+=sway*sin(time*6.43)+21*attention*sin(time*7.56)+23*this.affection*sin(time*8.8)
+    }
     if(this.molly){
       p.tail=Math.max(p.tail,-36+35*moving+28*this.affection)
-      if(active?.field&&!this.quiet)airScent(p,t,moving)
+      if(active?.field&&!this.quiet)airScent(p,time,moving)
     }
     if(this.sleep>0||this.scene)this.entry=p
     blendLook(p,this.exit,t-this.exitTime)

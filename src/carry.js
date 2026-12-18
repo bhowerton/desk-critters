@@ -9,9 +9,10 @@ const near=(a,b)=>b+360*Math.round((a-b)/360)
 // The recorded wrist must follow the paw as the live leg solver takes over.
 export function blendPose(p,other,k){
   if(k<=0)return
+  if(p.bellyRoll||other.bellyRoll)p.bellyRoll=mix(p.bellyRoll||0,other.bellyRoll||0,k)
   for(const key of ['hip','shoulder','arc'])p[key].lerp(other[key],k)
   for(const key of ['back','front'])p[key].slerp(other[key],k)
-  for(const key of ['headYaw','neckYaw','roll','headPitch','neckLift','earL','earR',
+  for(const key of ['headYaw','neckYaw','roll','headPitch','neckLift','neckTuck','earL','earR',
     'blink','lookX','lookY','open','pant','brow','breath','wag','tail']){
     p[key]=mix(p[key],near(p[key],other[key]),k)
   }
@@ -59,7 +60,7 @@ export class Carry {
     this.x=x
     this.y=y
   }
-  update(base,dt,held){
+  motion(base,dt,held){
     const from=this.from||base
     this.time+=dt
     if(!held)this.fall+=dt
@@ -81,6 +82,10 @@ export class Carry {
     const bearing=start+turn
     const yaw=mix(start+turn*pickup,near(start,base.root.yaw),land)
     const lateral=rotated(V(1),angles(-bearing))
+    return {from,duration,pickup,land,t,fore,hind,bob,side,bearing,yaw,lateral}
+  }
+  update(base,dt,held){
+    const {from,duration,pickup,land,t,fore,hind,bob,side,bearing,yaw,lateral}=this.motion(base,dt,held)
     const p=restPose()
     p.breath=sin(t*1.84)
     const rise=bob+.32*p.breath+.86*peak((t-duration)/.135)

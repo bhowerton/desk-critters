@@ -19,7 +19,7 @@ function cycle(phase,trot){
 }
 
 export function stride(p, route, cycles, options={}) {
-  const {trot=false,plant=trot?.44:.608,stepHeight=5.7,amplitude=1,turning=0}=options
+  const {trot=false,plant=trot?.44:.608,stepHeight=5.7,amplitude=1,turning=0,scale=1}=options
   const now=route(cycles)
   const track=cycle(cycles,trot)
   const lift=p.neckLift, yaw=p.neckYaw, pitch=p.headPitch
@@ -46,14 +46,14 @@ export function stride(p, route, cycles, options={}) {
     const adjust=(f)=>{
       const pace=smooth(4,42,route(f+.5).origin.distanceTo(route(f-.5).origin))
       const reach=def.front?19.8:-22.3
-      return anchor.clone().add(V((reach-anchor.x)*pace,0,def.s*(def.front?-1.35:-1.06)*pace))
+      return anchor.clone().add(V((reach-anchor.x)*pace,0,def.s*(def.front?-1.35:-1.06)*pace)).multiplyScalar(scale)
     }
     const a=atWorld(before,adjust(center)), b=atWorld(after,adjust(center+1))
     const w=smooth(0,1,u)
     const swing=Math.sin(u*Math.PI)
     const effort=swing*smooth(0,18,a.distanceTo(b))
     const source=track.points[9+i*4]
-    g.foot=atLocal(now,between(a,b,w))
+    g.foot=atLocal(now,between(a,b,w)).divideScalar(scale)
     g.foot.y+=effort*(stepHeight*(def.front?.84:.69)+.28*Math.max(0,source.y-2.6))
     const reach=g.foot.x-anchor.x
     g.yaw=(mix(before.yaw,after.yaw,w)-now.yaw)*.61
@@ -72,7 +72,9 @@ export function stride(p, route, cycles, options={}) {
     // Weight the geometric solve more strongly for pivots and short steps.
     const delta=toward(source,g.foot)
     const marker=g.markers
-    marker.weight*=influence
+    // The recorded forward track puts a hock on the wrong side of a
+    // backwards step. Use the planted paw and joint lengths for a retreat.
+    marker.weight*=options.backing?0:influence
     marker.knee.addScaledVector(delta,.39)
     marker.wrist.add(delta)
     const fore=def.front

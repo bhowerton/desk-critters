@@ -3,6 +3,7 @@ const all=selector=>document.querySelectorAll(selector)
 const {controls}=window
 
 function show(page){
+  document.querySelector('header').hidden=page==='welcome'
   for(const view of all('main'))view.hidden=view.id!==page
   for(const tab of all('nav button'))tab.setAttribute('aria-pressed',tab.getAttribute('aria-controls')===page)
 }
@@ -12,7 +13,62 @@ function fit(){
 
 for(const tab of all('nav button'))tab.onclick=()=>show(tab.getAttribute('aria-controls'))
 for(const button of all('[data-action]'))button.onclick=()=>controls.perform(button.dataset.action)
+$('choosePets').onclick=()=>show('settings')
+$('showAll').onclick=$('restorePets').onclick=()=>controls.change('allPets',true)
+$('hideAll').onclick=()=>controls.change('allPets',false)
 document.addEventListener('keydown',e=>{if(e.key==='Escape')window.close()})
+
+// Keep the draft in this window. Only the final choice should launch pets.
+function welcome(names,options){
+  const form=$('setup')
+  if($('portraits').childElementCount)return
+  for(const [id,name] of Object.entries(names)){
+    const label=document.createElement('label')
+    const portrait=new Image(224,216)
+    Object.assign(portrait,{src:id+'.png',alt:''})
+    const caption=document.createElement('span')
+    const box=document.createElement('input')
+    Object.assign(box,{type:'checkbox',name:'pet',value:id,checked:options.dogs.includes(id)})
+    caption.append(box,name)
+    label.append(portrait,caption)
+    $('portraits').append(label)
+  }
+  // The welcome window closes before Settings can open. Share its size control.
+  $('portraits').after($('sizeRow'))
+  form.elements.size.value=String(options.size)
+  const selected=()=>new FormData(form).getAll('pet')
+  function updateButton(){
+    const dogs=selected()
+    $('start').textContent=dogs.length>1?'Show '+dogs.length+' critters':
+      dogs.length?'Show '+names[dogs[0]]:'Start without pets'
+  }
+  form.onchange=event=>{
+    event.stopPropagation()
+    updateButton()
+  }
+  form.onsubmit=event=>{
+    event.preventDefault()
+    controls.change('setup',{dogs:selected(),size:Number(form.elements.size.value)})
+  }
+  updateButton()
+  fit()
+}
+
+// Build these once so a state update keeps keyboard focus on the same pet.
+function petButtons(names){
+  for(const [id,name] of Object.entries(names)){
+    const toggle=document.createElement('button')
+    toggle.dataset.pet=id
+    toggle.textContent=name
+    toggle.onclick=()=>controls.change('pet',id)
+    $('roster').append(toggle)
+    const label=document.createElement('label')
+    const radio=document.createElement('input')
+    Object.assign(radio,{type:'radio',name:'focus',value:id})
+    label.append(radio,name)
+    $('focus').append(label)
+  }
+}
 
 function walkTime(){
   const time=$('time')
@@ -21,29 +77,118 @@ function walkTime(){
 }
 document.addEventListener('change',({target:field})=>{
   if(field.id==='remind'||field.id==='time')walkTime()
-  else if(field.name==='dogs'||field.name==='focus')controls.change(field.name,field.value)
+  else if(field.name==='focus')controls.change(field.name,field.value)
   else if(field.type==='radio')controls.change(field.name,JSON.parse(field.value))
   else if(field.type==='checkbox')controls.change(field.id,field.checked)
   else if(field.id==='display')controls.change('display',Number(field.value))
+  else if(field.id==='updates')controls.change('updates',field.value)
 })
 
-controls.onState(({options:o,focus,displays,display,downloadsUnavailable},page)=>{
+let currentNotes=''
+function expandNotes(open){
+  $('expandNotes').setAttribute('aria-expanded',open)
+  $('expandNotes').textContent=open?'Show less':'Show all'
+  $('releaseNotes').scrollTop=0
+}
+$('expandNotes').onclick=()=>expandNotes($('expandNotes').getAttribute('aria-expanded')!=='true')
+
+// Release text never becomes HTML. Preserve the expanded state and scroll
+// position while progress changes and the panel receives new state.
+function showNotes(notes){
+  if(currentNotes===notes)return
+  currentNotes=notes
+  $('notes').hidden=!notes
+  const items=notes.split('\n').filter(line=>line.trim())
+  const bullets=items.length>0&&items.every(line=>line.startsWith('- '))
+  $('expandNotes').hidden=!bullets||items.length<=2
+  expandNotes(false)
+  if(!bullets){
+    $('releaseNotes').textContent=notes
+    return
+  }
+  const list=document.createElement('ul')
+  for(const line of items){
+    const item=document.createElement('li')
+    item.textContent=line.slice(2)
+    list.append(item)
+  }
+  $('releaseNotes').replaceChildren(list)
+}
+
+function updatePanel(u,mode){
+  const {phase,version,release,checked,available,updated,error,notes}=u
+  const busy=phase!=='idle'&&phase!=='ready'
+  const next={
+    checking:'Checking for updates…',
+    downloading:'Downloading v'+available+' · '+u.progress+'%',
+    verifying:'Verifying the installer…',
+    installing:'Restarting Desk Critters…',
+    ready:'Ready to restart and update'
+  }
+  $('aboutTab').classList.toggle('notice',!!available)
+  $('version').textContent='Version '+version+(release?'':' · Local build')
+  $('updateStatus').textContent=next[phase]||error||(available?'Version '+available+' is available':
+    updated?'Updated to version '+updated:u.noRelease?'No update published yet':
+    checked?'You’re up to date':release?'Software updates':'Manual checks only')
+  const last=checked?'Last checked '+new Date(checked).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'}):''
+  $('checked').textContent=release?last||'Check GitHub for the latest release.':
+    (last?last+'. ':'')+'Install a signed release to enable automatic updates.'
+  $('progress').hidden=phase!=='downloading'
+  $('progress').value=u.progress||0
+  showNotes(notes)
+  $('checkUpdate').disabled=busy
+  $('checkUpdate').hidden=phase==='ready'
+  $('checkUpdate').classList.toggle('primary',!busy&&!available)
+  $('checkUpdate').textContent=checked?'Check again':'Check for updates'
+  $('installUpdate').hidden=!available||!release||busy
+  $('downloadUpdate').hidden=!available||release||busy
+  $('installUpdate').classList.toggle('primary',!!available)
+  $('installUpdate').textContent=phase==='ready'?'Restart now':'Install and restart'
+  $('policy').hidden=!release
+  $('updates').value=mode
+  $('policyHint').textContent={
+    notify:'Check at launch and daily. You choose when to install.',
+    install:'After two days, install and restart once you’ve left the pets alone for ten minutes and closed this window.',
+    off:'Only check when you ask. You can still install updates here.'
+  }[mode]
+}
+
+controls.onState(({options:o,focus,names,displays,display,downloadsUnavailable,update},page)=>{
   if(page)show(page)
+  if(!$('welcome').hidden)return welcome(names,o)
+  updatePanel(update,o.updates)
   if(page&&o.passThrough)document.querySelector('details').open=true
-  const both=o.dogs==='both'
-  const name=focus==='molly'?'Molly':'Stella'
+  const ids=o.dogs
+  const multiple=ids.length>1
+  const cat=focus==='clementine'
+  const dogCount=ids.length-Number(ids.includes('clementine'))
+  const name=names[focus]||''
+  if(!$('roster').childElementCount)petButtons(names)
+  for(const button of all('[data-pet]'))button.setAttribute('aria-pressed',ids.includes(button.dataset.pet))
+  $('showAll').disabled=ids.length===$('roster').childElementCount
+  $('hideAll').disabled=!ids.length
+  $('empty').hidden=!!ids.length
   for(const radio of all('input[type=radio]'))radio.checked=String(radio.name==='focus'?focus:o[radio.name])===radio.value
-  $('pair').hidden=!both
-  $('soloPoint').hidden=o.dogs!=='molly'
-  document.querySelector('[data-action=stare]').hidden=o.dogs==='molly'
+  for(const radio of all('input[name=focus]'))radio.parentElement.hidden=!ids.includes(radio.value)
+  $('pair').hidden=!multiple
+  $('dogsTogether').hidden=dogCount<2||cat
+  $('groupPoint').hidden=!ids.includes('molly')
+  $('soloPoint').hidden=focus!=='molly'||dogCount>1
+  for(const button of all('[data-cat]'))button.hidden=!cat
+  for(const button of all('[data-dog]'))button.hidden=cat
+  document.querySelector('[data-action=stare]').hidden=focus!=='stella'
+  document.querySelector('[data-action=belly]').hidden=focus!=='lady'
+  document.querySelector('[data-action=stretch]').textContent=cat?'Big stretch':'Stretch and yawn'
+  document.querySelector('[data-action=nap]').textContent=cat?'Curl up':'Take a nap'
   document.querySelector('[data-action=pet]').textContent='Pet '+name
   $('withDog').textContent='With '+name
-  $('moveLabel').textContent=both?'Move '+name+' to display':'Move to display'
+  $('moveLabel').textContent=multiple?'Move '+name+' to display':'Move to display'
+  $('walkRow').hidden=$('windowRow').hidden=!dogCount
   for(const key of ['quiet','travel','downloads','passThrough'])$(key).checked=o[key]
   $('windows').checked=!o.bottomOnly&&o.windows
   $('windows').disabled=o.bottomOnly
   $('freeHint').hidden=!o.bottomOnly
-  for(const button of all('[data-action=chin],[data-action=peek]'))button.hidden=o.bottomOnly
+  for(const button of all('[data-action=chin],[data-action=peek]'))button.hidden=cat||o.bottomOnly
   $('unavailable').hidden=!downloadsUnavailable
   $('remind').checked=o.walkHour!==null
   $('time').disabled=o.walkHour===null
@@ -52,10 +197,12 @@ controls.onState(({options:o,focus,displays,display,downloadsUnavailable},page)=
     if($('time').valueAsNumber!==ms)$('time').valueAsNumber=ms
   }
   for(const row of all('.multi'))row.hidden=displays.length<2
+  $('moveRow').hidden=displays.length<2||!ids.length
   $('display').replaceChildren(...displays.map(({id,label,primary},i)=>
     new Option((i+1)+'. '+label+(primary?' (Main)':''),id,false,id===display)))
-  $('tip').textContent=o.passThrough?'Turn off “Click through pets” to pet or move a companion.':
-    'Drag to move '+(both?'either pet':name)+'. Shift-drag to pet '+(both?'them.':'her.')
+  $('tip').textContent=!ids.length?'Choose a pet above to bring her back.':
+    o.passThrough?'Turn off “Click through pets” to pet or move a companion.':
+    'Drag to move '+(multiple?'a pet':name)+'. Shift-drag to pet '+(multiple?'them.':'her.')
   if(page)fit()
 })
 new ResizeObserver(fit).observe(document.body)

@@ -1,25 +1,33 @@
 import { makeStage } from './stage.js'
 import { Companion } from './live.js'
+import { Clementine } from './cat/live.js'
+import { catClips } from './cat/scenes.js'
 import { clamp, smooth, mix } from './math.js'
 import { bindPetting,targets } from './interaction.js'
 import { clips } from './clips.js'
 import placementMath from '../desktop/placement.cjs'
+import roster from '../desktop/roster.cjs'
 
 const {maxLift,strip,crossing,neighbor,restoreSpot}=placementMath
 
 function init(bridge) {
   const canvas=document.querySelector('canvas')
-  const dog=new URLSearchParams(location.search).get('dog')==='molly'?'molly':'stella'
+  const params=new URLSearchParams(location.search)
+  const id=params.get('dog')
+  const seed=params.has('seed')?Number(params.get('seed')):undefined
+  const cat=id==='clementine'
+  const dog=Object.hasOwn(roster.names,id)?id:'stella'
   const stage=makeStage(canvas,{transparent:true,density:.22,dog})
   const gl=canvas.getContext('webgl2')
-  const live=new Companion(dog)
+  const live=cat?new Clementine(seed):new Companion(dog,seed)
   let paired=false,reportAt=0
-  let scale=1.5,width,height,pixels,field=false
+  let scale=1.08,width,height,pixels,field=false
   let paused=false,last=0,hit=false,mouse={x:-1,y:-1}
   let box,points,dragging=false,passThrough=false,overSince=null
   let edge=null,bounds=null,reminder=false,downloadUntil=0
-  let area,areas=[],bottomOnly=false,travel=true,cursorId,previousId
-  let raised=0,displayId,pitch=6.1,tripAt=live.molly?48:18,grip,shiftY=0
+  let area,areas=[],bottomOnly=true,travel=true,cursorId,previousId
+  const firstTrip=(cat?67:live.molly?48:live.lady?89:18)*live.random(.87,1.13)
+  let raised=0,displayId,pitch=6.1,tripAt=firstTrip,grip,shiftY=0
   const pixel=new Uint8Array(4)
 
   function resize() {
@@ -46,7 +54,7 @@ function init(bridge) {
     setEdge(null)
     live.relocate(worldX(x),-lift/scale,held,hand&&{x:hand.x/scale,y:hand.y/scale})
     overSince=null
-    tripAt=live.time+85
+    if(!held)tripAt=live.time+live.random(66,119)
     pitch=6.1
   }
   function refit(previous,previousScale){
@@ -57,7 +65,7 @@ function init(bridge) {
   function layout(data){
     const old=area
     const restrict=!bottomOnly&&data.bottomOnly
-    const explore=bottomOnly&&!data.bottomOnly
+    const explore=old&&bottomOnly&&!data.bottomOnly
     const interrupt=live.motion?.trip||live.wish?.trip
     areas=data.areas
     bottomOnly=data.bottomOnly
@@ -68,15 +76,16 @@ function init(bridge) {
       relocate(data.spot)
       if(data.spawn){
         live.settleUntil=0
-        live.nextWalk=live.time+(live.molly?4.1:7)
-        tripAt=live.time+(live.molly?48:18)
+        live.nextWalk=live.time+live.firstWalk
+        live.sitAt=Infinity
+        tripAt=live.time+firstTrip
       }
     }
     else if(old&&(interrupt||restrict||old.id!==area.id||old.width!==area.width||old.height!==area.height)){
       refit(old,scale)
     }
     if(explore&&!live.sleep&&!live.staring&&!live.held&&!dragging&&!live.scene&&!live.quiet){
-      live.nextWalk=Math.min(live.nextWalk,live.time+.9)
+      live.nextWalk=Math.min(live.nextWalk,live.time+live.random(.49,4.72))
       live.explore=true
     }
   }
@@ -88,7 +97,7 @@ function init(bridge) {
       previousId=area.id
       useArea(next)
       live.pointer=null
-      tripAt=live.time+85
+      tripAt=live.time+live.random(66,119)
     }}
   }
   function setEdge(active){
@@ -144,8 +153,9 @@ function init(bridge) {
       paired=data
       reportAt=0
       live.neighbor=null
+      live.territory=null
       if(!paired&&live.match)live.stopPlay(live.match.token)
-    } else if(['neighbor','meet','play','stop-play'].includes(name)){
+    } else if(['neighbor','territory','meet','play','stop-play'].includes(name)){
       live.receive(name,data)
     } else if(name==='resume'){
       paused=false
@@ -190,7 +200,7 @@ function init(bridge) {
       if(!live.scoot(pointerX()))live.call(live.root.origin.x>0?-110:110)
     }
     else if(name==='pet')live.pet()
-    else if(clips.some(c=>c.id===name)&&!(bottomOnly&&['peek','chin'].includes(name)))live.act(name)
+    else if((cat?catClips:clips).some(c=>c.id===name)&&!(bottomOnly&&['peek','chin'].includes(name)))live.act(name)
   })
 
   // Most of the time Stella only needs a strip above the Dock/taskbar.
@@ -256,7 +266,7 @@ function init(bridge) {
   const draw=now=>{
     const idle=live.sleep>7.55&&!live.wake
     const dreaming=idle&&(live.sleep-7.55)%27.4<6.33
-    const fast=live.motion||live.scene||live.match||live.wake||live.wish||dragging||live.carry||live.affection>.05
+    const fast=live.motion||live.scene&&!idle||live.match||live.wake||live.wish||dragging||live.carry||live.affection>.05
     const step=fast?1000/60:idle&&!dreaming?1000/12:1000/30
     if(area&&!paused&&now-last>=step-1.5){
       if(pixels!==Math.min(devicePixelRatio,2))resize()
@@ -266,7 +276,7 @@ function init(bridge) {
         live.act('leash')
         reminder=false
       }else if(!dragging&&downloadUntil>live.time&&(live.free||live.autoNap&&live.sleep&&!live.wake)){
-        live.act('sniff')
+        live.act(cat?'pounce':'sniff')
         downloadUntil=0
       }
       const depth=live.root.origin.z

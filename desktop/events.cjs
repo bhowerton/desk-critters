@@ -2,6 +2,7 @@ const fs=require('node:fs')
 const {join,basename,dirname}=require('node:path')
 const {spawn}=require('node:child_process')
 const {createInterface}=require('node:readline')
+const {selection,isDog}=require('./roster.cjs')
 
 function savedSpot(spot){
   if(!Number.isInteger(spot?.display)||![spot.x,spot.lift].every(n=>Number.isFinite(n)&&n>=0&&n<=1))return null
@@ -13,16 +14,19 @@ function preferences(raw={}) {
   const minutes=Math.round(Number.isFinite(p.walkHour)?p.walkHour*60:-1)
   const validHour=minutes>=0&&minutes<1440&&Math.abs(p.walkHour*60-minutes)<1e-6
   return {
-    dogs:['stella','molly','both'].includes(p.dogs)?p.dogs:'both',
-    size:[1.08,1.5,2.05].includes(p.size)?p.size:1.5,
-    bottomOnly:p.bottomOnly===true,
+    dogs:selection(p.dogs),
+    size:[1.08,1.5,2.05].includes(p.size)?p.size:1.08,
+    bottomOnly:p.bottomOnly!==false,
     travel:p.travel!==false,
     spot:savedSpot(p.spot),
     mollySpot:savedSpot(p.mollySpot),
+    clementineSpot:savedSpot(p.clementineSpot),
+    ladySpot:savedSpot(p.ladySpot),
     passThrough:p.passThrough===true,
     quiet:p.quiet===true,
     windows:p.windows!==false,
     downloads:p.downloads===true,
+    updates:['install','off'].includes(p.updates)?p.updates:'notify',
     walkHour:p.walkHour===null?null:validHour?minutes/60:18,
     lastWalk:typeof p.lastWalk==='string'?p.lastWalk:''
   }
@@ -30,13 +34,17 @@ function preferences(raw={}) {
 
 // Only migrate a missing settings file. Never replace a newer preference
 // or copy Chromium's session data from the old application directory.
+// Only a missing profile needs setup. An empty pet selection is intentional.
 function loadPreferences(file,legacy){
   const read=path=>preferences(JSON.parse(fs.readFileSync(path,'utf8')))
   try { return read(file) } catch(error) {
     if(error.code!=='ENOENT')return preferences()
   }
+  if(!legacy)return null
   let settings
-  try { settings=read(legacy) } catch { return preferences() }
+  try { settings=read(legacy) } catch(error) {
+    return error.code==='ENOENT'?null:preferences()
+  }
   try {
     fs.mkdirSync(dirname(file),{recursive:true})
     fs.writeFileSync(file,JSON.stringify(settings),{mode:0o600,flag:'wx'})
@@ -51,7 +59,7 @@ function timeOfDay(now){
 }
 
 function walkDue(p,now){
-  if(p.walkHour===null||p.quiet)return
+  if(p.walkHour===null||p.quiet||!p.dogs.some(isDog))return
   const date=[now.getFullYear(),now.getMonth()+1,now.getDate()].join('-')
   const elapsed=now.getHours()*60+now.getMinutes()-Math.round(p.walkHour*60)
   if(elapsed>=0&&elapsed<15&&p.lastWalk!==date)return date

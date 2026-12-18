@@ -10,6 +10,7 @@ esac
 out="${DESK_CRITTERS_OUTPUT:-release}"
 app="$out/Desk Critters-darwin-universal/Desk Critters.app"
 image="$out/Desk-Critters-mac.dmg"
+archive="$out/Desk-Critters-mac.zip"
 for binary in "$app/Contents/MacOS/Desk Critters" "$app/Contents/Resources/critter-window"; do
   archs=$(lipo -archs "$binary")
   [[ " $archs " == *" arm64 "* && " $archs " == *" x86_64 "* ]] || {
@@ -90,5 +91,15 @@ if "$signed"; then
   spctl --assess --type open --context context:primary-signature --verbose=2 "$stage/installer.dmg"
 fi
 hdiutil verify "$stage/installer.dmg"
+# Squirrel.Mac needs the exact .app, including its stapled ticket. The ZIP
+# submitted to Apple earlier in this script predates stapling.
+ditto -c -k --sequesterRsrc --keepParent "$app" "$stage/update.zip"
+ditto -x -k "$stage/update.zip" "$stage/update"
+codesign --verify --deep --strict "$stage/update/Desk Critters.app"
+if "$signed"; then
+  xcrun stapler validate "$stage/update/Desk Critters.app"
+fi
+mv -f "$stage/update.zip" "$archive"
 mv -f "$stage/installer.dmg" "$image"
+echo "$archive"
 echo "$image"

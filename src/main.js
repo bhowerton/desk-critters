@@ -1,10 +1,16 @@
 import { makeStage,framing } from './stage.js'
+import { headFrame } from './body.js'
+import { atWorld } from './gait.js'
 import { clips,sample } from './clips.js'
 import { clamp, smooth } from './math.js'
 import { bindPetting } from './interaction.js'
 import { moments } from './moments.js'
 import { playClip } from './play.js'
-import { StudioDogs, duet } from './studio.js'
+import { StudioDogs, duet, family, portraitClip } from './studio.js'
+import { swatPose } from './swat.js'
+import pairing from '../desktop/pair.cjs'
+import { catClips, catScene } from './cat/scenes.js'
+import roster from '../desktop/roster.cjs'
 
 const el=id=>document.getElementById(id)
 const canvas=document.querySelector('canvas')
@@ -16,12 +22,15 @@ if(capture) document.body.classList.add('capture')
 
 function start(){
   const initial=params.get('dog')
-  let pack=new StudioDogs(['stella','molly'].includes(initial)?initial:'both')
+  const buttons=[...document.querySelectorAll('[data-dog]')]
+  const seed=review?38:undefined
+  let pack=new StudioDogs(initial==='both'||buttons.some(b=>b.dataset.dog===initial)?initial:'all',seed)
   let live=pack.dogs[0]
   const stage=makeStage(canvas,{movie:!!capture,dog:live.id})
   const more=el('more')
   const list=el('moments')
   const paths={
+    blink:'M3 10q9 9 18 0M6 13l-1 3m7-1v3m6-5 1 3',
     stretch:'M3 16h18M5 13a7 7 0 0 1 14 0M12 2v2m-8 .5 1.5 1.7m14.5-1.7-1.5 1.7M7 20h10',
     wiggle:'M4 8q-4 4 0 8m16-8q4 4 0 8M7 13c-4-5 2-8 5-4 3-4 9-1 5 4l-5 5Z',
     care:'M5 14c-1-7 0-12 2-11l5 5 5-5c2-1 3 4 2 11q-1 6-7 7-6-1-7-7Zm5 1h4M12 15v2',
@@ -31,17 +40,17 @@ function start(){
     peek:'M5 20H3V4h18v16h-5M3 8h18M6 15q4-6 9 0-5 6-9 0ZM10.5 15h.1',
     chin:'M2 18h20M6 13a6 8 0 1 1 12 0q-1 4-6 4t-6-4ZM9 11h1m4 0h1'
   }
-  for(const {id,title,duration} of moments){
+  for(const {id,title,duration} of [...moments,catClips.find(c=>c.id==='blink')]){
     const b=document.createElement('button')
     b.dataset.scene=id
     b.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[id]+'"/></svg>'+
-      title+'<small>'+duration.toFixed(1)+'s</small>'
+      '<span>'+title+'</span><small>'+duration.toFixed(1)+'s</small>'
     list.append(b)
   }
   function picker(open){
     list.hidden=!open
     more.setAttribute('aria-expanded',String(open))
-    if(open)(list.querySelector('[aria-pressed=true]')||list.firstElementChild).focus({preventScroll:true})
+    if(open)(list.querySelector('[aria-pressed=true]')||list.querySelector('button:not([hidden])')).focus({preventScroll:true})
   }
   more.onclick=()=>picker(list.hidden)
   document.addEventListener('pointerdown',e=>{
@@ -63,10 +72,11 @@ function start(){
     const top=Math.min(h*.17,document.querySelector('header').getBoundingClientRect().bottom+5)
     const bottom=document.querySelector('footer').getBoundingClientRect().top-8
     const available=Math.max(60,bottom-top)
-    const height=mini?Math.min(available,active?framing(active.id,t).height*1.57:182):available
+    const cat=pack.selection==='clementine'
+    const height=mini?Math.min(available,(active&&!cat?framing(active.id,t).height:pack.height)*1.57):available
     const width=mini&&active?Math.min(w,pack.pair?495:310):w
     viewport={width,height,left:(w-width)/2,top:top+(available-height)*.55}
-    liveView={x:0,y:39,z:0,height:116,elevation:9,width:pack.pair?pack.span(viewport):pack.width,viewport}
+    liveView={x:0,y:pack.center,z:0,height:pack.height,elevation:9,width:pack.pair?pack.span(viewport):pack.width,viewport}
   }
   function resize(){
     stage.resize(innerWidth,innerHeight,Math.min(devicePixelRatio,2))
@@ -76,7 +86,7 @@ function start(){
     if(scene==='live'){
       const span=pack.span(viewport)
       const frames=pack.update(dt,span)
-      liveView.y=39+8*Math.max(...frames.map(f=>f.pose.lift||0))
+      liveView.y=pack.center+8*Math.max(...frames.map(f=>f.pose.lift||0))
       if(mini&&span>250&&!pack.pair){
         // Keep perspective and apparent scale consistent across wide screens.
         liveView.x=frames[0].root.origin.x
@@ -91,34 +101,72 @@ function start(){
       pack.project(stage)
       return
     }
-    const view=framing(scene,time)
+    const view=framing(scene,time,live.id)
+    if(pack.selection==='clementine'){
+      const cat=catScene(scene,time,view,review==='face')
+      if(review==='above')view.elevation=59
+      if(!capture)view.viewport=viewport
+      stage.draw(cat,view,angle)
+      return
+    }
     if(review==='above') view.elevation=59
     if(review==='face'){
-      const state=sample(scene,time)
-      state.pose.headPitch=1
+      const state=sample(scene,time,false,live.id)
+      state.pose.headPitch=live.lady?-8:1
       state.pose.roll=0
       state.pose.neckYaw=0
-      state.root.yaw=90-state.pose.headYaw
-      stage.draw(state,{x:state.root.origin.x,y:64,z:34,height:40,elevation:0,width:44},angle)
+      state.root.yaw=90-state.pose.headYaw+angle
+      const scale=stage.model(live.id).group.scale.y
+      const {x,y,z}=atWorld(state.root,headFrame(state.pose).p.multiplyScalar(scale))
+      stage.draw(state,{x,y:y-3*scale,z,height:36*scale,elevation:0,width:44*scale})
       return
     }
     if(!capture) {
       if(mini) layout()
       view.viewport=viewport
     }
-    const frames=scene==='play'||pack.pair?duet(scene,time,view):{id:live.id,...sample(scene,time)}
+    const frames=['all','dogs'].includes(pack.selection)?family(scene,time,view,pack.selection==='all'):
+      scene==='play'||pack.pair?duet(scene,time,view):{id:live.id,...sample(scene,time,false,live.id)}
     stage.draw(frames,view,angle)
   }
   resize()
   if(capture){
     const gl=canvas.getContext('webgl2')
-    const sequence=[[.3,'call',115],[4.82,'pet'],[7.8,'call',-114],[13,'act','outside']]
+    const sequence=[[.3,'call',115],[4.82,'pet'],[7.8,'call',-114],[13,'act',live.id==='clementine'?'pounce':'outside']]
+    let turned=false
     window.still=(name,time,angle)=>{
       if(name==='portrait'){
         // Frame her check-in at eye height after the bird has flushed.
         const state=sample('point',time)
         const look=smooth(7.91,8.74,time)*smooth(10.57,9.54,time)
         stage.draw(state,{x:39-7*look,y:61+look,z:21,height:42-5*look,width:56,elevation:1.5},angle)
+      } else if(name==='together'){
+        const view={}
+        stage.draw(family(name,time,view),view,angle)
+      } else if(name==='swat'){
+        const id=live.id==='clementine'?'lady':live.id
+        const side=id==='molly'?-1:1
+        const marks=pairing.swatMarks(id,{
+          clementine:{x:-53*side,width:520,depth:0},[id]:{x:40*side,width:520}
+        },id==='stella'?2:3,id==='molly'?.37:.055)
+        const step=smooth(.48,2.11,time)
+        stage.draw([swatPose('clementine',marks.clementine,time),swatPose(id,marks[id],time)],
+          {x:side*(4+29*step),y:36,z:0,height:112,width:271+55*step,elevation:7},angle)
+      } else if(name==='walk'){
+        // Exercise the live gait with a walk, an about-face and a trot.
+        if(!current){
+          live.root.origin.x=-68
+          live.wish={x:68,trot:false}
+          current=live.update(0,276)
+        }
+        while(live.time<time){
+          if(!turned&&live.time>4.97){
+            turned=true
+            live.wish={x:-68,trot:true}
+          }
+          current=live.update(Math.min(1/120,time-live.time),276)
+        }
+        stage.draw(current,{x:current.root.origin.x*.6,y:29,z:0,height:91,width:211,elevation:8},angle)
       } else if(name==='carry'){
         // Replay a pickup, reversal, pause and release on the live rig.
         const lift=t=>16*smooth(.55,1.24,t)*smooth(4.36,3.74,t)
@@ -131,11 +179,12 @@ function start(){
           current=live.update(Math.min(1/120,time-t),270)
         }
         current??=live.update(0,270)
-        stage.draw(current,{x:0,y:57-lift(time),z:0,height:152,width:270,elevation:6.1},angle)
+        stage.draw(current,{x:0,y:(live.id==='clementine'?35:57)-lift(time),z:0,height:152,width:270,elevation:6.1},angle)
       } else if(name==='live'&&pack.pair) {
-        while(pack.time<time)current=pack.update(Math.min(1/120,time-pack.time),pack.width)
-        current??=pack.update(0,pack.width)
-        stage.draw(current,{x:0,y:52,z:0,height:150,width:pack.width,elevation:8},angle)
+        const span=pack.span({width:innerWidth,height:innerHeight})
+        while(pack.time<time)current=pack.update(Math.min(1/120,time-pack.time),span)
+        current??=pack.update(0,span)
+        stage.draw(current,{x:0,y:pack.center,z:0,height:pack.height,width:span,elevation:8},angle)
       } else if(name==='live') {
         // Fixed-step replay for reviewing changes of direction at desktop size.
         while(live.time<time){
@@ -146,7 +195,7 @@ function start(){
           current=live.update(Math.min(1/120,time-live.time),250)
         }
         current??=live.update(0,250)
-        stage.draw(current,{x:0,y:54,z:0,height:143,width:260,elevation:8},angle)
+        stage.draw(current,{x:0,y:live.id==='clementine'?26:54,z:0,height:143,width:260,elevation:8},angle)
       } else render(name,time,angle)
       if(gl.getError()!==gl.NO_ERROR) throw Error('WebGL render failed')
     }
@@ -174,9 +223,10 @@ function start(){
     toggle.classList.toggle('playing',value)
   }
   function choose(id){
-    active=id==='play'?playClip:clips.find(c=>c.id===id)
+    const scenes=pack.selection==='clementine'?catClips:clips
+    active=id==='play'?playClip:id==='together'?portraitClip:scenes.find(c=>c.id===id)
     if(!active)id='live'
-    const extra=moments.some(m=>m.id===id)
+    const extra=!!list.querySelector('[data-scene="'+id+'"]:not([hidden])')
     more.setAttribute('aria-pressed',String(extra))
     el('moreLabel').textContent=extra?active.title:'More'
     if(list.contains(document.activeElement))more.focus()
@@ -205,7 +255,7 @@ function start(){
   }
   const toWorld=(x,y)=>{
     const s=pack.span(viewport)/viewport.width
-    return [(x-innerWidth*.5)*s,(viewport.top+viewport.height*.5-y)*s+39]
+    return [(x-innerWidth*.5)*s,(viewport.top+viewport.height*.5-y)*s+pack.center]
   }
   canvas.addEventListener('pointermove',e=>{
     if(active) return
@@ -268,24 +318,30 @@ function start(){
   }
   if(!document.fullscreenEnabled) el('full').hidden=true
   el('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
-  const buttons=[...document.querySelectorAll('[data-dog]')]
   function select(id,scene='live'){
     release()
-    if(id!==pack.selection)pack=new StudioDogs(id)
+    if(id!==pack.selection)pack=new StudioDogs(id,seed)
     live=pack.dogs[0]
     updateTime()
-    const both=id==='both'
-    const name=both?'Stella & Molly':id==='molly'?'Molly':'Stella'
-    canvas.setAttribute('aria-label',name+' · Interactive desktop companion'+(both?'s':''))
-    const who=both?'either companion':name
-    el('hint').textContent=matchMedia('(pointer:coarse)').matches?'Tap to call or pet '+who+' · Drag to move':
-      'Click to call or pet '+who+' · Drag to move · Shift-drag to pet'
+    const group=!!pack.pair,cat=id==='clementine'
+    const name=roster.label(roster.selection(id))
+    canvas.setAttribute('aria-label',name+' · Interactive desktop companion'+(group?'s':''))
+    const touch=matchMedia('(pointer:coarse)').matches
+    const call=group?'the nearest pet':name
+    el('hint').textContent=touch?'Tap to pet · Tap the floor to call '+call+' · Drag to move':
+      'Click the floor to call '+call+' · Drag to move · Shift-drag to pet'
     for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.dog===id))
-    document.querySelector('nav').classList.toggle('paired',both)
-    more.hidden=both
-    const scenes=both?['live','play','point','nap']:['live','welcome',id==='molly'?'point':'stare','nap','outside']
-    for(const b of choices)if(!list.contains(b))b.hidden=!scenes.includes(b.dataset.scene)
-    choose(scenes.includes(scene)||!both&&moments.some(m=>m.id===scene)?scene:'live')
+    document.querySelector('nav').classList.toggle('paired',group)
+    more.hidden=group
+    const scenes=group?['live','play',id==='all'?'together':'point','nap']:
+      cat?['live',...catClips.map(c=>c.id)]:
+      ['live','welcome',id==='molly'?'point':id==='lady'?'belly':'stare','nap','outside',...moments.map(m=>m.id)]
+    for(const b of choices)b.hidden=!scenes.includes(b.dataset.scene)
+    const stretch=list.querySelector('[data-scene=stretch]')
+    const clip=(cat?catClips:moments).find(c=>c.id==='stretch')
+    stretch.querySelector('span').textContent=clip.title
+    stretch.querySelector('small').textContent=clip.duration.toFixed(1)+'s'
+    choose(scenes.includes(scene)?scene:'live')
   }
   for(const b of buttons)b.onclick=()=>select(b.dataset.dog)
   addEventListener('keydown',e=>{
@@ -294,7 +350,7 @@ function start(){
       if(e.key==='Escape'){picker(false);more.focus();return}
       if(['ArrowDown','ArrowUp'].includes(e.key)){
         e.preventDefault()
-        const items=[...list.children]
+        const items=[...list.children].filter(item=>!item.hidden)
         const next=items.indexOf(document.activeElement)+(e.key==='ArrowDown'?1:-1)
         items[(next+items.length)%items.length].focus()
         return

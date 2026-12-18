@@ -1,6 +1,9 @@
 import * as THREE from 'three'
 import { V, between, angles, smooth, mix, rotated, rad } from './math.js'
 import { makeDog, headFrame } from './body.js'
+import { makeCat } from './cat/model.js'
+import { rollFrame } from './belly.js'
+import { yarn } from './cat/toy.js'
 import { addProps } from './props.js'
 
 function backdrop() {
@@ -34,7 +37,7 @@ function backdrop() {
 
 function floorShadow() {
   // Broad body shadow and smaller contact ellipses soften and fade with height.
-  const points=Array.from({length:11},()=>new THREE.Vector4())
+  const points=Array.from({length:13},()=>new THREE.Vector4(0,0,0,0))
   const mat=new THREE.ShaderMaterial({
     vertexShader:`varying vec2 xz;
       void main(){
@@ -42,10 +45,11 @@ function floorShadow() {
         xz=w.xz;
         gl_Position=projectionMatrix*viewMatrix*w;
       }`,
-    fragmentShader:`varying vec2 xz; uniform vec4 loc[11]; uniform float opacity;
+    fragmentShader:`varying vec2 xz; uniform vec4 loc[13]; uniform float opacity;
       void main(){
         float shadow=0.;
-        for(int i=0;i<11;i++) {
+        for(int i=0;i<13;i++) {
+          if(loc[i].w<=0.)continue;
           float lift=max(0.,loc[i].y-loc[i].w);
           float r=loc[i].w;
           vec2 v=(xz-loc[i].xz-vec2(lift*.19,-lift*.16));
@@ -64,26 +68,33 @@ function floorShadow() {
   })
   const plane=new THREE.Mesh(new THREE.PlaneGeometry(360,360),mat)
   plane.rotation.x=-Math.PI*.5
-  return {plane,update(stella,joints,legs,lift=0){
+  return {plane,update(model,joints,legs,lift=0){
     mat.uniforms.opacity.value=.88*(1-lift)
-    const world=stella.group.matrixWorld
-    plane.position.copy(stella.group.position)
+    const world=model.group.matrixWorld
+    const cat=model.id==='clementine'
+    plane.position.copy(model.group.position)
     plane.position.y=0
-    const sphere=(i,p,r)=>points[i].set(...p.clone().applyMatrix4(world),r)
-    sphere(0,joints.shoulder,13)
-    sphere(1,joints.hip,11)
-    sphere(2,joints.head,8)
+    const sphere=(i,p,r)=>points[i].set(...p.clone().applyMatrix4(world),r*(model.id==='lady'?model.group.scale.x:1))
+    sphere(0,joints.shoulder,cat?9:13)
+    sphere(1,joints.hip,cat?9:11)
+    sphere(2,joints.head,cat?6:8)
+    joints.contacts?.forEach((p,i)=>sphere(11+i,p,5.8))
     for(let i=0;i<4;i++){
       const {foot,knee,wrist}=joints.legs[i], g=legs[i]
-      const paw=foot.clone().add(rotated(V(2.16),angles(g.yaw+g.turn)))
-      sphere(i+3,paw,4.88)
-      sphere(i+7,between(knee,wrist),4)
+      const paw=foot.clone().add(rotated(V(cat?1.1:2.16),angles(g.yaw+g.turn)))
+      sphere(i+3,paw,cat?3.35:4.88)
+      sphere(i+7,between(knee,wrist),cat?2.8:4)
     }
   }}
 }
 
-export function framing(scene,t) {
+export function framing(scene,t,id) {
   let x=0,y=39,height=116,elevation=9,z=0
+  if(id==='lady'&&(scene==='nap'||scene==='dream')){
+    const settled=scene==='dream'?1:smooth(4.86,8.93,t)
+    return {x:-5+11*settled,y:39-23*settled,z:14+3*settled,height:122-41*settled,
+      width:180-48*settled,elevation:10+14*settled}
+  }
   if(scene==='play'){
     const chase=smooth(3.54,5.41,t)*smooth(8.52,6.86,t)
     return {x:0,y:37,z:0,elevation:7,height:128+44*chase,width:254+118*chase}
@@ -95,6 +106,11 @@ export function framing(scene,t) {
     height=152-44*approach+51*up
     elevation=6
     return {x,y,z,height,elevation,width:278-96*approach+14*up}
+  } else if(scene==='belly'){
+    const down=smooth(.13,1.94,t)*smooth(8.4,6.88,t)
+    const roll=smooth(1.4,3.1,t)*smooth(6.93,5.6,t)
+    return {x:-3+9*down,y:41-20*down+7*roll,z:-16*roll,height:122-35*down+3*roll,
+      width:174-22*down,elevation:9+7*down-5*roll}
   } else if(scene==='stare'){
     height=115-7*smooth(3.15,8.98,t)
     elevation=6.7
@@ -159,10 +175,10 @@ export function makeStage(canvas,{transparent=false,density=1,movie=false,dog='s
   const cast=new Map()
   function actor(id){
     if(!cast.has(id)){
-      const model=makeDog(id,density)
+      const model=id==='clementine'?makeCat(density):makeDog(id,density)
       const shadow=floorShadow()
       const props=new THREE.Group()
-      const updateProps=addProps(props,transparent,id)
+      const updateProps=id==='clementine'?yarn(props,model):addProps(props,transparent,id)
       scene.add(model.group,shadow.plane,props)
       cast.set(id,{model,shadow,props,updateProps})
     }
@@ -204,12 +220,19 @@ export function makeStage(canvas,{transparent=false,density=1,movie=false,dog='s
     if(!transparent&&cue?.name==='peek')model.group.position.x+=47-25*cue.reveal
     if(!transparent&&cue?.name==='chin'){
       const {p,q}=headFrame(pose)
-      const chin=p.add(rotated(V(9,-9),q))
+      const chin=p.add(rotated(id==='lady'?V(13.6,-10.4):V(9,-9),q))
       const settle=smooth(.76,1.71,cue.time)*smooth(6.88,6.04,cue.time)
-      model.group.position.y+=(49.7-chin.y)*settle-45*(1-cue.reveal)
+      const ledge=id==='lady'?51.4:49.7
+      model.group.position.y+=(ledge-chin.y*model.group.scale.y)*settle-45*(1-cue.reveal)
     }
     model.group.quaternion.copy(angles(root.yaw+angle))
-    const joints=model.poseDog(pose)
+    if(pose.bellyRoll){
+      const {turn,offset}=rollFrame(pose.bellyRoll)
+      offset.multiplyScalar(model.group.scale.y)
+      model.group.position.add(offset.applyQuaternion(model.group.quaternion))
+      model.group.quaternion.multiply(turn)
+    }
+    const joints=model.pose(pose)
     shadow.plane.visible=cue?.name!=='chin'&&cue?.name!=='peek'
     shadow.update(model,joints,pose.legs,pose.lift)
     updateProps({pose,root,cue},camera)

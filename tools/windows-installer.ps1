@@ -79,6 +79,24 @@ if ($TestInstall) {
         Assert-Publisher $uninstall
     }
     $exe = Join-Path $target 'Desk Critters.exe'
+    if ($Sign) {
+        # Verify the same native handoff that a download uses, including the
+        # timestamp, publisher, file version and hash. Cancel before restart.
+        $env:DC_PARENT = "$PID"
+        $env:DC_EXE = $exe
+        $env:DC_SETUP = $setup
+        $env:DC_VERSION = "$($manifest.version).0"
+        $env:DC_SHA256 = (Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash
+        $script = Get-Content -Raw -LiteralPath (Join-Path $root 'desktop\install-windows.ps1')
+        $shell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+        $ready = 'cancel' | & $shell -NoLogo -NoProfile -NonInteractive -Command $script
+        if ($LASTEXITCODE -ne 0 -or $ready -ne 'ready') { throw 'Update handoff failed' }
+        Remove-Item Env:DC_PARENT, Env:DC_EXE, Env:DC_SETUP, Env:DC_VERSION, Env:DC_SHA256
+    }
+    # Apply over an existing per-user install in a path containing spaces.
+    $flags = '{0} /NOCLOSEAPPLICATIONS /NORESTARTAPPLICATIONS /DIR="{1}"' -f $silent, $target
+    $upgrade = Start-Process $setup -ArgumentList $flags -Wait -PassThru
+    if ($upgrade.ExitCode -ne 0) { throw 'In-place update failed' }
     $check = Start-Process $exe -ArgumentList '--check-launch' -Wait -PassThru
     if ($check.ExitCode -ne 0) { throw 'Installed app failed to load the pets' }
     $remove = Start-Process $uninstall -ArgumentList $silent -Wait -PassThru

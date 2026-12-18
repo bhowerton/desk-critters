@@ -12,7 +12,7 @@ pnpm test
 pnpm build
 ```
 
-Open `index.html` directly. The scene and pet can be selected with a query string such as `?dog=molly&scene=point`. Rebuild after editing the animation sources. Studio, the desktop app and the tests use the checked-in motion tracks.
+Open `index.html` directly. The scene and pet can be selected with a query string such as `?dog=clementine&scene=pounce` or `?dog=all&scene=together`. Rebuild after editing the animation sources. Studio, the desktop app and the tests use the checked-in dog motion tracks.
 
 ## Find the right part of the app
 
@@ -20,19 +20,28 @@ Open `index.html` directly. The scene and pet can be selected with a query strin
 | --- | --- |
 | Shared body, head, coat and limbs | [src/body.js](src/body.js), [src/head.js](src/head.js), [src/coat.js](src/coat.js), [src/legs.js](src/legs.js) |
 | Molly's proportions, collar and point | [src/molly.js](src/molly.js), [src/field.js](src/field.js), [src/quail.js](src/quail.js) |
+| Lady's brindle, feathered tail and belly rub | [src/lady.js](src/lady.js), [src/belly.js](src/belly.js) |
+| Shared play and Clementine's swats | [desktop/pair.cjs](desktop/pair.cjs), [src/play.js](src/play.js), [src/swat.js](src/swat.js) |
+| Clementine's body, tabby markings and gestures | [src/cat/model.js](src/cat/model.js), [src/cat/markings.js](src/cat/markings.js), [src/cat/actions.js](src/cat/actions.js) |
+| Cat gait, pickup and live routines | [src/cat/gait.js](src/cat/gait.js), [src/cat/live.js](src/cat/live.js), [src/cat/scenes.js](src/cat/scenes.js) |
 | Captured movement, foot contacts and live behavior | [src/motion.js](src/motion.js), [src/gait.js](src/gait.js), [src/live.js](src/live.js) |
+| Update checks and installation | [desktop/updates.cjs](desktop/updates.cjs), [desktop/update-feed.cjs](desktop/update-feed.cjs), [desktop/install.cjs](desktop/install.cjs) |
+| Versioning and release downloads | [tools/version.js](tools/version.js), [tools/release.js](tools/release.js), [release guide](docs/RELEASING.md) |
 | Interaction and play | [src/interaction.js](src/interaction.js), [src/play.js](src/play.js), [desktop/pair.cjs](desktop/pair.cjs) |
 | Browser stage | [src/main.js](src/main.js), [src/studio.js](src/studio.js), [index.html](index.html) |
 | Transparent desktop windows | [desktop/app.cjs](desktop/app.cjs), [desktop/pet.cjs](desktop/pet.cjs), [src/overlay.js](src/overlay.js) |
+| First launch and settings | [desktop/controls.html](desktop/controls.html), [desktop/controls.js](desktop/controls.js), [desktop/controls.css](desktop/controls.css) |
 | Preferences, placement and native helpers | [desktop/events.cjs](desktop/events.cjs), [desktop/placement.cjs](desktop/placement.cjs), [native/](native/) |
 
-Each desktop pet has its own window. Paired play waits for both pets to reach their marks before starting a shared clock. Studio draws the same choreography on a single stage. Test both views if you change the timing.
+Each desktop pet has its own window. Group play and swats wait for the participants to reach their marks before starting a shared clock. The pets leave space for each other based on their order across the screen. Studio draws them on a single stage. Test both views if you change the timing.
 
 ### Proposing a new pet
 
-Open a pet idea with a species, a few distinguishing features and one characteristic movement. A cat might track a moving pointer with its ears and settle into a loaf. For an implementation, include a neutral pose, movement, rest and a response to being picked up. Check that a click or a drag can interrupt an activity.
+Open a pet idea with a species, a few distinguishing features and one characteristic movement. For an implementation, include a neutral pose, movement, rest and a response to being picked up. Check that a click or a drag can interrupt an activity.
 
-The current rig and paired choreography were built for Stella and Molly. A new species may need its own skeleton, gait and gestures. The two selectors and saved `dogs` preference currently support `stella`, `molly` and `both`. Preserve those values or include a migration when expanding the selection model. Keep species-specific actions out of the shared menu when they do not apply.
+Clementine has her own skeleton, gait and gestures. She shares the dogs' coat renderer, leg solver, pointer handling and movement planning. Start with [the roster](desktop/roster.cjs) for the supported selections. The saved `dogs` array contains the selected pet IDs. An empty array hides everyone. Preserve old selections such as `both` for Stella and Molly. Show species-specific actions only when they apply.
+
+Include a 224 × 216 portrait at `desktop/<pet-id>.png` and add it to the file list in [tools/package.js](tools/package.js). After `pnpm build`, try `pnpm review --dog lady --view face --scene welcome --width 224 --height 216 --times 1.3 --angle=-12` to render a portrait in `review/`.
 
 Use references you have permission to share. Keep personal photos, source captures and private material outside Git. Credit any reusable data, models, sounds or artwork in [the notices](desktop/credits.txt) and describe their license in the pull request.
 
@@ -44,9 +53,9 @@ The [dataset credit](README.md#licenses-and-credits) covers the checked-in track
 
 - Run `pnpm test`. Add a focused regression test for a meaningful behavior change.
 - For rendering or UI work, install Google Chrome and run `pnpm check:studio`. This uses Playwright against the local file, including a narrow viewport. Screenshots go to `review/`.
-- After `pnpm build`, capture a pose with `pnpm review --dog molly --scene point --times 1.38,3.72,6.48`. For a video of the pair, `pnpm companions` also needs FFmpeg with libx264.
-- For a desktop change, build the [appropriate package](README.md#build-from-source). Run `pnpm check:mac --check-launch` or `pnpm check:win --check-launch`. Add `--universal` to Mac checks when testing the universal build.
-- To verify a Mac disk image, run `pnpm check:mac --dmg --check-launch`. It mounts the image read-only, verifies the app and Applications link, starts both pets and ejects the disk.
+- After `pnpm build`, capture a pose with `pnpm review --dog molly --scene point --times 1.38,3.72,6.48` or `pnpm review --dog lady --scene swat --times 0.62,1.31,2.2`. Video previews such as `pnpm lady` and `pnpm clementine` also need FFmpeg with libx264.
+- For a desktop change, build the [appropriate package](README.md#build-from-source). Run `pnpm check:mac --check-launch` or `pnpm check:win --check-launch` to confirm the first-run defaults and render all four pets. Add `--review-frames` for a preview at `review/desktop-welcome.png` and `--universal` for a universal Mac build.
+- To verify a Mac disk image, run `pnpm check:mac --dmg --check-launch`. It mounts the image read-only, verifies the app and Applications link, starts the pets and ejects the disk.
 
 On a Mac, these longer checks cover rendering, placement, multiple displays, the activity menu and interacting pets.
 

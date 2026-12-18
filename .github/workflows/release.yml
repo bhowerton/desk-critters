@@ -20,25 +20,29 @@ jobs:
     timeout-minutes: 5
     outputs:
       commit: ${{ steps.validate.outputs.commit }}
+      release-date: ${{ steps.validate.outputs.release-date }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Check the release commit and versions
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.22.1'
+          package-manager-cache: false
+      - name: Check the release commit, versions and changelog
         id: validate
         shell: bash
         run: |
           set -euo pipefail
           git merge-base --is-ancestor HEAD origin/main || { echo 'Release commit must be on main'; exit 1; }
-          version=$(jq -er '.version' package.json)
-          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo 'Expected X.Y.Z'; exit 1; }
-          [[ "$(jq -er '.version' desktop/package.json)" == "$version" ]] || { echo 'App versions differ'; exit 1; }
-          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "v$version" ]]; then
-            echo "Expected tag v$version"
-            exit 1
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            node tools/version.js check "$GITHUB_REF_NAME"
+          else
+            node tools/version.js check
           fi
           echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "release-date=$(node -p 'new Date().toISOString()')" >> "$GITHUB_OUTPUT"
 
   checks:
     needs: guard
@@ -47,7 +51,7 @@ jobs:
       upload-studio: true
 
   mac:
-    needs: checks
+    needs: guard
     runs-on: macos-26
     timeout-minutes: 80
     environment: release
@@ -56,7 +60,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-      - run: pnpm package:mac --universal
+      - run: pnpm package:mac --universal --release
       - run: pnpm check:mac --universal --check-launch
       - name: Sign, notarize and staple the app and disk image
         env:
@@ -68,16 +72,24 @@ jobs:
         run: bash tools/mac-dmg.sh --signed
       - name: Mount the signed disk image and launch the Developer ID app
         run: pnpm check:mac --dmg --check-launch
+      - name: Sign the stapled universal updater ZIP
+        env:
+          RELEASE_DATE: ${{ needs.guard.outputs.release-date }}
+          UPDATER_PRIVATE_KEY: ${{ secrets.UPDATER_PRIVATE_KEY }}
+        run: node tools/release.js sign mac
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Desk-Critters-mac
-          path: release/Desk-Critters-mac.dmg
+          path: |
+            release/Desk-Critters-mac.dmg
+            release/Desk-Critters-mac.zip
+            release/mac.json
           if-no-files-found: error
           compression-level: 0
           retention-days: 7
 
   windows:
-    needs: checks
+    needs: guard
     runs-on: windows-2025
     timeout-minutes: 35
     environment: release
@@ -86,7 +98,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-      - run: pnpm package:win
+      - run: pnpm package:win --release
       - run: pnpm check:win --check-launch
       - run: ./tools/prepare-windows.ps1 -WithSigning
       - name: Sign, build, install and verify the Windows release
@@ -98,17 +110,60 @@ jobs:
           AZURE_SIGN_PROFILE: ${{ vars.AZURE_SIGN_PROFILE || 'PointDynamicsPublic' }}
           AZURE_SIGN_SUBJECT: ${{ vars.AZURE_SIGN_SUBJECT || 'Point Dynamics, LLC' }}
         run: ./tools/windows-installer.ps1 -Sign -TestInstall
+      - name: Sign the verified Windows installer for updates
+        env:
+          RELEASE_DATE: ${{ needs.guard.outputs.release-date }}
+          UPDATER_PRIVATE_KEY: ${{ secrets.UPDATER_PRIVATE_KEY }}
+        run: node tools/release.js sign windows
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Desk-Critters-Windows
-          path: release/Desk-Critters-Windows-x64.exe
+          path: |
+            release/Desk-Critters-Windows-x64.exe
+            release/windows.json
           if-no-files-found: error
           compression-level: 0
           retention-days: 7
 
-  draft:
-    if: github.event_name == 'push' && github.ref_type == 'tag'
+  updates:
     needs: [guard, checks, mac, windows]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.22.1'
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: Desk-Critters-*
+          merge-multiple: true
+          path: downloads
+      - name: Authenticate the downloads and combine both platforms into latest.json
+        env:
+          RELEASE_DATE: ${{ needs.guard.outputs.release-date }}
+        run: |
+          set -euo pipefail
+          node tools/release.js merge
+          cd downloads
+          sha256sum Desk-Critters-mac.dmg Desk-Critters-mac.zip Desk-Critters-Windows-x64.exe \
+            Desk-Critters-Studio.zip latest.json > SHA256SUMS.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Desk-Critters-updates
+          path: |
+            downloads/latest.json
+            downloads/notes.md
+            downloads/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 7
+
+  draft:
+    if: github.event_name == 'push' && github.ref_type == 'tag' && vars.CI_RELEASES == 'true'
+    needs: [guard, updates]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -129,9 +184,8 @@ jobs:
           set -euo pipefail
           current=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" --jq .sha)
           [[ "$current" == "$EXPECTED_COMMIT" ]] || { echo 'Release tag moved'; exit 1; }
-          files=(Desk-Critters-mac.dmg Desk-Critters-Windows-x64.exe Desk-Critters-Studio.zip)
-          sha256sum "${files[@]}" > SHA256SUMS.txt
+          files=(Desk-Critters-mac.dmg Desk-Critters-mac.zip Desk-Critters-Windows-x64.exe Desk-Critters-Studio.zip latest.json)
           sha256sum --check SHA256SUMS.txt
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
-            --title "Desk Critters $GITHUB_REF_NAME" --generate-notes \
+            --title "Desk Critters $GITHUB_REF_NAME" --notes-file notes.md --generate-notes \
             "${files[@]}" SHA256SUMS.txt

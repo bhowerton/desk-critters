@@ -8,7 +8,7 @@ body:
     id: setup
     attributes:
       label: Version and platform
-      placeholder: Desk Critters 0.6.0, Windows 11, two displays
+      placeholder: Desk Critters 0.8.0, Windows 11, two displays
     validations:
       required: true
   - type: textarea

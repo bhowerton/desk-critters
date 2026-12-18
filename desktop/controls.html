@@ -8,60 +8,86 @@
   <script type="module" src="controls.js"></script>
 </head>
 <body>
-  <header>
+  <header hidden>
     <img src="brand.png" alt="Desk Critters" width="50" height="50">
     <nav aria-label="Companion controls" class="segments">
       <button aria-controls="activities">Activities</button>
       <button aria-controls="settings">Settings</button>
+      <button aria-controls="about" id="aboutTab">About</button>
     </nav>
   </header>
+  <main id="welcome" aria-labelledby="welcomeTitle" hidden>
+    <div class="intro">
+      <img src="brand.png" alt="" width="54" height="54">
+      <div>
+        <h1 id="welcomeTitle">Welcome to Desk Critters</h1>
+        <p id="choosePrompt">Choose who you’d like on your desktop.</p>
+      </div>
+    </div>
+    <form id="setup">
+      <div id="portraits" role="group" aria-labelledby="choosePrompt"></div>
+      <footer>
+        <small>Change your choices anytime in the paw menu.</small>
+        <button class="primary" type="submit" id="start">Show critters</button>
+      </footer>
+    </form>
+  </main>
   <main id="activities" aria-label="Activities" hidden>
-    <div id="pair" hidden>
+    <div id="empty" hidden>
+      <p>No pets on screen</p>
       <div class="grid">
+        <button id="choosePets">Choose pets</button>
+        <button id="restorePets">Show all</button>
+      </div>
+    </div>
+    <div id="pair" hidden>
+      <div class="grid" id="dogsTogether">
         <button data-action="play">Play together</button>
-        <button data-action="point">Find a bird</button>
+        <button data-action="point" id="groupPoint">Find a bird</button>
       </div>
-      <div class="segments" role="group" aria-label="Choose a pet for an activity">
-        <label><input type="radio" name="focus" value="stella">Stella</label>
-        <label><input type="radio" name="focus" value="molly">Molly</label>
-      </div>
+      <div class="segments" id="focus" role="group" aria-label="Choose a pet for an activity"></div>
     </div>
     <h2 id="withDog">With Stella</h2>
     <div class="grid">
       <button data-action="come">Come here</button>
       <button data-action="pet">Pet Stella</button>
       <button data-action="stare">The stare</button>
+      <button data-action="belly" hidden>Belly rub</button>
       <button data-action="point" id="soloPoint" hidden>Find a bird</button>
-      <button data-action="wiggle">Happy wiggle</button>
-      <button data-action="outside">Go outside</button>
-      <button data-action="leash">Bring the leash</button>
+      <button data-action="wiggle" data-dog>Happy wiggle</button>
+      <button data-action="outside" data-dog>Go outside</button>
+      <button data-action="leash" data-dog>Bring the leash</button>
+      <button data-action="pounce" data-cat hidden>Pounce on yarn</button>
+      <button data-action="knead" data-cat hidden>Make biscuits</button>
+      <button data-action="groom" data-cat hidden>Wash up</button>
+      <button data-action="blink" data-cat hidden>Slow blink</button>
     </div>
     <h2>Rest</h2>
     <div class="grid">
       <button data-action="nap">Take a nap</button>
-      <button data-action="dream">Sweet dreams</button>
+      <button data-action="dream" data-dog>Sweet dreams</button>
       <button data-action="stretch">Stretch and yawn</button>
     </div>
     <h2>On your screen</h2>
     <div class="grid">
       <button data-action="chase">Chase the cursor</button>
       <button data-action="scoot">Scoot over</button>
-      <button data-action="sniff">Sniff a download</button>
+      <button data-action="sniff" data-dog>Sniff a download</button>
       <button data-action="chin">Rest on a window</button>
       <button data-action="peek">Peek around a window</button>
     </div>
   </main>
   <main id="settings" aria-label="Settings" hidden>
-    <section>
+    <section aria-labelledby="petsTitle" class="pets">
       <div class="row">
-        Pets
-        <div class="segments" role="group" aria-label="Pets on screen">
-          <label><input type="radio" name="dogs" value="stella">Stella</label>
-          <label><input type="radio" name="dogs" value="molly">Molly</label>
-          <label><input type="radio" name="dogs" value="both">Both</label>
-        </div>
+        <span id="petsTitle">Pets on screen</span>
+        <button id="showAll">Show all</button>
+        <button id="hideAll">Hide all</button>
       </div>
-      <div class="row">
+      <div role="group" aria-labelledby="petsTitle" id="roster"></div>
+    </section>
+    <section>
+      <div class="row" id="sizeRow">
         Size
         <div class="segments" role="group" aria-label="Size">
           <label><input type="radio" name="size" value="1.08">Small</label>
@@ -76,11 +102,11 @@
           <label><input type="radio" name="bottomOnly" value="false">Roam freely</label>
         </div>
       </div>
-      <label class="row multi"><span id="moveLabel">Move to display</span><select id="display"></select></label>
+      <label class="row multi" id="moveRow"><span id="moveLabel">Move to display</span><select id="display"></select></label>
       <label class="row multi">Walk between displays<input type="checkbox" id="travel"></label>
     </section>
     <section>
-      <div class="row">
+      <div class="row" id="walkRow">
         <label for="remind">Walk reminder</label>
         <input type="time" id="time" aria-label="Walk time" value="18:00" required>
         <input type="checkbox" id="remind">
@@ -93,7 +119,7 @@
     <details>
       <summary>More options</summary>
       <section>
-        <label class="row">
+        <label class="row" id="windowRow">
           <span>Play around windows<small id="freeHint">Available when roaming freely</small></span>
           <input type="checkbox" id="windows">
         </label>
@@ -108,6 +134,44 @@
       </section>
     </details>
     <p id="tip">Drag to move Stella. Shift-drag to pet her.</p>
+  </main>
+  <main id="about" aria-label="About Desk Critters" hidden>
+    <h1>Desk Critters</h1>
+    <p id="version"></p>
+    <section class="updater" aria-label="Software updates">
+      <div role="status">
+        <strong id="updateStatus"></strong>
+        <small id="checked"></small>
+      </div>
+      <progress id="progress" max="100" aria-label="Download progress" hidden></progress>
+      <div id="notes" hidden>
+        <div class="notesHeading">
+          <h2>What’s new</h2>
+          <button id="expandNotes" aria-expanded="false" aria-controls="releaseNotes">Show all</button>
+        </div>
+        <div id="releaseNotes" tabindex="0"></div>
+      </div>
+      <div class="grid">
+        <button data-action="check-update" id="checkUpdate">Check for updates</button>
+        <button data-action="install-update" id="installUpdate" hidden>Install and restart</button>
+        <button data-action="releases" id="downloadUpdate" class="primary" hidden>Get release ↗</button>
+      </div>
+      <div id="policy">
+        <label class="row">Automatic updates
+          <select id="updates">
+            <option value="notify">Check and notify</option>
+            <option value="install">Install when idle</option>
+            <option value="off">Off</option>
+          </select>
+        </label>
+        <small id="policyHint"></small>
+      </div>
+    </section>
+    <div class="resources">
+      <button data-action="releases">GitHub releases ↗</button>
+      <button data-action="credits">Credits and licenses</button>
+    </div>
+    <p>Motion capture adapted from Lei Han and colleagues under CC BY 4.0.</p>
   </main>
 </body>
 </html>

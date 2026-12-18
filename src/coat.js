@@ -9,7 +9,7 @@ uniform mat4 pose[NUM_JOINTS];
 varying vec3 P;
 varying vec3 N;
 varying vec4 pigment;
-#ifdef ROAN
+#if defined(ROAN) || defined(TABBY)
 varying vec3 rest;
 #endif
 void main(){
@@ -19,7 +19,7 @@ void main(){
   P = positionWorld.xyz;
   N = normalize(mat3(modelMatrix)*mat3(skin)*normal);
   pigment = paint;
-  #ifdef ROAN
+  #if defined(ROAN) || defined(TABBY)
   rest = position;
   #endif
   gl_Position = projectionMatrix*viewMatrix*positionWorld;
@@ -31,7 +31,7 @@ varying vec3 N;
 varying vec4 pigment;
 uniform vec4 volumes[12];
 
-#ifdef ROAN
+#if defined(ROAN) || defined(TABBY)
 // Sample in bind space so that the ticking bends with each leg. The longer
 // axis of a fleck follows the lay of the hair on that piece of the skin.
 varying vec3 rest;
@@ -49,6 +49,8 @@ float noise3(vec3 p){
     mix(mix(hash(i+s.yyx),hash(i+s.xyx),u.x),mix(hash(i+s.yxx),hash(i+s.xxx),u.x),u.y),
     u.z);
 }
+#endif
+#ifdef ROAN
 vec3 ticking(vec3 p,float axis,float density){
   float cloud=noise3(p*.169);
   float mottling=noise3(p*.068+13.);
@@ -61,6 +63,16 @@ vec3 ticking(vec3 p,float axis,float density){
   float area=max(length(dFdx(p)),length(dFdy(p)));
   flecks=mix(flecks,.143,smoothstep(.15,.92,area));
   return vec3(.071,.079,.104)+vec3(.78,.79,.81)*strength*(flecks+.098*cloud);
+}
+// Fine silver hairs form a broken band around Molly's lower lip. Filter
+// back to the average colour when a hair is smaller than a desktop pixel.
+vec3 muzzle(vec3 p,vec3 base){
+  float silver=smoothstep(10.8,16.,p.x)*smoothstep(3.85,6.78,-p.y)*(1.-smoothstep(7.64,8.94,-p.y));
+  vec3 comb=vec3(p.x-.83*p.y,p.y+.83*p.x,p.z);
+  float grain=noise3(comb*vec3(1.96,10.8,9.));
+  float area=max(length(dFdx(p)),length(dFdy(p)));
+  float fleck=smoothstep(.606,.9,grain+.13*noise3(p*1.7));
+  return mix(base,vec3(.53,.53,.56),silver*mix(fleck,.17,smoothstep(.06,.43,area)));
 }
 #endif
 
@@ -93,7 +105,20 @@ void main() {
   float occlusion=contact(P,n)*mix(.52,1.,smoothstep(-.15,5.,P.y));
   vec3 base=pigment.rgb;
   #ifdef ROAN
-  if(pigment.w<-.5) base=ticking(rest,pigment.w,base.r);
+  if(pigment.w<-2.5) base=muzzle(rest,base);
+  else if(pigment.w<-.5) base=ticking(rest,pigment.w,base.r);
+  #endif
+  #ifdef TABBY
+  // Alternating dark and light guard hairs. Fade subpixel detail in
+  // the small transparent windows to avoid shimmer while walking.
+  float footprint=max(length(dFdx(rest)),length(dFdy(rest)));
+  if(pigment.w<1.5){
+    vec3 comb=rest;
+    comb.y-=.27*comb.x;
+    float grain=noise3(comb*vec3(2.6,8.2,8.2));
+    float tick=noise3(rest*3.1);
+    base*=1.+(.56*(grain-.5)+.2*(tick-.5))*(1.-smoothstep(.055,.37,footprint));
+  }
   #endif
   vec3 lit=base*(vec3(.29,.30,.36)+vec3(.62,.60,.54)*light+vec3(.25,.25,.25)*sky);
   lit+=vec3(.092,.094,.113)*highlight;
@@ -102,14 +127,23 @@ void main() {
   lit+=rim*(.048+.14*smoothstep(-.15,.89,n.y))*vec3(.87,.95,1.);
   if(pigment.w>1.5) {
     float spec=max(0.,dot(n,normalize(eye+key)));
-    if(pigment.w<2.5) lit+=pow(spec,52.)*.21;
+    if(pigment.w<2.5) {
+      lit+=pow(spec,52.)*.21;
+      #ifdef ROAN
+      if(base.r<.18){
+        float area=max(length(dFdx(rest)),length(dFdy(rest)));
+        float grain=(noise3(rest*11.)-.5)*(1.-smoothstep(.04,.19,area));
+        lit*=(.32+.68*smoothstep(.015,.1,base.r))*(1.+.56*grain);
+      }
+      #endif
+    }
     else lit = pigment.rgb*(.74+.3*light);
   }
   gl_FragColor = vec4(lit*occlusion,1.);
 }`
-export function coat(palette,volumes,molly=false) {
+export function coat(palette,volumes,molly=false,tabby=false) {
   return new THREE.ShaderMaterial({
-    defines: {NUM_JOINTS:palette.length,ROAN:molly},
+    defines: {NUM_JOINTS:palette.length,ROAN:molly,TABBY:tabby},
     uniforms:{pose:{value:palette},volumes:{value:volumes}},
     vertexShader,fragmentShader,side:THREE.DoubleSide
   })

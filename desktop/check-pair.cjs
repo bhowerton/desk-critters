@@ -3,10 +3,43 @@ const {setTimeout:delay}=require('node:timers/promises')
 const fs=require('node:fs')
 const {join}=require('node:path')
 const assert=require('node:assert/strict')
+const {loadPreferences}=require('./events.cjs')
+const {ids}=require('./roster.cjs')
+
+const wait=async condition=>{while(!condition())await delay(80)}
+const click=(ui,selector)=>ui.executeJavaScript('document.querySelector('+JSON.stringify(selector)+').click()')
+async function capture(ui,name){
+  if(process.argv.includes('--review-frames')){
+    const image=await ui.capturePage()
+    fs.writeFileSync(join(process.cwd(),'review',name+'.png'),image.toPNG())
+  }
+  assert.ok(await ui.executeJavaScript('document.body.offsetHeight<=innerHeight+1'))
+}
+
+// Launch checks accept the defaults. Interaction checks pick just Stella.
+async function checkWelcome(panel,launchCheck,file,pets){
+  const ui=panel.webContents
+  await ui.capturePage()
+  await ui.executeJavaScript('Promise.all(Array.from(document.querySelectorAll("#portraits img"),img=>img.decode()))')
+  await capture(ui,'desktop-welcome')
+  if(!launchCheck){
+    for(const id of ids)if(id!=='stella')await click(ui,'[name=pet][value='+id+']')
+    await click(ui,'[name=size][value="1.5"]')
+  }
+  assert.equal(pets.size,0)
+  assert.equal(fs.existsSync(file),false)
+  await click(ui,'#start')
+  await wait(()=>pets.size)
+  const saved=loadPreferences(file)
+  assert.deepEqual(saved.dogs,launchCheck?ids:['stella'])
+  assert.deepEqual([...pets.keys()],saved.dogs)
+  assert.equal(saved.size,launchCheck?1.08:1.5)
+  assert.equal(saved.bottomOnly,true)
+  console.log('First-run choices saved',saved.dogs,saved.size)
+}
 
 // Only exercise the packaged UI and each hidden window's own compositor.
-module.exports=async function checkPair({controls,pets,pair,options,changeSetting}){
-  const wait=async condition=>{while(!condition())await delay(80)}
+async function checkPair({controls,pets,pair,options,changeSetting}){
   const open=async page=>{
     const panel=await controls.open(page)
     const ui=panel.webContents
@@ -14,18 +47,15 @@ module.exports=async function checkPair({controls,pets,pair,options,changeSettin
     await delay(180)
     return ui
   }
-  const capture=async (ui,name)=>{
-    if(process.argv.includes('--review-frames')){
-      const image=await ui.capturePage()
-      fs.writeFileSync(join(process.cwd(),'review',name+'.png'),image.toPNG())
-    }
-    assert.ok(await ui.executeJavaScript('document.body.offsetHeight<=innerHeight+1'))
-  }
-  const click=(ui,selector)=>ui.executeJavaScript('document.querySelector('+JSON.stringify(selector)+').click()')
-  let ui=await open('settings')
-  await click(ui,'[name=bottomOnly][value=true]')
-  await click(ui,'[name=dogs][value=molly]')
-  await wait(()=>pets.get('molly')?.visible)
+  const toggle=id=>click(ui,'[data-pet='+id+']')
+  let ui=await open('about')
+  await capture(ui,'desktop-about')
+  assert.ok((await ui.executeJavaScript('document.getElementById("version").textContent')).includes(app.getVersion()))
+  ui=await open('settings')
+  assert.ok(await ui.executeJavaScript('document.querySelector("[name=bottomOnly][value=true]").checked'))
+  await toggle('molly')
+  await toggle('stella')
+  await wait(()=>pets.get('molly')?.visible&&!pets.get('stella').visible)
   const molly=pets.get('molly'),stella=pets.get('stella')
   assert.equal(stella.visible,false)
   await capture(ui,'settings-molly')
@@ -37,7 +67,7 @@ module.exports=async function checkPair({controls,pets,pair,options,changeSettin
   assert.ok(find.right-find.left>114*options.size,'Molly and the quail should both be visible')
   ui=await open('settings')
   await click(ui,'#quiet')
-  await click(ui,'[name=dogs][value=both]')
+  await toggle('stella')
   await wait(()=>pair.views.molly&&pair.views.stella)
   assert.ok(stella.visible&&molly.visible&&options.quiet)
   await capture(ui,'settings-both')
@@ -65,9 +95,72 @@ module.exports=async function checkPair({controls,pets,pair,options,changeSettin
   await wait(()=>pair.views.stella.done===token&&pair.views.molly.done===token)
   assert.ok(!pair.session&&pair.next>Date.now()/1000+120)
   ui=await open('settings')
-  await click(ui,'[name=dogs][value=stella]')
+  await toggle('molly')
   await wait(()=>!molly.visible)
-  assert.ok(stella.visible&&options.dogs==='stella')
-  console.log('Molly, Both, Stella, pointing, paired play, interruption and quiet mode passed')
+  assert.deepEqual(options.dogs,['stella'])
+  await toggle('clementine')
+  await toggle('stella')
+  await wait(()=>pets.get('clementine')?.visible&&!stella.visible)
+  const cat=pets.get('clementine')
+  assert.ok(!stella.visible&&!molly.visible)
+  await cat.checkFrame()
+  await capture(ui,'settings-clementine')
+  ui=await open('activities')
+  await capture(ui,'activities-clementine')
+  assert.equal(await ui.executeJavaScript('document.querySelector("[data-action=leash]").hidden'),true)
+  await click(ui,'[data-action=pounce]')
+  await delay(3750)
+  await cat.edgeBounds('desktop-yarn')
+  ui=await open('settings')
+  await click(ui,'#showAll')
+  await wait(()=>stella.visible&&molly.visible&&cat.visible&&pair.views.molly&&pair.views.stella&&pair.views.lady)
+  const lady=pets.get('lady')
+  await lady.checkFrame()
+  assert.equal(await ui.executeJavaScript('document.querySelectorAll("#roster [aria-pressed=true]").length'),4)
+  await capture(ui,'settings-all')
+  ui=await open('activities')
+  await capture(ui,'activities-all')
+  assert.equal(await ui.executeJavaScript('document.querySelector("[data-action=pet]").textContent'),'Pet Clementine')
+  await click(ui,'[name=focus][value=lady]')
+  await delay(190)
+  await capture(ui,'activities-lady')
+  assert.ok(await ui.executeJavaScript('document.querySelector("[data-action=belly]").checkVisibility()'))
+  await click(ui,'[data-action=belly]')
+  await delay(6650)
+  await lady.edgeBounds('desktop-belly')
+  ui=await open('settings')
+  changeSetting('quiet',true)
+  await toggle('stella')
+  await toggle('lady')
+  await wait(()=>!stella.visible&&!lady.visible&&pair.views.molly&&pair.views.clementine)
+  ui=await open('activities')
+  await click(ui,'[name=focus][value=molly]')
+  await delay(190)
+  assert.ok(await ui.executeJavaScript('document.querySelector("#soloPoint").checkVisibility()&&!document.querySelector("[data-action=play]").checkVisibility()'))
+  // Exercise the shared clock across two independent renderer processes.
+  const area=cat.active
+  cat.moveToDisplay(area,{x:area.width/2-46*options.size,remember:false})
+  molly.moveToDisplay(area,{x:area.width/2+46*options.size,remember:false})
+  await wait(()=>Math.abs(pair.views.molly.x-46)<1&&Math.abs(pair.views.clementine.x+46)<1)
+  assert.ok(!pair.session)
+  pair.random=()=>.1
+  pair.swatAfter=0
+  changeSetting('quiet',false)
+  await wait(()=>pair.session?.swats&&pair.session.started)
+  const encounter=pair.session.token
+  await wait(()=>pair.views.molly.done===encounter&&pair.views.clementine.done===encounter)
+  assert.ok(pair.views.molly.x>67,'Molly should move away from Clementine')
+  ui=await open('settings')
+  await click(ui,'#hideAll')
+  await wait(()=>![...pets.values()].some(p=>p.visible))
+  assert.deepEqual(options.dogs,[])
+  ui=await open('activities')
+  await capture(ui,'activities-empty')
+  await click(ui,'#restorePets')
+  await wait(()=>[...pets.values()].every(p=>p.visible))
+  assert.equal(options.dogs.length,4)
+  console.log('Individual toggles, mixed pairs, all, none, recovery, pointing, paired play, interruption, quiet mode, pouncing, belly rubs and swats passed')
   app.exit(0)
 }
+
+module.exports={checkWelcome,checkPair}

@@ -2,7 +2,7 @@ const {BrowserWindow,ipcMain,screen,nativeTheme}=require('electron')
 const {join}=require('node:path')
 
 // Only create a renderer while the user is changing settings or picking a trick.
-function createControls({smoke,state,changeSetting,perform}){
+function createControls({smoke,state,changeSetting,perform,onClose}){
   let panel,page,loaded=false
   function sync(select){
     if(loaded)panel.webContents.send('state',state(),select)
@@ -16,7 +16,7 @@ function createControls({smoke,state,changeSetting,perform}){
       return panel
     }
     const current=panel=new BrowserWindow({
-      title:'Desk Critters',width:414,height:370,useContentSize:true,show:false,
+      title:'Desk Critters',width:select==='welcome'?528:414,height:370,useContentSize:true,show:false,
       resizable:false,minimizable:false,maximizable:false,fullscreenable:false,
       autoHideMenuBar:true,alwaysOnTop:true,
       backgroundColor:nativeTheme.shouldUseDarkColors?'#242426':'#f5f5f7',
@@ -27,7 +27,7 @@ function createControls({smoke,state,changeSetting,perform}){
     current.setMenu(null)
     current.webContents.setWindowOpenHandler(()=>({action:'deny'}))
     current.webContents.on('will-navigate',event=>event.preventDefault())
-    current.once('closed',()=>{panel=null;loaded=false})
+    current.once('closed',()=>{panel=null;loaded=false;onClose()})
     await current.loadFile(join(__dirname,'controls.html'))
     if(current!==panel)return
     loaded=true
@@ -55,6 +55,6 @@ function createControls({smoke,state,changeSetting,perform}){
   ipcMain.on('perform',(event,action)=>{
     if(event.sender===panel?.webContents)perform(action)
   })
-  return {open,sync,close:()=>panel?.close()}
+  return {open,sync,close:()=>panel?.close(),get isOpen(){return !!panel}}
 }
 module.exports={createControls}

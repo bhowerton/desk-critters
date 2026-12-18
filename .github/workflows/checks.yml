@@ -1,4 +1,4 @@
-name: Check animation and Studio
+name: Check Desk Critters and Studio
 on:
   workflow_call:
     inputs:
@@ -18,6 +18,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+      - run: pnpm release:check
       - run: pnpm test
       - run: pnpm package:studio
       - name: Exercise the extracted Studio download

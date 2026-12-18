@@ -1,8 +1,24 @@
 # Changelog
 
-## 0.6.0 (unreleased)
+## 0.8.0 (unreleased)
 
-First open-source release of Desk Critters, formerly Stella.
+- Meet Lady, a brindle dog with spotted white socks and a feathery tail. Give her a belly rub or watch her fall asleep with her chin on her paws.
+- Molly has a fuller muzzle, a speckled chin and soft folds along her upper lip that lift as she pants.
+- Choose your critters and their size on first launch. Pets start small and stay along the bottom of the screen by default. Use Settings to change movement or show and hide pets individually or together.
+- Watch Clementine plant her paws as she turns, spring after yarn and land on her front feet. She sometimes swats a dog who comes too close.
+- Play with any pair of dogs or all three. See all four pets together in Studio.
+- Each pet now chooses her own pace, pauses and gestures. The dogs take turns answering a play bow and settle down for naps at different times.
+- Check for updates and read release notes in the paw menu under About. Signed desktop releases can install updates automatically when the pets are idle.
+
+## 0.7.0
+
+- Meet Clementine, a green-eyed tabby. Pet her, watch her stalk a ball of yarn, wash her face, make biscuits and curl up with a paw over her eyes.
+- Choose any single pet, pair or all three on the desktop. Fresh installs start with all three. Existing selections and placements carry over.
+- Open Studio for six cat activities, a family portrait, a shared nap and a game of yarn with the dogs.
+
+## 0.6.0
+
+Open-source preparation for Desk Critters, formerly Stella.
 
 - Choose Stella, Molly or both from the paw menu. The same pair is available in the offline Studio.
 - Watch Molly point at a quail, start a game of chase or settle in for an afternoon nap.

@@ -26,7 +26,7 @@ svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.9;
 .tools { display:flex; gap:9px }
 #dogs { position:absolute; left:50%; transform:translateX(-50%); display:flex; padding:4px;
   gap:2px; border:1px solid #ffffff8c; background:#ffffff47; border-radius:42px }
-#dogs button { height:34px; min-width:74px; padding:0 14px; font-size:14px }
+#dogs button { height:34px; min-width:62px; padding:0 14px; font-size:14px }
 .brand span { white-space:nowrap }
 .tools button { border:1px solid #ffffff91; background:#ffffff47; height:42px; min-width:42px; font-size:14px }
 .tools button:hover { background:#fff9 }
@@ -52,7 +52,6 @@ i { display:block; background:#66d49d; width:9px; height:9px; border-radius:100%
 .rule { display:block; height:21px; width:1px; background:#20365724; margin:0 5px }
 .status, #playback { display:flex; align-items:center; height:32px; gap:8px }
 #hint { margin:0; font-size:14px; font-weight:500; letter-spacing:.006em; color:#354a60 }
-#hint b { padding:0 5px }
 #playback { pointer-events:auto; font-variant-numeric:tabular-nums; font-size:13px }
 #playback button { width:32px; height:32px }
 #playback svg { width:17px; height:17px }
@@ -61,6 +60,10 @@ i { display:block; background:#66d49d; width:9px; height:9px; border-radius:100%
 #toggle.playing #play,#toggle:not(.playing) #pause,.capture header,.capture footer { display:none }
 [hidden] { display:none !important }
 #error { position:fixed; max-width:480px; margin:auto; inset:0; padding:22px; height:fit-content; text-align:center; background:var(--panel); border-radius:20px }
+@media(max-width:1220px) {
+  #dogs { position:static; transform:none }
+  .brand { font-size:clamp(31px,3.5vw,42px) }
+}
 @media(max-width:1050px) {
   .brand { font-size:36px }
   .wide { display:none }
@@ -69,7 +72,7 @@ i { display:block; background:#66d49d; width:9px; height:9px; border-radius:100%
 @media(max-width:940px) {
   .brand { font-size:clamp(25px,3.6vw,34px) }
   .mark { width:33px; height:34px }
-  #dogs button { font-size:13px; min-width:65px; padding:0 10px }
+  #dogs button { font-size:13px; min-width:54px; padding:0 10px }
   #size span { display:none }
 }
 @media(max-width:740px) {
@@ -87,8 +90,8 @@ i { display:block; background:#66d49d; width:9px; height:9px; border-radius:100%
   #moreLabel::after { content:'More'; font-size:12px }
   #moments { bottom:calc(100% + 45px) }
   .brand span { display:none }
-  #dogs { left:46%; padding:3px }
-  #dogs button { min-width:0; height:31px; padding:0 12px }
+  #dogs { padding:3px }
+  #dogs button { min-width:0; height:31px; padding:0 clamp(8px,1.8vw,12px) }
   #size { padding:0 }
   nav.paired button { width:min(20vw,90px) }
   .rule { display:none }
@@ -106,13 +109,28 @@ i { display:block; background:#66d49d; width:9px; height:9px; border-radius:100%
   .tools button { height:33px; min-width:33px; font-size:12px }
 }
 @media(max-width:740px) and (max-height:540px) { nav>button>span { display:none } }
-@media(max-width:420px) {
-  #dogs { left:43% }
-  #dogs button { padding:0 9px }
+@media(max-width:490px) and (min-height:541px) {
+  header { flex-wrap:wrap; row-gap:10px }
+  .brand { font-size:28px }
+  .brand span { display:inline }
+  #dogs { order:3; width:100%; justify-content:space-around }
+  #dogs button { flex:1 0 auto; padding:0 6px }
+  #hint { max-width:94vw; text-align:center; text-wrap:balance }
+}
+@media(max-width:490px) and (max-height:540px) {
+  .brand { display:none }
+  #dogs button { font-size:12px; padding:0 5px }
+  #hint { max-width:94vw; text-align:center; text-wrap:balance }
+}
+@media(max-width:365px) and (max-height:540px) {
+  header { left:5px; right:5px }
+  #dogs { padding:2px; gap:0 }
+  #dogs button { font-size:11px; padding:0 3px }
 }
 @media(max-width:365px) {
   #hint { font-size:11px } nav button { font-size:11px }
-  #dogs button { padding:0 7px }
+  #dogs button { font-size:12px; padding:0 4px }
+  .brand { font-size:25px }
   .tools button { min-width:33px; height:33px }
 }
 @media(prefers-reduced-motion: reduce) { button { transition:none } }

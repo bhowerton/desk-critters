@@ -50,10 +50,11 @@ void main(){
   gl_FragColor=vec4(col,1.);
 }`
 
-export function makeEyes(molly=false) {
+export function makeEyes(id) {
+  const molly=id==='molly',lady=id==='lady'
   const group=new THREE.Group()
   group.scale.copy(molly?V(1,1.085,1.04):V(.97,1.124,1.12))
-  const amber={value:molly?V(.71,.427,.19):V(.43,.236,.106)}
+  const amber={value:lady?V(.273,.145,.075):molly?V(.71,.427,.19):V(.43,.236,.106)}
   const look=new THREE.Vector2()
   const shut={value:0}
   for(const s of [-1,1]) {
@@ -65,12 +66,12 @@ export function makeEyes(molly=false) {
     const up=unit(Y.clone().projectOnPlane(normal))
     for(let i=0;i<attr.count;i++){
       const x=attr.getX(i), y=attr.getY(i)
-      const point=center.clone().addScaledVector(lateral,x*1.93).addScaledVector(up,y*1.66)
+      const point=center.clone().addScaledVector(lateral,x*(lady?1.59:1.93)).addScaledVector(up,y*(lady?1.42:1.66))
         .addScaledVector(normal,.51-.276*x*x-.27*y*y)
       attr.setXYZ(i,...point)
     }
     const mat=new THREE.ShaderMaterial({vertexShader:eyeVertex,fragmentShader:eyeFragment,
-      defines:{OPEN_TOP:molly?.59:.76,OPEN_BOTTOM:molly?-.55:-.69},
+      defines:{OPEN_TOP:molly?.59:lady?.68:.76,OPEN_BOTTOM:molly?-.55:lady?-.61:-.69},
       uniforms:{shut,amber,look:{value:look},side:{value:s}},side:THREE.DoubleSide})
     group.add(new THREE.Mesh(geo,mat))
   }

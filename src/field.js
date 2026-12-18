@@ -9,9 +9,15 @@ export const flushAt=6.17
 
 // Leave space for the bird as well as the dog. On narrow screens a cast
 // becomes a standstill scent check, with the bird on the open side.
-export function fieldPass(here,halfWidth,peer){
+export function fieldPass(here,halfWidth,peer,territory){
   const edge=Math.max(0,halfWidth-98)
   const limit=Math.max(0,halfWidth-68)
+  if(territory){
+    const {lo,hi}=territory
+    const side=lo+hi<0?-1:1
+    const start=side>0?lo:hi
+    return {side,start,run:clamp(Math.min(hi-lo,edge-side*start),0,108)}
+  }
   let side=here<=0?1:-1
   let start=Math.max(-limit,Math.min(-42,side*here))
   if(peer){

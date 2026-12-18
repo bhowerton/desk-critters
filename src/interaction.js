@@ -1,4 +1,4 @@
-import { V, rotated, between, clamp } from './math.js'
+import { V, angles, rotated, between, clamp } from './math.js'
 import { headFrame } from './body.js'
 
 // The same joint projection drives both renderers, including a tilted head,
@@ -8,25 +8,27 @@ export function targets(stage,pose,width,height,dog=stage.dog) {
     const p=point.clone().applyMatrix4(dog.group.matrixWorld).project(stage.camera)
     return V((p.x+1)*width*.5,(1-p.y)*height*.5)
   }
-  const {p,q}=headFrame(pose)
+  const cat=dog.id==='clementine'
+  const {p,q}=cat?{p:pose.head,q:angles(pose.headYaw,pose.headPitch,pose.roll)}:headFrame(pose)
   const local=(x,y,z)=>project(p.clone().add(rotated(V(x,y,z),q)))
   const head=project(p)
-  const scale=project(p.clone().add(V(0,10))).distanceTo(head)/10
-  const earY=dog.id==='molly'?-2:9
-  const earL=local(-5,earY,-9), earR=local(-5,earY,9)
+  const scale=project(p.clone().add(rotated(V(0,10),angles(0,0,-(pose.bellyRoll||0))))).distanceTo(head)/10
+  const earY=dog.id==='molly'?-2:dog.id==='lady'?4:9
+  const earL=cat?local(-.6,6.7,-5.6):local(-5,earY,-9)
+  const earR=cat?local(-.6,6.7,5.6):local(-5,earY,9)
   const shoulder=project(pose.shoulder),hip=project(pose.hip)
   const chest=project(pose.shoulder.clone().add(rotated(V(8,.5,0),pose.front)))
   const front=between(chest,head,.28)
-  const spine=between(shoulder,hip)
+  const spine=cat?project(pose.mid):between(shoulder,hip)
   return {
-    chin:local(9.8,-9.08,0),head,scale,
+    chin:cat?local(5.6,-4.85,0):dog.id==='lady'?local(13.6,-10.4,0):local(9.8,-9.08,0),head,scale,
     zone(x,y){
       const point=V(x,y)
       const d=p=>point.distanceTo(p)/scale
-      if(Math.min(d(earL),d(earR))<9.5)return d(earL)<d(earR)?'left':'right'
-      if(d(head)<10.5)return 'head'
-      if(Math.min(d(chest),d(front))<12.5)return 'chest'
-      if(Math.min(d(shoulder),d(spine),d(hip))<16)return 'back'
+      if(Math.min(d(earL),d(earR))<(cat?4.4:9.5))return d(earL)<d(earR)?'left':'right'
+      if(d(head)<(cat?7:10.5))return 'head'
+      if(Math.min(d(chest),d(front))<(cat?7:12.5))return 'chest'
+      if(Math.min(d(shoulder),d(spine),d(hip))<(cat?10:16))return 'back'
       return null
     }
   }

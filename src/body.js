@@ -6,6 +6,7 @@ import { makeEyes } from './eyes.js'
 import { sculptHead } from './head.js'
 import { feet, footRest, attachment, makeLeg } from './legs.js'
 import { collar, pointerProfile, shortTail } from './molly.js'
+import { ladyProfile, ladyCoat, layCoat, feathering, plume } from './lady.js'
 
 const black = color(0x1a191d), bisque=color(0xe6b282), ivory=color(0xffedcf)
 const pelvis=V(-21,45.1), ribs=V(19,43.25), neck=V(22,47.4)
@@ -20,17 +21,18 @@ const arch=[
   [31,59.9,9.09,7.64,.97],[34.6,63.47,7.79,7.21,.95],
   [37.23,65.91,6.29,5.99,.87],[39.27,67.55,.08,.05,.88]
 ]
-function torso(mesh,palette,molly){
+function torso(mesh,palette,id){
+  const molly=id==='molly',lady=id==='lady'
   const rump=new Joint(palette,pelvis), chest=new Joint(palette,ribs)
   const spine=new Joint(palette,between(pelvis,ribs))
   const throat=new Joint(palette,neck), poll=new Joint(palette,skull)
   const chain=[[3,rump],[6.23,spine],[8.34,chest],[9.15,chest],[12.59,throat],[15.5,poll]]
-  const profile=molly?pointerProfile(arch):arch
+  const profile=molly?pointerProfile(arch):lady?ladyProfile(arch):arch
   mesh.loft(profile,{
-    sides:60,
+    sides:lady?92:60,rows:lady?98:(arch.length-1)*4,
     weights:(p,n,t)=>jointsAt(chain,t*(arch.length-1)),
     finish:molly?-1:0,
-    color:molly?(p,n,t,a)=>V((183+46*smooth(-2,19,p.x)-77*smooth(.45,1,Math.cos(a)))*smooth(.975,.813,t)):(p,n,t,a)=>{
+    color:lady?ladyCoat:molly?(p,n,t,a)=>V((183+46*smooth(-2,19,p.x)-77*smooth(.45,1,Math.cos(a)))*smooth(.975,.813,t)):(p,n,t,a)=>{
       const z=Math.abs(p.z)
       const under=smooth(-.54,-.95,Math.cos(a))*(.25+.045*Math.sin(z*5))
       const mottling=Math.sin(p.y*4+Math.sin(p.z*5))*Math.sin(p.z*11)
@@ -40,12 +42,13 @@ function torso(mesh,palette,molly){
       const c=shade(black,bisque,Math.max(stripe,collar,lower))
       return shade(c,ivory,collar*.92)
     },
-    density:11.8,comb:(p,n,t)=>V(-1,-.4-smooth(.38,.8,t)*1.45,.036*p.z),
-    fur:molly?.42:(p,n,t)=>1.45+1.28*peak((t-.715)/.128)
+    density:11.8,comb:lady?layCoat:(p,n,t)=>V(-1,-.4-smooth(.38,.8,t)*1.45,.036*p.z),
+    fur:lady?feathering:molly?.42:(p,n,t)=>1.45+1.28*peak((t-.715)/.128)
   })
-  const band=molly&&collar(mesh,palette,profile,chain)
+  const band=(molly||lady)&&collar(mesh,palette,profile,chain,lady)
   let tail
-  if(molly)tail=shortTail(mesh,palette,rump)
+  if(lady)tail=plume(mesh,palette,rump)
+  else if(molly)tail=shortTail(mesh,palette,rump)
   else {
     const nub=new Joint(palette,V(-29.54,51))
     mesh.loft([[-32.95,47.83,.04,.05],[-32.46,48.43,1.28,1.18],
@@ -66,8 +69,7 @@ function torso(mesh,palette,molly){
     throat.set(root,tilt)
     poll.set(p,q)
     if(band)band(pose,axis)
-    tail(pose)
-    return mid
+    return {mid,contacts:tail(pose)}
   }
 }
 
@@ -75,7 +77,7 @@ export function restPose(){
   return {
     hip:pelvis.clone(),shoulder:ribs.clone(),arc:V(),
     back:angles(),front:angles(),roll:0,headPitch:0,headYaw:0,
-    neckLift:53.18,neckYaw:0,earL:0,earR:0,lookX:0,lookY:0,brow:0,
+    neckLift:53.18,neckYaw:0,neckTuck:0,earL:0,earR:0,lookX:0,lookY:0,brow:0,
     blink:0,open:0,pant:0,breath:0,wag:0,tail:-36,
     legs:feet.map(leg=>({
       foot:footRest(leg),yaw:0,angle:leg.front?9:12,toe:0,turn:leg.s*3,spread:leg.s*.035,roll:0,
@@ -88,7 +90,7 @@ export function headFrame(pose){
   const {shoulder,front,neckLift,neckYaw,headYaw,headPitch,roll}=pose
   const origin=shoulder.clone().add(rotated(toward(ribs,neck),front))
   const q=angles(headYaw,headPitch,roll)
-  const stem=rotated(V(19.7),angles(neckYaw,neckLift))
+  const stem=rotated(V(19.7-(pose.neckTuck||0)),angles(neckYaw,neckLift))
   const p=origin.add(stem).add(rotated(V(3.3,2.08),q))
   return {p,q}
 }
@@ -99,20 +101,22 @@ export function makeStella(density=1){
 
 export function makeDog(id,density=1){
   const molly=id==='molly'
+  const scale=id==='lady'?1.1:1
   const palette=[]
   const volumes=Array.from({length:12},()=>new THREE.Vector4())
   const sculpt=new Sculpt(density)
-  const trunk=torso(sculpt,palette,molly)
-  const legs=feet.map(def=>makeLeg(sculpt,palette,def,molly))
-  const head=sculptHead(sculpt,palette,molly)
+  const trunk=torso(sculpt,palette,id)
+  const legs=feet.map(def=>makeLeg(sculpt,palette,def,id))
+  const head=sculptHead(sculpt,palette,id)
   const skin=sculpt.build(coat(palette,volumes,molly))
-  const eyes=makeEyes(molly)
+  const eyes=makeEyes(id)
   const group=new THREE.Group()
+  group.scale.setScalar(scale)
   group.add(skin,eyes.group)
   function poseDog(pose){
     const {hip,shoulder,back,front}=pose
     const {p,q}=headFrame(pose)
-    const mid=trunk(pose,p,q)
+    const {mid,contacts}=trunk(pose,p,q)
     head(p,q,pose)
     eyes.update(p,q,pose)
     const legFrames=legs.map((solve,i)=>{
@@ -123,14 +127,14 @@ export function makeDog(id,density=1){
       return solve(root,pose.legs[i])
     })
     group.updateMatrixWorld(true)
-    const sphere=(index,center,r)=>volumes[index].set(...center.clone().applyMatrix4(group.matrixWorld),r)
+    const sphere=(index,center,r)=>volumes[index].set(...center.clone().applyMatrix4(group.matrixWorld),r*scale)
     sphere(0,hip,9); sphere(1,mid,10); sphere(2,shoulder,11)
     sphere(3,between(shoulder,p,.51),8); sphere(4,p,7)
     sphere(5,p.clone().add(rotated(V(11,-2),q)),3.7)
     legFrames.forEach(({knee},i)=>sphere(6+i,knee,i<2?3.3:5))
     sphere(10,legFrames[0].foot,3)
     sphere(11,legFrames[1].foot,3)
-    return {hip,shoulder,head:p,legs:legFrames}
+    return {hip,shoulder,head:p,legs:legFrames,contacts}
   }
-  return {id,group,poseDog}
+  return {id,group,pose:poseDog}
 }

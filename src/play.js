@@ -2,11 +2,14 @@ import { V, angles, mix, peak, smooth, tau } from './math.js'
 import { restPose } from './body.js'
 import { frame, stride, blinkAt } from './gait.js'
 import { wag } from './moments.js'
+import { habits } from './rhythm.js'
 import pairing from '../desktop/pair.cjs'
 
 const {sin,PI}=Math
 const hold=(t,a,b,c,d)=>smooth(a,b,t)*smooth(d,c,t)
 export const playClip={id:'play',title:'Play together',duration:pairing.playDuration}
+const responseLag=mark=>mark.leader?0:mark.reply===2?.94:.43
+export const playEnd=mark=>playClip.duration-responseLag(mark)
 
 function bow(p,t){
   // Step the two forefeet out separately. Load the elbows, leave the
@@ -58,20 +61,24 @@ function prance(p,t,height){
 
 export function playPose(id,mark,t){
   const {x,yaw,run,leader}=mark
+  const late=mark.reply===2
+  const pace=habits[id].pace
+  const rate=2.17*pace
   const p=restPose()
   const spin=run&&leader?-180*Math.sign(run):0
   const start=leader?5.09:5.58
   const route=cycles=>{
-    const time=cycles/2.17
+    const time=cycles/rate
     const turn=hold(time,4.17,5.13,6.66,7.67)
     return frame(x+run*smooth(start,start+1.63,time),0,yaw+spin*turn)
   }
   const chase=run?(leader?hold(t,4.03,4.47,7.5,7.92):hold(t,5.42,5.78,7.03,7.51)):0
-  const root=chase?stride(p,route,t*2.17,{trot:true,amplitude:chase,stepHeight:8.3}):route(t*2.17)
-  const sniff=hold(t,.04,.61,.93,1.46)+hold(t,7.96,8.51,8.98,9.51)
-  const answer=leader?hold(t,2.29,2.66,3.36,3.9):hold(t,1.15,1.62,2.02,2.44)
-  const excited=hold(t,.37,1.33,8.91,10.19)
-  const phase=t+(leader?0:.39)
+  const root=chase?stride(p,route,t*rate,{trot:true,amplitude:chase,stepHeight:8.3,scale:id==='lady'?1.1:1}):route(t*rate)
+  const delay=responseLag(mark)
+  const sniff=hold(t-delay,.04,.61,.93,1.46)+hold(t+delay,8.28,8.79,9.23,9.84)
+  const answer=leader?hold(t,2.29,2.66,3.36,3.9):late?hold(t,2.23,2.66,3.16,3.77):hold(t,1.15,1.62,2.02,2.44)
+  const excited=hold(t,.37+delay,1.33+delay,8.91-delay,10.19-delay)
+  const phase=t*pace+delay
   p.breath=sin(phase*2.72)
   p.shoulder.y+=.22*p.breath
   p.headYaw+=3.3*sniff*sin(phase*6.88)
@@ -79,18 +86,26 @@ export function playPose(id,mark,t){
   p.shoulder.x+=1.74*sniff
   p.headPitch+=-8+sniff*(2+1.8*sin(phase*12.11))-19*answer
   p.lookY-=.19*answer
-  p.roll+=(leader?8:-14)*answer
+  p.roll+=(leader?8:late?17:-14)*answer
   p.brow=.69*answer
   p.open=excited*(.67-.61*sniff)
   p.pant=sin(phase*15)
   p.blink=blinkAt(phase,1.13,3.53,5.22,8.24,9.81)
   p.tail=mix(-34,11,excited)
   wag(p,phase,excited*(1-.83*chase)*(.68+.22*sin(phase*tau)))
-  bow(p,t-(leader?1.12:2.18))
-  prance(p,t-(leader?3.08:4.28),leader?7.3:5.8)
+  bow(p,t-(leader?1.12:late?3.51:2.18))
+  prance(p,t-(leader?3.08:late?5.52:4.28),(leader?7.3:5.8)*pace)
   if(!run){
-    bow(p,t-(leader?5.92:5.16))
-    if(!leader)prance(p,t-7.17,6.7)
+    if(late){
+      // The last dog watches the second invitation instead of mirroring it.
+      const watch=hold(t,5.99,6.41,7.05,7.75)
+      p.headYaw+=watch*(yaw<90?17:-17)
+      p.neckLift+=watch*8.6
+      p.earR+=watch*11
+    }else{
+      bow(p,t-(leader?6.31:5.16))
+      if(!leader)prance(p,t-7.17,6.7*pace)
+    }
   }
   return {id,pose:p,root}
 }

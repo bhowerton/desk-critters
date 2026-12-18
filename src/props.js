@@ -111,6 +111,7 @@ function panel(){
 }
 
 export function addProps(scene,transparent,id) {
+  const reach=p=>id==='lady'?p.multiplyScalar(1.1):p
   const arrow=pointer(),lead=leash(),file=download(),shadow=contactShadow()
   let bird
   const windowPanel=transparent?null:panel()
@@ -141,7 +142,7 @@ export function addProps(scene,transparent,id) {
     if(file.visible){
       const t=cue.time
       const scale=smooth(0,.36,t)*smooth(5.84,5.39,t)
-      file.position.copy(atWorld(root,V(57,.5+11*peak((t-.06)/.21)+1.14*peak((t-.46)/.09),.23)))
+      file.position.copy(atWorld(root,reach(V(57,.5+11*peak((t-.06)/.21)+1.14*peak((t-.46)/.09),.23))))
       file.rotation.set(-.16,-.32,-.13+.32*peak((t-.22)/.24))
       file.scale.setScalar(Math.max(.001,scale))
       shadow.position.set(file.position.x,.1,file.position.z)
@@ -150,7 +151,7 @@ export function addProps(scene,transparent,id) {
     }
     if(cue?.name==='carry'){
       const t=cue.time
-      const grip=between(cue.origin,atWorld(root,leashGrip(pose)),cue.grip)
+      const grip=between(cue.origin,atWorld(root,reach(leashGrip(pose))),cue.grip)
       const scale=Math.max(.001,smooth(-.02,.36,t)*smooth(7.24,6.91,t))
       const lifted=smooth(5,28,grip.y)
       const swing=.32*Math.sin(7*t-.41)*Math.exp(-.65*Math.max(0,t-3.95))
@@ -177,17 +178,17 @@ export function addProps(scene,transparent,id) {
     if(cue?.name==='caress'){
       const t=cue.time
       const {p,q}=headFrame(pose)
-      const ear=p.clone().add(rotated(V(-4,(id==='molly'?-1.8:7.42)+1.66*Math.cos(13*t),9),q))
+      const ear=p.clone().add(rotated(V(-4,(id==='molly'?-1.8:id==='lady'?4:7.42)+1.66*Math.cos(13*t),9),q))
       const bib=pose.shoulder.clone().add(V(10.2,1.32+2.37*Math.cos(t*11.1),4.6))
       const hand=between(ear,bib,smooth(2.62,3.62,t))
-      const enter=between(V(-9,68,43),atWorld(root,hand),smooth(.04,.63,t))
+      const enter=between(V(-9,68,43),atWorld(root,reach(hand)),smooth(.04,.63,t))
       arrow.position.copy(between(enter,V(27.2,60,54),smooth(5.09,5.94,t)))
       arrow.scale.setScalar(Math.max(.001,.69*smooth(0,.23,t)*smooth(7.75,7.28,t)))
       arrow.quaternion.copy(camera.quaternion)
     } else if(arrow.visible){
       const t=cue.time
       const {p,q}=headFrame(pose)
-      const cheek=atWorld(root,p.add(rotated(V(-3+1.91*Math.cos(7*t),-.6+1.22*Math.sin(7*t),6.2),q)))
+      const cheek=atWorld(root,reach(p.add(rotated(V(-3+1.91*Math.cos(7*t),-.6+1.22*Math.sin(7*t),6.2),q))))
       const approach=between(V(27,70,20),V(54,69,21),smooth(.37,1.94,t))
       const start=between(approach,cheek,smooth(2,2.83,t))
       arrow.position.copy(between(start,V(75,58,27),smooth(4.28,5.09,t)))
