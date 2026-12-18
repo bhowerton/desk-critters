@@ -112,9 +112,12 @@ export function sit(t=0,clio=false){
   p.head.set(8.84,33.47,0)
   p.tail=[V(-19,5,3.2),V(-16.6,2.27,9.35),V(-10,2.26,12.29),
     V(-3.18,2.1,12.05),V(3.64,2.12,10.16),V(10.26,2+1.23*peak((t%4.13-2)/.33),8+2.23*Math.sin(2*t))]
+  // Clio sits with her front paws touching and her hind paws tucked behind.
+  const frontWidth=clio?2.26:3.03,hindWidth=clio?5.52:7.25
   for(const [i,g] of p.legs.entries()){
     const {s,front}=feet[i]
-    g.foot.set(front?9.11:1.68,1.49,s*(front?(clio?2.26:3.03):7.25))
+    g.foot.set(front?9.11:1.68,1.49,s*(front?frontWidth:hindWidth))
+    if(clio&&!front)g.yaw=-9*s
     g.angle=front?12:83
     g.turn=s*(front?(clio?0:3):14)
   }

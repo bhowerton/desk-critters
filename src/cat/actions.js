@@ -14,12 +14,13 @@ export function loaf(t,clio=false){
   p.headPitch=-6
   p.tail=[V(-21.45,6.53,2.9),V(-18.71,2.53,9.3),V(-12.37,2.28,12.17),
     V(-5.32,2.22,11.64),V(1.63,2.09,10.86),V(8.45,2.07,9.8+sin(2*t))]
+  const hindKnee=clio?6.9:8.15
   for(const [i,g] of p.legs.entries()){
     const {front,s}=feet[i]
     g.foot.set(front?14.9:-2.41,1.49,s*(front?3.02:6.7))
     g.yaw=s*(front?-19:6)
     g.angle=front?77:85
-    g.knee.set(front?4.04:-2.93,front?3.04:7.49,s*(front?5.82:8.15))
+    g.knee.set(front?4.04:-2.93,front?3.04:7.49,s*(front?5.82:hindKnee))
     g.fold=1
     if(front&&clio){
       g.foot.set(12.52,1.56,2.66*s)

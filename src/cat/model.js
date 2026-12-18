@@ -101,14 +101,16 @@ function spine(mesh,palette,style){
   const {longhair,calico}=style
   const chain=[0,6,12,18,24,27.3,30.6,34,37].map(d=>[d,new Joint(palette,V(d))])
   const profile=outline.map(([d,h,w])=>{
-    const fullness=calico?smooth(-8,3,d)*smooth(33,18,d):0
-    // Round Clio's flanks and lower belly, tapering into her shoulders.
-    const belly=fullness*smooth(24,10,d)
+    if(calico){
+      // Clio is widest at the haunches, with a slight tuck behind the ribs.
+      const hips=smooth(-8,2,d)*smooth(21,8,d)
+      const waist=smooth(2,10,d)*smooth(20,10,d)
+      const ribs=smooth(9,19,d)*smooth(31,24,d)
+      return [d,.1*hips+.24*waist,h+.21*hips-.48*waist-.53*ribs,w+hips-.34*ribs]
+    }
     const undercoat=longhair?smooth(-8,1,d)*smooth(30,21,d):0
     const ruff=longhair?smooth(19,28,d)*smooth(36,31,d):0
-    return [d,.24*fullness-.18*belly-.42*ruff,
-      h+.38*fullness+.87*belly+.54*undercoat+1.49*ruff,
-      w+1.01*fullness+1.04*belly+.76*undercoat+2.93*ruff]
+    return [d,-.42*ruff,h+.54*undercoat+1.49*ruff,w+.76*undercoat+2.93*ruff]
   })
   mesh.loft(profile,{
     rows:93,sides:68,color:style.body,weights:p=>jointsAt(chain,p.x),
