@@ -19,12 +19,11 @@ export const clipsForCat=id=>special[id]??catClips
 const actions={nap,stretch,knead,stand,blink,groom,loaf:watch,lounge}
 
 export function catScene(scene,t,{id='clementine',view,portrait}={}){
-  const clio=id==='clio'
   const size=catScale(id)
   const action=scene==='pounce'?pounce(t):null
   const clip=clipsForCat(id).find(c=>c.id===scene)
   const render=clip||scene==='stand'?actions[scene]:blink
-  const pose=fitCat(action?.pose??render(t,clio),id)
+  const pose=fitCat(action?.pose??render(t,id),id)
   const root=frame(0,0,clip?.heading??0)
   if(action)root.origin=atWorld(root,V(action.travel*size))
   if(view){
@@ -62,6 +61,11 @@ export function catScene(scene,t,{id='clementine',view,portrait}={}){
       view.width*=size/scale
       const bias=scene==='pounce'||scene==='blink'?1:.5
       view.x-=extraLength(id)*size*bias*Math.cos(root.yaw*rad)
+      if(scene==='groom'){
+        // His seated tail sits to the side, away from the washing paw.
+        view.x-=3.8*size
+        view.width+=6*size
+      }
       if(scene!=='lounge'){
         view.height*=1.09
         view.width*=1.09

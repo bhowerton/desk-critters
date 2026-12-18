@@ -20,10 +20,11 @@ export const coats={
     iris:[.39,.56,.35],inner:[.77,.84,.62],lid:.16
   },
   blueboy:{
-    longhair:true,contrast:.61,
-    body:maine.mantle,leg:maine.sleeve,tail:maine.plume,face:maine.face,paw:color(0x50515a),
-    chin:maine.frost,muzzle:maine.muzzle,whiskers:maine.frost,
-    ear:t=>shade(color(0x505058),maine.silver,.52*(1-t)),rim:maine.silver,
-    iris:[.41,.62,.59],inner:[.79,.88,.74],lid:.13
+    longhair:true,contrast:.37,
+    body:maine.mantle,fur:maine.coatLength,comb:maine.comb,
+    leg:maine.sleeve,tail:maine.plume,face:maine.face,paw:color(0x424043),
+    whiskers:maine.frost,
+    ear:t=>shade(color(0x474140),maine.silver,.44*(1-t)),rim:color(0x8d8076),
+    iris:[.35,.52,.49],inner:[.64,.74,.65],lid:0
   }
 }

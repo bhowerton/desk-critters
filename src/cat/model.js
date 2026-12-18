@@ -11,6 +11,7 @@ import { catScale } from './pose.js'
 const {cos,sin,atan2,hypot}=Math
 const silver=color(0xd9d5d1)
 const blue=color(0x1177cd)
+const pewter=color(0x998e81)
 
 function collar(mesh,palette,chain,longhair){
   const at=x=>jointsAt(chain,x)
@@ -21,24 +22,25 @@ function collar(mesh,palette,chain,longhair){
   const tag=new Joint(palette)
   // The strap emerges through the mane. Shorten it as he tucks in his chin.
   const strap=longhair?new Joint(palette):null
-  if(strap)mesh.oval(V(0,1.57),V(.24,1.94,.49),{joint:strap,color:color(0x254365)})
+  if(strap)mesh.oval(V(0,1.42),V(.18,1.65,.29),{joint:strap,color:color(0x1d2d3c)})
   const ring=Array.from({length:21},(_,i)=>V(.17,-.58+.87*cos(tau*i/20),.63*sin(tau*i/20)))
-  mesh.line(ring,.115,{joint:tag,color:silver,finish:2})
+  mesh.line(ring,.115,{joint:tag,color:longhair?pewter:silver,finish:2})
   if(longhair)starTag(mesh,tag)
   else pawTag(mesh,tag)
   const [a,b,w]=at(30.84)
   return (p,yaw,slope)=>{
-    const atNeck=m=>V(30.84,longhair?-9.34+3.38*p.curl:-6.4,0).applyMatrix4(m)
+    const atNeck=m=>V(30.84,longhair?-8.52+2.56*p.curl:-6.4,0).applyMatrix4(m)
     const hook=between(atNeck(palette[a]),atNeck(palette[b]),w)
     strap?.set(hook,angles(yaw,slope),V(1,1-.82*p.curl,1))
-    tag.set(hook,angles(yaw+6,Math.max(7,85-slope)*(longhair?.62:.94)+p.tag,p.tag*.65))
+    const tilt=Math.max(7,85-slope)*(longhair?.38:.94)+p.tag
+    tag.set(hook,angles(yaw+6,tilt,p.tag*.65),longhair?V(.69,.69,.69):undefined)
   }
 }
 
 function starTag(mesh,tag){
   mesh.loft([[0,-3,.03,.03],[.08,-3,1.55,1.55],[.3,-3,1.58,1.58],
     [.39,-3,1.42,1.42],[.42,-3,.03,.03]],{
-    joint:tag,sides:70,finish:2,color:(p,n,t)=>t>.53?color(0x15558c):silver
+    joint:tag,sides:70,finish:2,color:(p,n,t)=>t>.53?color(0x163d5b):pewter
   },(p,t,a)=>{
     const r=.84+.26*cos(a*5)
     return V(p.x,(p.y+3)*r-3,p.z*r)
@@ -69,7 +71,7 @@ function tail(mesh,palette,{tail:paint,longhair}){
     rows:104,sides:28,color:paint,weights:p=>jointsAt(chain,p.x),
     fur:longhair?p=>2.94+3.19*smooth(0,16,p.x):.78,comb:V(1),drape:longhair&&V(.32),density:longhair?14:20
   },longhair?p=>{
-    const depth=1.19+.68*smooth(0,14,p.x)-.47*smooth(28,38,p.x)
+    const depth=1.15+.61*smooth(0,14,p.x)-.56*smooth(27,38,p.x)
     return V(p.x,p.y*depth,p.z*depth)
   }:undefined)
   return (p,base)=>{
@@ -109,20 +111,14 @@ function spine(mesh,palette,style){
       return [d,.1*hips+.24*waist,h+.21*hips-.48*waist-.53*ribs,w+hips-.34*ribs]
     }
     const undercoat=longhair?smooth(-8,1,d)*smooth(30,21,d):0
-    const ruff=longhair?smooth(19,28,d)*smooth(36,31,d):0
-    return [d,-.42*ruff,h+.54*undercoat+1.49*ruff,w+.76*undercoat+2.93*ruff]
+    const ruff=longhair?smooth(21,28,d)*smooth(36,31,d):0
+    return [d,-.24*ruff,h+.73*undercoat+1.2*ruff,w+1.03*undercoat+1.76*ruff]
   })
   mesh.loft(profile,{
     rows:93,sides:68,color:style.body,weights:p=>jointsAt(chain,p.x),
-    // Longer, parted locks at the bib taper off under the turning head.
-    fur:longhair?({x,y,z})=>{
-      const skirt=smooth(6,-5,y)
-      const bib=smooth(18,28,x)*(2.06+.94*cos(1.78*z+.13*x))
-      return .56+smooth(34,29,x)*(2.52+1.54*skirt+bib)
-    }:p=>.94+.39*smooth(-1,-6,p.y),
-    comb:longhair?({x,z})=>V(-1,-.72+.43*smooth(13,28,x),
-      .24*sin(x*1.4+z)+smooth(20,29,x)*(.14*z-.54*sin(1.78*z+.13*x))):V(-1,-.5),
-    drape:longhair&&V(-.56,-.29),density:longhair?16:21
+    fur:style.fur??(p=>.94+.39*smooth(-1,-6,p.y)),
+    comb:style.comb??V(-1,-.5),
+    drape:longhair&&V(-.47,-.33),density:longhair?18:21
   })
   const necklace=calico?null:collar(mesh,palette,chain,longhair)
   const moveTail=tail(mesh,palette,style)
@@ -160,7 +156,8 @@ export function makeCat(density,id='clementine'){
   const head=catHead(mesh,palette,style)
   const group=new THREE.Group()
   group.scale.setScalar(scale)
-  group.add(mesh.build(coat(palette,volumes,false,!style.calico)),head.eyes)
+  const material=coat(palette,volumes,{tabby:!style.calico,longhair:style.longhair})
+  group.add(mesh.build(material),head.eyes)
   function pose(p){
     moveBody(p)
     head.update(p)

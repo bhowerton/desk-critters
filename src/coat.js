@@ -76,6 +76,21 @@ vec3 muzzle(vec3 p,vec3 base){
 }
 #endif
 
+#ifdef LONGHAIR
+// The fine hair on the bridge grows up towards the forehead, fanning out
+// over the cheeks. Work in the head's rest frame so it follows every turn.
+float faceGrain(vec3 p){
+  vec2 fan=vec2(p.z,p.y+2.9);
+  float radius=length(fan);
+  float lane=atan(fan.x,fan.y+.48)*95.+1.9*sin(.71*radius+.55*p.z);
+  vec3 comb=vec3(lane,2.36*radius,p.x*1.49);
+  float brow=noise3(comb)+.61*noise3(comb*1.83+2.);
+  vec3 bridge=p*vec3(2.6,3.1,13.);
+  float nose=noise3(bridge)+.61*noise3(bridge*1.87);
+  return mix(nose,brow,smoothstep(1.1,4.7,radius))-.805;
+}
+#endif
+
 float contact(vec3 point,vec3 n){
   float shade=0.;
   for(int i=0;i<12;i++){
@@ -112,16 +127,33 @@ void main() {
   // Alternating dark and light guard hairs. Fade subpixel detail in
   // the small transparent windows to avoid shimmer while walking.
   float footprint=max(length(dFdx(rest)),length(dFdy(rest)));
-  if(pigment.w<1.5){
+  #ifdef LONGHAIR
+  if(pigment.w<-.5 && footprint<.26){
+    base*=1.+(.46-.22*base.r)*faceGrain(rest)*(1.-smoothstep(.055,.26,footprint));
+  }
+  #endif
+  if(pigment.w>=-.5 && pigment.w<1.5 && footprint<.37){
     vec3 comb=rest;
     comb.y-=.27*comb.x;
     float grain=noise3(comb*vec3(2.6,8.2,8.2));
     float tick=noise3(rest*3.1);
+    #ifdef LONGHAIR
+    base*=1.+(.24*(grain-.5)+.12*(tick-.5))*(1.-smoothstep(.055,.37,footprint));
+    #else
     base*=1.+(.56*(grain-.5)+.2*(tick-.5))*(1.-smoothstep(.055,.37,footprint));
+    #endif
   }
   #endif
   vec3 lit=base*(vec3(.29,.30,.36)+vec3(.62,.60,.54)*light+vec3(.25,.25,.25)*sky);
+  #ifdef LONGHAIR
+  // The long, soft coat scatters the rim lights through the underfur.
+  lit+=vec3(.028,.026,.029)*highlight;
+  warm*=.44;
+  cool*=.52;
+  rim*=.67;
+  #else
   lit+=vec3(.092,.094,.113)*highlight;
+  #endif
   lit+=vec3(.08,.055,.045)*max(0.,-n.y)*smoothstep(0.,15.,P.y);
   lit+=vec3(.33,.255,.18)*warm*(.63+rim)+vec3(.15,.186,.24)*cool;
   lit+=rim*(.048+.14*smoothstep(-.15,.89,n.y))*vec3(.87,.95,1.);
@@ -141,9 +173,9 @@ void main() {
   }
   gl_FragColor = vec4(lit*occlusion,1.);
 }`
-export function coat(palette,volumes,molly=false,tabby=false) {
+export function coat(palette,volumes,{molly=false,tabby=false,longhair=false}={}) {
   return new THREE.ShaderMaterial({
-    defines: {NUM_JOINTS:palette.length,ROAN:molly,TABBY:tabby},
+    defines: {NUM_JOINTS:palette.length,ROAN:molly,TABBY:tabby,LONGHAIR:longhair},
     uniforms:{pose:{value:palette},volumes:{value:volumes}},
     vertexShader,fragmentShader,side:THREE.DoubleSide
   })

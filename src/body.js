@@ -108,7 +108,7 @@ export function makeDog(id,density=1){
   const trunk=torso(sculpt,palette,id)
   const legs=feet.map(def=>makeLeg(sculpt,palette,def,id))
   const head=sculptHead(sculpt,palette,id)
-  const skin=sculpt.build(coat(palette,volumes,molly))
+  const skin=sculpt.build(coat(palette,volumes,{molly}))
   const eyes=makeEyes(id)
   const group=new THREE.Group()
   group.scale.setScalar(scale)

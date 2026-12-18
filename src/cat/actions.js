@@ -1,11 +1,12 @@
 import { V, angles, rotated, mix, peak, smooth, tau, clamp, rad } from '../math.js'
 import { feet } from '../legs.js'
-import { stand, sit, anchor, blendCat, blendTail, wrapTail, slowBlink, balanceTail } from './pose.js'
+import { stand, sit, anchor, blendCat, blendTail, wrapTail, slowBlink, lookUp, balanceTail } from './pose.js'
 
 const {sin,cos,PI}=Math
 const hold=(t,a,b,c,d)=>smooth(a,b,t)*smooth(d,c,t)
 
-export function loaf(t,clio=false){
+export function loaf(t,id){
+  const clio=id==='clio'
   const p=stand(t)
   p.hip.set(-11.65,8.24,0)
   p.mid.set(-.53,8.3,0)
@@ -68,9 +69,9 @@ export function curled(t){
   return p
 }
 
-function settleLoaf(t,clio){
+function settleLoaf(t,id){
   const down=smooth(.29,2.03,t)
-  const folded=loaf(t,clio)
+  const folded=loaf(t,id)
   const p=blendCat(stand(t),folded,down,wrapTail)
   p.headYaw=22*down
   p.blink=.48*slowBlink(t,1.95,.94)
@@ -86,7 +87,7 @@ function settleLoaf(t,clio){
 // A sound catches Clio's ear first. Her eyes follow it across the
 // window, then her chin comes down and only the tail tip keeps moving.
 export function watch(t){
-  const p=settleLoaf(t,true)
+  const p=settleLoaf(t,'clio')
   const down=smooth(.38,2.21,t)
   const alert=hold(t,2.42,3.13,5.15,6.49)
   const track=hold(t,3.7,4.88,5.61,6.91)
@@ -109,7 +110,7 @@ export function watch(t){
 // Blue Boy shifts onto his left forearm, slides his right paw out in
 // front and lets the tip of the tail settle a beat after his chest.
 export function lounge(t){
-  const p=settleLoaf(t,false)
+  const p=settleLoaf(t,'blueboy')
   const down=smooth(.53,2.24,t)
   const reach=hold(t,1.41,2.98,8.72,10.16)
   const flex=peak((t-2.61)/.29)+.68*peak((t-8.04)/.43)
@@ -120,8 +121,8 @@ export function lounge(t){
   p.breath=breathe
   p.shoulder.add(V(1.11*reach,-.36*reach,-1.42*reach))
   p.mid.z-=.96*reach
-  paw.foot.add(V(14.67*reach,1.14*sin(PI*reach),2.95*reach))
-  paw.knee.add(V(11.83*reach,-.58*reach,-.57*reach))
+  paw.foot.add(V(16.67*reach,1.14*sin(PI*reach),3.53*reach))
+  paw.knee.add(V(14.78*reach,-.67*reach,-.5*reach))
   paw.yaw+=26*reach
   paw.turn+=11*reach
   paw.toe-=8*flex
@@ -139,8 +140,8 @@ export function lounge(t){
   return p
 }
 
-export function nap(t,clio=false){
-  const p=settleLoaf(t,clio)
+export function nap(t,id){
+  const p=settleLoaf(t,id)
   const turn=smooth(2.44,4.77,t)
   const bed=curled(t)
   const paw=bed.legs[1]
@@ -157,7 +158,7 @@ export function nap(t,clio=false){
   return p
 }
 
-export function knead(t,clio=false){
+export function knead(t,id){
   const p=stand(t)
   const w=smooth(.19,1.36,t)
   const press=hold(t,1.08,1.73,5.65,6.2)
@@ -190,7 +191,7 @@ export function knead(t,clio=false){
       g.angle+=26*w
     }
   }
-  return blendCat(p,loaf(t,clio),smooth(6.01,7.48,t))
+  return blendCat(p,loaf(t,id),smooth(6.01,7.48,t))
 }
 
 export function stretch(t){
@@ -231,12 +232,12 @@ export function stretch(t){
   return p
 }
 
-export function blink(t,clio=false){
-  const p=sit(t,clio)
+export function blink(t,id){
+  const p=sit(t,id)
   const glance=hold(t,.06,.67,1.25,1.84)
   const lean=hold(t,1.94,2.67,3.33,4.21)
   p.headYaw=22-21*glance+6*lean
-  p.headPitch=(clio?-5:1)+4*glance+11*lean+1.1*p.breath
+  p.headPitch=(id==='clio'?-5:1)+4*glance+11*lean+1.1*p.breath
   p.roll=8*glance-13*lean
   p.head.add(V(.45*lean,.24*p.breath+.57*lean,.53*lean))
   p.lookX=-.092*glance
@@ -244,19 +245,22 @@ export function blink(t,clio=false){
   p.earR=24*peak((t-4.49)/.16)+9*lean
   p.blink=Math.max(slowBlink(t,2.65,1.68),.59*slowBlink(t,3.93,.9),slowBlink(t,5.81,.29))
   p.pupil=.41+.22*glance
+  if(id==='blueboy')lookUp(p,glance)
   return p
 }
 
-export function groom(t,clio=false){
-  const p=sit(t,clio)
+export function groom(t,id){
+  const p=sit(t,id)
+  const maine=id==='blueboy'
   const wash=hold(t,.38,1.36,6.98,7.87)
   const cycle=(t-.94)%2.99
   const swipe=hold(cycle,1.43,2.04,2.34,2.92)*wash
   const strokes=peak((cycle-.48)/.162)+peak((cycle-1.15)/.183)
   const lick=strokes*wash
   const sweep=smooth(1.99,2.81,cycle)
-  p.head.add(V(1.85,-3.06-.66*lick,1.17).multiplyScalar(wash))
-  p.headPitch=1-37*wash-7.6*lick+7.1*swipe
+  // He leans out over the longer ruff to reach the top of his larger paw.
+  p.head.add(V(maine?3.94:1.85,-3.06-.66*lick,maine?2.1:1.17).multiplyScalar(wash))
+  p.headPitch=1-(maine?29:37)*wash-7.6*lick+7.1*swipe
   p.headYaw=24-12*wash-15*swipe
   p.roll=-6*wash+24*swipe
   p.blink=Math.max(.38*wash,.81*lick,swipe,slowBlink(t,7.86,.38))
@@ -268,7 +272,8 @@ export function groom(t,clio=false){
   const paw=p.legs[0]
   // Lift the paw to the tongue first. Then turn the pads inward and
   // wipe from the ear down over the cheek, following the tilted skull.
-  const mouth=rotated(V(9.04,-5.77,1.42),angles(12,-36,-6)).add(p.head)
+  const touch=maine?V(8.35,-9.37,1.06):V(9.04,-5.77,1.42)
+  const mouth=rotated(touch,angles(12,maine?-28:-36,-6)).add(p.head)
   const cheek=rotated(V(1.48+5.32*sweep,3.41-4.76*sweep,7.13-1.64*sweep),
     angles(p.headYaw,p.headPitch,p.roll)).add(p.head)
   paw.foot.lerp(mouth.lerp(cheek,swipe),wash)

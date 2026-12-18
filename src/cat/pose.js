@@ -104,13 +104,19 @@ export function blendCat(p,q,w,arc){
   return p
 }
 
-export function sit(t=0,clio=false){
+export function sit(t=0,id){
   const p=stand(t)
+  const clio=id==='clio'
   p.hip.set(-9.84,8.32,0)
   p.mid.set(-3.86,15.86,0)
   p.shoulder.set(4.91,21.71,0)
   p.head.set(8.84,33.47,0)
-  p.tail=[V(-19,5,3.2),V(-16.6,2.27,9.35),V(-10,2.26,12.29),
+  // Blue Boy lets the plume lie beside his haunch, clear of the forelegs.
+  p.tail=id==='blueboy'?[
+    V(-22.29,4.09,2.47),V(-25.72,3.51,7.62),V(-22.62,3.47,12.76),
+    V(-16.47,3.72,13.68),V(-10.21,3.43,13.35+.46*Math.sin(1.7*t)),
+    V(-4.12,2.96+1.26*peak((t%5.2-2.12)/.4),11.79+1.49*Math.sin(1.7*t))
+  ]:[V(-19,5,3.2),V(-16.6,2.27,9.35),V(-10,2.26,12.29),
     V(-3.18,2.1,12.05),V(3.64,2.12,10.16),V(10.26,2+1.23*peak((t%4.13-2)/.33),8+2.23*Math.sin(2*t))]
   // Clio sits with her front paws touching and her hind paws tucked behind.
   const frontWidth=clio?2.26:3.03,hindWidth=clio?5.52:7.25
@@ -127,4 +133,11 @@ export function sit(t=0,clio=false){
 export function slowBlink(t,center,width=1){
   const u=(t-center)/width
   return smooth(-.37,0,u)*smooth(.69,.126,u)
+}
+
+// Blue Boy lifts his chin and cocks his head to get a better look.
+export function lookUp(p,amount){
+  p.headPitch+=9*amount
+  p.roll+=16*amount
+  p.pupil=mix(p.pupil,.81,amount)
 }

@@ -67,7 +67,7 @@ export class Sculpt {
       dir.addScaledVector(V(jitter(),jitter(),jitter()),.38).normalize()
       const across = unit(n.clone().cross(dir))
       const guard = drape&&len>1.35
-      const wide = (.049+.065*this.random())*Math.min(len*2,1)*(guard?1.14:1)
+      const wide = (.049+.065*this.random())*Math.min(len*2,1)*(guard?.88:1)
       const tip = root.clone().addScaledVector(dir,len).addScaledVector(n,len*(.075+.21*this.random()))
       root.addScaledVector(n,-.013)
       const col = interp('c').multiplyScalar(mix(1,.71+.45*this.random(),this.strandContrast))
@@ -89,11 +89,14 @@ export class Sculpt {
         // at the middle, then let the fine ends fall back together.
         tip.addScaledVector(n,.096*len)
         const mid=root.clone().lerp(tip,.48).addScaledVector(n,.18*len).addScaledVector(drape,.086*len)
+        // Neighbouring strands bend in the same direction within a lock.
+        const wave=Math.sin(root.x*1.29+root.y*.7+root.z*1.74)
+        mid.addScaledVector(across,.061*len*wave)
         tip.addScaledVector(drape,.49*len)
-        const taper=wide*.65
+        const taper=wide*.56
         this.vertex(mid.clone().addScaledVector(across,taper),normal,col,weights,finish)
         this.vertex(mid.addScaledVector(across,-taper),normal,col,weights,finish)
-        this.vertex(tip,normal,col.multiplyScalar(1.06),weights,finish)
+        this.vertex(tip,normal,col.multiplyScalar(1.035),weights,finish)
         this.indices.push(id,id+1,id+2,id+2,id+1,id+3,id+2,id+3,id+4)
         continue
       }

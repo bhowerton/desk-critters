@@ -110,7 +110,7 @@ function cats(scene,t,view,solo){
   const right=catScene('blink',t*.81+1.46,{id:'clio'})
   const middle=catScene('blink',t*.74+3.58,{id:'blueboy'})
   left.root.origin.set(solo?-48:-90,0,solo?0:17)
-  middle.root=frame(solo?0:32,solo?-6:8,73)
+  middle.root=frame(solo?5:32,solo?-6:8,73)
   middle.pose.headYaw-=5
   middle.pose.headPitch-=3
   middle.pose.roll+=17*peak((t-4.36)/.73)

@@ -47,8 +47,14 @@ export function catLeg(mesh,palette,{front,s},coat){
   mesh.loft((front?fore:hind).map(([d,h,w,x])=>[d,x,h,w,0,-s*smooth(4,-5,d)]),{
     rows:60,sides:30,weights:p=>jointsAt(chain,-p.y),color:(p,n,t,a)=>paint(p,a),
     density:14,comb:V(-.35,-1),drape:longhair&&V(0,-.55),
-    fur:p=>longhair?1.49+2.95*smooth(20,7,-p.y):.35+.59*smooth(16,0,-p.y)
-  },p=>V(p.y,-p.x,p.z))
+    fur:p=>{
+      if(!longhair)return .35+.59*smooth(16,0,-p.y)
+      // Feather the back of the elbow but leave the stripes on the
+      // reaching foreleg visible right down to the dark paw.
+      if(front)return 1.01+smooth(18,5,-p.y)*(1.93+1.56*smooth(1,-1,p.x))
+      return 1.49+2.95*smooth(20,7,-p.y)
+    }
+  },p=>V(p.y,-p.x,p.z*(front&&longhair?1+.12*smooth(4,12,p.x):1)))
   const thigh=front?null:new Joint(palette)
   if(thigh)mesh.oval(V(),V(5.81,8.81,4.26),{joint:thigh,rows:28,sides:35,
     color:p=>paint(p,Math.atan2(p.z,p.x)),comb:V(-.54,-1),fur:longhair?5.44:.79,drape:longhair&&V(0,-.61),density:17})

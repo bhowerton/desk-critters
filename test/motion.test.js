@@ -23,7 +23,8 @@ test('every scene stays continuous through turns, folded limbs and jumps',()=>{
   scenes.push({dog:'lady',id:'Lady resting on her paws',duration:10.8,render:t=>sample('nap',t,false,'lady')})
   for(const dog of ['stella','molly'])scenes.push({...playClip,dog,render:t=>playPose(dog,match[dog],t)})
   for(const clip of catClips)scenes.push({...clip,dog:'clementine',render:t=>catScene(clip.id,t)})
-  for(const [dog,clip] of [['clio',loafClip],['blueboy',loungeClip]]){
+  const wash=catClips.find(clip=>clip.id==='groom')
+  for(const [dog,clip] of [['clio',loafClip],['blueboy',loungeClip],['blueboy',wash]]){
     scenes.push({...clip,dog,render:t=>catScene(clip.id,t,{id:dog})})
   }
   for(const {id,duration,dog='stella',render} of scenes){
