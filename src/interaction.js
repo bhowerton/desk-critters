@@ -1,5 +1,6 @@
 import { V, angles, rotated, between, clamp } from './math.js'
 import { headFrame } from './body.js'
+import roster from '../desktop/roster.cjs'
 
 // The same joint projection drives both renderers, including a tilted head,
 // a moving shoulder and a reflected peek from the far side of a window.
@@ -8,7 +9,7 @@ export function targets(stage,pose,width,height,dog=stage.dog) {
     const p=point.clone().applyMatrix4(dog.group.matrixWorld).project(stage.camera)
     return V((p.x+1)*width*.5,(1-p.y)*height*.5)
   }
-  const cat=dog.id==='clementine'
+  const cat=roster.isCat(dog.id)
   const {p,q}=cat?{p:pose.head,q:angles(pose.headYaw,pose.headPitch,pose.roll)}:headFrame(pose)
   const local=(x,y,z)=>project(p.clone().add(rotated(V(x,y,z),q)))
   const head=project(p)

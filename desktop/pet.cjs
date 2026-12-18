@@ -3,6 +3,7 @@ const {join}=require('node:path')
 const {setTimeout:delay}=require('node:timers/promises')
 const fs=require('node:fs')
 const {followWindow}=require('./events.cjs')
+const roster=require('./roster.cjs')
 const {strip,dragSpot,saveSpot,restoreSpot}=require('./placement.cjs')
 const mac=process.platform==='darwin'
 
@@ -10,7 +11,7 @@ const mac=process.platform==='darwin'
 // coordinates and window tracking belong exclusively to that strip.
 function createPet(id,host){
 const {smoke,options,areas,save,controls,menu,fail,refreshDisplays,updateAreas,setMovement}=host
-const spotKey=id==='stella'?'spot':id+'Spot'
+const spotKey=roster.spotKey(id)
 let win,interval,lastPointer,stopBounds
 let hit=false,grabbed=false,ignoring=true,hidden=true,ready=false,edge=null
 let active,offset=0,grip=null

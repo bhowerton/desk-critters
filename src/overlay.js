@@ -1,7 +1,7 @@
 import { makeStage } from './stage.js'
 import { Companion } from './live.js'
-import { Clementine } from './cat/live.js'
-import { catClips } from './cat/scenes.js'
+import { Cat } from './cat/live.js'
+import { clipsForCat } from './cat/scenes.js'
 import { clamp, smooth, mix } from './math.js'
 import { bindPetting,targets } from './interaction.js'
 import { clips } from './clips.js'
@@ -15,18 +15,18 @@ function init(bridge) {
   const params=new URLSearchParams(location.search)
   const id=params.get('dog')
   const seed=params.has('seed')?Number(params.get('seed')):undefined
-  const cat=id==='clementine'
+  const cat=roster.isCat(id)
   const dog=Object.hasOwn(roster.names,id)?id:'stella'
   const stage=makeStage(canvas,{transparent:true,density:.22,dog})
   const gl=canvas.getContext('webgl2')
-  const live=cat?new Clementine(seed):new Companion(dog,seed)
+  const live=cat?new Cat(dog,seed):new Companion(dog,seed)
   let paired=false,reportAt=0
   let scale=1.08,width,height,pixels,field=false
   let paused=false,last=0,hit=false,mouse={x:-1,y:-1}
   let box,points,dragging=false,passThrough=false,overSince=null
   let edge=null,bounds=null,reminder=false,downloadUntil=0
   let area,areas=[],bottomOnly=true,travel=true,cursorId,previousId
-  const firstTrip=(cat?67:live.molly?48:live.lady?89:18)*live.random(.87,1.13)
+  const firstTrip=(id==='clio'?111:cat?67:live.molly?48:live.lady?89:18)*live.random(.87,1.13)
   let raised=0,displayId,pitch=6.1,tripAt=firstTrip,grip,shiftY=0
   const pixel=new Uint8Array(4)
 
@@ -200,7 +200,7 @@ function init(bridge) {
       if(!live.scoot(pointerX()))live.call(live.root.origin.x>0?-110:110)
     }
     else if(name==='pet')live.pet()
-    else if((cat?catClips:clips).some(c=>c.id===name)&&!(bottomOnly&&['peek','chin'].includes(name)))live.act(name)
+    else if((cat?clipsForCat(dog):clips).some(c=>c.id===name)&&!(bottomOnly&&['peek','chin'].includes(name)))live.act(name)
   })
 
   // Most of the time Stella only needs a strip above the Dock/taskbar.

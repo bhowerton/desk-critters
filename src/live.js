@@ -9,6 +9,7 @@ import { playEnd, playPose } from './play.js'
 import { habits, Idle, randomFor } from './rhythm.js'
 import { swatPose } from './swat.js'
 import pairing from '../desktop/pair.cjs'
+import roster from '../desktop/roster.cjs'
 
 const {abs,sin,cos}=Math
 const damp=(v,target,k,dt)=>mix(v,target,1-Math.exp(-k*dt))
@@ -70,6 +71,7 @@ export class Companion {
     this.id=id
     this.molly=id==='molly'
     this.lady=id==='lady'
+    this.cat=roster.isCat(id)
     this.habits=habits[id]
     const roll=this.random=randomFor(id,seed)
     this.idle=new Idle(this.habits,roll)
@@ -126,7 +128,7 @@ export class Companion {
     this.stretched=false
     this.stretchAt=Infinity
     this.nextLook='peek'
-    this.seat=roll()<this.habits.sit?1:id==='clementine'?0:-.4
+    this.seat=roll()<this.habits.sit?1:this.cat?0:-.4
   }
 
   get staring(){return this.stare!==-Infinity}
@@ -201,7 +203,7 @@ export class Companion {
       const t=at==null?0:clamp(now-at,0,pairing.swatDuration)
       const state=swatPose(this.id,this.match,t)
       this.root=state.root
-      if(this.id!=='clementine')blendLook(state.pose,this.entry,this.time-this.match.arrived)
+      if(!this.cat)blendLook(state.pose,this.entry,this.time-this.match.arrived)
       if(t===pairing.swatDuration){
         this.match=null
         this.completed=token
@@ -396,7 +398,7 @@ export class Companion {
     const trip=!this.quiet&&this.nextTrip?.()
     if(trip)return {x:trip.x,depth:trip.depth,trot:true,trip}
     const {x:here,z}=this.root.origin
-    const cat=this.id==='clementine'
+    const {cat}=this
     const roll=this.random
     // Sometimes watch a companion setting off before choosing a route.
     // Only defer once, and never delay a call or a deliberate excursion.

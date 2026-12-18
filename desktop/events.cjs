@@ -2,7 +2,7 @@ const fs=require('node:fs')
 const {join,basename,dirname}=require('node:path')
 const {spawn}=require('node:child_process')
 const {createInterface}=require('node:readline')
-const {selection,isDog}=require('./roster.cjs')
+const {selection,isDog,ids,spotKey}=require('./roster.cjs')
 
 function savedSpot(spot){
   if(!Number.isInteger(spot?.display)||![spot.x,spot.lift].every(n=>Number.isFinite(n)&&n>=0&&n<=1))return null
@@ -18,10 +18,7 @@ function preferences(raw={}) {
     size:[1.08,1.5,2.05].includes(p.size)?p.size:1.08,
     bottomOnly:p.bottomOnly!==false,
     travel:p.travel!==false,
-    spot:savedSpot(p.spot),
-    mollySpot:savedSpot(p.mollySpot),
-    clementineSpot:savedSpot(p.clementineSpot),
-    ladySpot:savedSpot(p.ladySpot),
+    ...Object.fromEntries(ids.map(spotKey).map(key=>[key,savedSpot(p[key])])),
     passThrough:p.passThrough===true,
     quiet:p.quiet===true,
     windows:p.windows!==false,

@@ -3,20 +3,20 @@ import { frame, atLocal, atWorld } from '../gait.js'
 import { Companion, plan } from '../live.js'
 import { stand, sit, blendCat, scale, slowBlink } from './pose.js'
 import { leapDistance, loaf } from './actions.js'
-import { catClips, catScene } from './scenes.js'
+import { clipsForCat, catScene } from './scenes.js'
 import { catStride, CatCarry, changeStance } from './gait.js'
 
 const {cos,sin}=Math
 const damp=(v,target,speed,dt)=>mix(v,target,1-Math.exp(-speed*dt))
-const routine=['groom','knead','blink','stretch','pounce']
-
-export class Clementine extends Companion {
-  constructor(seed){
-    super('clementine',seed)
+export class Cat extends Companion {
+  constructor(id,seed){
+    super(id,seed)
+    this.clio=id==='clio'
+    this.clips=clipsForCat(id)
     this.root=frame(0,0,62)
     this.pitch=1
     this.gaze=28
-    this.nextTrick=this.random(13,23)
+    this.nextTrick=this.clio?this.random(24,34):this.random(13,23)
     this.tricks=[]
     this.chaseAfter=this.random(9,17)
     this.bat=-Infinity
@@ -33,7 +33,7 @@ export class Clementine extends Companion {
     return state
   }
   get walkSoon(){return false}
-  get restInterval(){return this.quiet?29:this.sleepy?17:10}
+  get restInterval(){return (this.quiet?29:this.sleepy?17:10)*this.habits.rest}
 
   // A quick flick within reach gets a single paw, even when she's
   // sitting between the dogs and there isn't room to give chase.
@@ -68,7 +68,7 @@ export class Clementine extends Companion {
     this.nextTrick=Math.max(this.nextTrick,this.time+17)
   }
   act(id){
-    if(!catClips.some(c=>c.id===id)||id==='nap'&&this.sleep)return
+    if(!this.clips.some(c=>c.id===id)||id==='nap'&&this.sleep)return
     this.acknowledge()
     this.wish={action:id}
   }
@@ -80,7 +80,7 @@ export class Clementine extends Companion {
       this.wish={action:'nap',automatic:true}
     }else if(!this.quiet&&t>=this.nextTrick){
       // Vary the order without losing a favorite or doing it twice in a row.
-      if(!this.tricks.length)this.tricks=routine.slice()
+      if(!this.tricks.length)this.tricks=this.clips.filter(c=>c.id!=='nap').map(c=>c.id)
       let i=Math.floor(this.random(0,this.tricks.length))
       if(this.tricks[i]===this.lastTrick)i=(i+1)%this.tricks.length
       this.wish={action:this.tricks.splice(i,1)[0],spontaneous:true}
@@ -90,7 +90,7 @@ export class Clementine extends Companion {
   }
   start(wish,edge){
     const {trip,greet,chase,action,dodge,automatic}=wish
-    const clip=catClips.find(c=>c.id===action)
+    const clip=this.clips.find(c=>c.id===action)
     const here=this.root.origin.x
     const right=clip?here<=0:wish.x>here
     const gap=chase?26:greet?17:0
@@ -170,9 +170,9 @@ export class Clementine extends Companion {
   perform(dt){
     const s=this.scene
     if(this.wake)s.t=Math.max(0,Math.min(s.t,5.85)-dt*3.36)
-    else s.t+=dt
+    else s.t+=dt*(this.clio&&s.id!=='pounce'?.91:1)
     if(s.id==='nap')this.sleep=s.t
-    const state=catScene(s.id,s.t)
+    const state=catScene(s.id,s.t,{id:this.id})
     const along=state.root.origin.length()
     state.root=frame(0,s.home.origin.z,s.home.yaw)
     state.root.origin=atWorld(s.home,V(along))
@@ -195,7 +195,7 @@ export class Clementine extends Companion {
       this.autoNap=this.wake=false
       this.scene=null
       this.seat=Number(['blink','groom'].includes(s.id))
-      this.loaf=Number(s.id==='knead')
+      this.loaf=Number(s.id==='knead'||s.id==='loaf')
       this.exit=state.pose
       this.exitTime=this.time
       this.rest()
@@ -285,8 +285,9 @@ export class Clementine extends Companion {
     const p=stand(idle.time)
     const moving=this.motion?this.travel(p,dt,idle.time):0
     if(!this.motion?.trip)this.root.origin.x=clamp(this.root.origin.x,-edge,edge)
-    if(this.seat)changeStance(p,sit(idle.time),this.seat)
-    if(this.loaf)changeStance(p,loaf(idle.time),this.loaf)
+    if(this.seat)changeStance(p,sit(idle.time,this.clio),this.seat)
+    if(this.loaf)changeStance(p,loaf(idle.time,this.clio),this.loaf)
+    p.breath=idle.breath
     this.look(p,dt,moving,idle)
     this.respond(p,dt,moving)
     if(this.exit){

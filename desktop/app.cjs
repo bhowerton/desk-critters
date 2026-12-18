@@ -9,7 +9,7 @@ const {releases}=require('./update-feed.cjs')
 const {createControls}=require('./controls.cjs')
 const {createPet}=require('./pet.cjs')
 const {Pair}=require('./pair.cjs')
-const {ids,names,isDog,label}=require('./roster.cjs')
+const {ids,names,lineup,isCat,isDog,label,spotKey}=require('./roster.cjs')
 
 app.setName(productName)
 if(process.platform==='win32')app.setAppUserModelId(appId)
@@ -115,7 +115,7 @@ function updateAreas(list){
 }
 
 function initialSpot(id,area,saved){
-  const order=['stella','clementine','lady','molly'].filter(selected)
+  const order=lineup.filter(selected)
   if(saved||order.length<2)return saved
   const {width}=area
   const margin=Math.min(width/2,83*options.size)
@@ -125,7 +125,7 @@ function initialSpot(id,area,saved){
   const occupied=order.filter(key=>key!==id).map(key=>{
     const view=views.get(key)
     if(view)return view.display===area.id?width/2+view.x*options.size:null
-    const spot=options[key==='stella'?'spot':key+'Spot']
+    const spot=options[spotKey(key)]
     return spot?spot.display===area.id?width*spot.x:null:slot(key)
   }).filter(x=>x!=null).sort((a,b)=>a-b)
   const clearance=x=>Math.min(...occupied.map(other=>Math.abs(x-other)))
@@ -177,7 +177,7 @@ function setMovement(bottomOnly){
 }
 function interact(id){
   updates.active()
-  if(id!=='clementine'||pair.session?.swats)stopPlay()
+  if(isDog(id)||pair.session?.ids.includes(id))stopPlay()
   focus=id
   controls.sync()
 }
@@ -267,26 +267,27 @@ function perform(action){
   if(action==='credits')return shell.showItemInFolder(join(process.resourcesPath,'credits.txt'))
   if(action==='releases')return shell.openExternal(releases+'/latest').catch(()=>{})
   if(!current())return
-  const specific=focus==='clementine'?['knead','groom','blink','pounce']:
+  const specific=isCat(focus)?['knead','groom','blink','pounce']:
     ['outside','wiggle','leash','dream','chin','peek','sniff']
   if(focus==='stella')specific.push('stare')
   if(focus==='lady')specific.push('belly')
+  if(focus==='clio')specific.push('loaf')
   if(!['come','pet','nap','stretch','chase','scoot','point','play',...specific].includes(action))return
   if(options.bottomOnly&&['chin','peek'].includes(action))return
   if(action==='point'&&!selected('molly')||action==='play'&&dogs().length<2)return
   controls.close()
   if(hidden)show()
-  if(focus!=='clementine'||pair.session?.swats||action==='play'||action==='point')stopPlay()
+  if(isDog(focus)||pair.session?.ids.includes(focus)||action==='play'||action==='point')stopPlay()
   if(action==='play'){
     const participants=dogs()
-    const area=focus==='clementine'?pets.get(participants[0]).active:current().active
+    const area=isCat(focus)?pets.get(participants[0]).active:current().active
     // A deliberate invitation can reunite them. Automatic play always
     // waits for the dogs to be on the same display on their own.
     for(const id of participants){
       const pet=pets.get(id)
       if(pet.active.id!==area.id)pet.moveToDisplay(area,{x:area.width*(participants.indexOf(id)+1)/(participants.length+1),remember:false})
     }
-    pair.views=pair.views.clementine?{clementine:pair.views.clementine}:{}
+    pair.views=Object.fromEntries(Object.entries(pair.views).filter(([id])=>isCat(id)))
     playRequested=true
   }else pets.get(action==='point'?'molly':focus).command(action)
 }
@@ -344,7 +345,7 @@ function ready(id){
   else pet.show()
   tick()
   if(!smoke&&!options.quiet&&!hidden&&!locked&&id===roster()[0])
-    pet.command(id==='clementine'?'blink':'wiggle')
+    pet.command(isCat(id)?'blink':'wiggle')
   if(smoke&&!started){
     started=true
     const check=process.argv.includes('--check-pair')?
@@ -372,7 +373,7 @@ async function create(){
   })
   controls=createControls({
     smoke,changeSetting,perform,onClose:()=>choosing?app.quit():updates.active(),
-    state:()=>({options,focus,names,downloadsUnavailable,update:updates.status,display:current()?.active.id,
+    state:()=>({options,focus,names,catIds:ids.filter(isCat),downloadsUnavailable,update:updates.status,display:current()?.active.id,
       displays:areas.map(({id,label,primary})=>({id,label,primary}))})
   })
   if(smoke)setTimeout(()=>fail('Desktop check timed out'),78000)

@@ -8,7 +8,7 @@ const sable=color(0x57473b), honey=color(0xcc894b), toast=color(0xaa8867)
 
 // Break up the mackerel stripes in the skin's rest coordinates. A few
 // ginger patches show through the grey ticked coat on the neck and flanks.
-function ripple(x,y){
+export function ripple(x,y){
   return .51*sin(3*x+sin(6*y))+.31*cos(4.7*y-1.7*x)+.18*sin(11*y+7*x)
 }
 export function tabby({x,y,z},n,t,a){

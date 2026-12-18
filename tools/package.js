@@ -5,6 +5,7 @@ import { packager } from '@electron/packager'
 import { flipFuses, FuseVersion, FuseV1Options as Fuse } from '@electron/fuses'
 import project from '../package.json' with { type: 'json' }
 import app from '../desktop/package.json' with { type: 'json' }
+import roster from '../desktop/roster.cjs'
 
 const platform = process.argv[2]
 if (!['darwin', 'win32'].includes(platform)) throw Error('Specify darwin or win32')
@@ -37,7 +38,7 @@ const files = new Set([
   'placement.cjs', 'pet.cjs', 'roster.cjs', 'index.html', 'overlay.js', 'controls-preload.cjs',
   'updates.cjs', 'update-feed.cjs', 'install.cjs',
   'controls.cjs', 'controls.css', 'controls.html', 'controls.js', 'brand.png',
-  'stella.png', 'molly.png', 'clementine.png', 'lady.png',
+  ...roster.ids.map(id=>id+'.png'),
   'PawTemplate.png', 'tray.png'
 ])
 if (!mac) files.add('install-windows.ps1')

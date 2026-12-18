@@ -84,7 +84,7 @@ export function blendCat(p,q,w,arc){
   return p
 }
 
-export function sit(t=0){
+export function sit(t=0,clio=false){
   const p=stand(t)
   p.hip.set(-9.84,8.32,0)
   p.mid.set(-3.86,15.86,0)
@@ -94,9 +94,9 @@ export function sit(t=0){
     V(-3.18,2.1,12.05),V(3.64,2.12,10.16),V(10.26,2+1.23*peak((t%4.13-2)/.33),8+2.23*Math.sin(2*t))]
   for(const [i,g] of p.legs.entries()){
     const {s,front}=feet[i]
-    g.foot.set(front?9.11:1.68,1.49,s*(front?3.03:7.25))
+    g.foot.set(front?9.11:1.68,1.49,s*(front?(clio?2.26:3.03):7.25))
     g.angle=front?12:83
-    g.turn=s*(front?3:14)
+    g.turn=s*(front?(clio?0:3):14)
   }
   return p
 }

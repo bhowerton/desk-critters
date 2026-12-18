@@ -1,6 +1,6 @@
 # Using Desk Critters
 
-On first launch, click the portraits to choose which critters appear on your desktop. All four start checked. Pick **Small** (the default), **Medium** or **Large** for the group, then confirm. Closing the welcome window before confirming leaves setup for next time. If you already have saved preferences, the app opens with those choices.
+On first launch, click the portraits to choose which critters appear on your desktop. All pets start checked. Pick **Small** (the default), **Medium** or **Large** for the group, then confirm. Closing the welcome window before confirming leaves setup for next time. If you already have saved preferences, the app opens with those choices.
 
 Look for the **paw** in the menu bar on macOS or the notification area on Windows. Check the hidden icons menu if Windows has tucked it away. Choose **Settings** to change your pets or their size, or **About Desk Critters** to check the version and find the credits and licenses.
 
@@ -9,7 +9,7 @@ Look for the **paw** in the menu bar on macOS or the notification area on Window
 | Try | What happens |
 | --- | --- |
 | Click a pet or make a small rubbing motion | She leans into the scratch. Try the ears, chest and back. |
-| Flick the pointer past Clementine’s paws | She may bat at it, even while sitting between the dogs. |
+| Flick the pointer past a cat’s paws | The cat may bat at it, even while sitting between the dogs. |
 | Hold Shift and drag | Give a longer scratch without picking her up. Release to see her nudge toward the pointer. |
 | Drag a pet | She tucks her paws, swings with the movement and settles where you let go. |
 | Right-click a pet | Open the paw menu with that pet selected for individual activities. |
@@ -18,13 +18,15 @@ Look for the **paw** in the menu bar on macOS or the notification area on Window
 
 Open **Settings → Pets on screen**. Click any name to show or hide that pet. A check mark means she's on. **Show all** and **Hide all** change the whole group. Your selection is saved, even when it's empty. If everyone is hidden, open the paw menu and choose **Show all pets** or pick individual pets in Settings.
 
-On upgrade, **Both** keeps Stella and Molly together. An old **All three** selection includes Lady too. Choose a name at the top of **Activities** to interact with that pet.
+On upgrade, **Both** keeps Stella and Molly together. The old **All three** menu option includes every pet. If you saved individual choices, add Clio under **Settings → Pets on screen**. Choose a name at the top of **Activities** to interact with that pet.
 
 **The stare** brings Stella toward the center, leaving room for Clementine. Stella holds your gaze until you respond. **Find a bird** sends Molly looking for a quail. She slows down as she finds the scent, then holds one paw up and tracks the bird as it flies. **Play together** brings the dogs to the same display for a shared game. With three dogs or a cat nearby, the dogs trade bows in place. Petting or moving a participant interrupts play.
 
 Choose **Lady → Belly rub**. Hold Shift and rub her while she's on her back to keep her there a little longer. During **Take a nap** she stretches her white paws forward and rests her chin between them.
 
-Select **Clementine** and try **Pounce on yarn**. Watch her pupils widen as she crouches, then see which paw she uses to bat the ball away. **Wash up** brings a paw to her tongue and then across her cheek. **Make biscuits** ends in a loaf. Try **Big stretch**, **Slow blink** or **Curl up** when you want something quieter.
+Select a cat and try **Pounce on yarn**. Watch the pupils widen as the cat crouches, then follow the ball as it rolls away. **Wash up** brings a paw to the tongue and then across the cheek. **Make biscuits** ends in a loaf. Try **Big stretch**, **Slow blink** or **Curl up** when you want something quieter.
+
+Choose **Clio → Loaf and watch** to see her tuck both front paws under her chest. Watch her ears and the tip of her tail as she looks up.
 
 If a dog comes close on the same display, Clementine may swat two or three times. The dog usually backs away at once. Give them room to move. They skip this while asleep, busy with another activity or in **Quiet mode**.
 
@@ -39,7 +41,7 @@ If a dog comes close on the same display, Clementine may swat two or three times
 
 Each pet chooses her own pace, stops and small gestures. When you return after a break, the nearest pet notices first. The others wake from automatic naps in their own time.
 
-Set **Walk reminder** to a local time or switch it off. The default is 6 PM. Once a day, if the app is visible and active during the first 15 minutes after that time, one of the dogs brings you a red leash. With only Clementine on screen, the reminder pauses.
+Set **Walk reminder** to a local time or switch it off. The default is 6 PM. Once a day, if the app is visible and active during the first 15 minutes after that time, one of the dogs brings you a red leash. The reminder pauses when no dogs are on screen.
 
 **Quiet mode** pauses reminders and spontaneous activities. You can still select activities manually. Try **Take a nap**, **Stretch and yawn** or **Sweet dreams**.
 
@@ -59,15 +61,15 @@ Local builds can check on request. Use the signed installer to switch to automat
 
 ## Offline Studio
 
-Extract the full [Studio ZIP](https://github.com/bhowerton/desk-critters/releases/latest/download/Desk-Critters-Studio.zip), then open `index.html`. Studio runs in your browser and uses a sample window for window play. Select a pet, **Dogs** for Stella, Molly and Lady, or **All** for the whole group. Use the timeline to scrub through a scene. In **Live**, click the floor to call the nearest pet.
+Extract the full [Studio ZIP](https://github.com/bhowerton/desk-critters/releases/latest/download/Desk-Critters-Studio.zip), then open `index.html`. Studio runs in your browser and uses a sample window for window play. Select a pet, **Dogs**, **Cats** or **All**. Try **Cats → Play together** for a game of yarn. Use the timeline to scrub through a scene. In **Live**, click the floor to call the nearest pet.
 
 | Key | Action |
 | --- | --- |
 | 0 | Return to live interaction |
-| 1 | Pounce with Clementine, Welcome home with any dog, or Play together with a group |
-| 2 | Make biscuits with Clementine, The stare with Stella, Belly rub with Lady, Find a bird with Molly or Dogs, or Family portrait with All |
+| 1 | Pounce with a cat, Welcome home with a dog, or Play together with a group |
+| 2 | Make biscuits with a cat, The stare with Stella, Belly rub with Lady, Find a bird with Molly or Dogs, or Family portrait with Cats or All |
 | 3 | Afternoon nap |
-| 4 | Wash up with Clementine or The outside dance with any dog |
+| 4 | Wash up with a cat or The outside dance with a dog |
 | Space | Pause or resume a scene when a button does not have focus |
 | R | Replay the scene |
 | D | Toggle desktop size |
@@ -79,7 +81,7 @@ Select a single pet and choose **More** for extra scenes. If the view is blank, 
 
 Each pet checks the transparent pixels of its own canvas so clicks can reach the app underneath. Desk Critters uses the pointer position, display work areas, local time and screen lock state. During a window gesture, a short-lived native helper returns four numbers describing the front window. The animation receives no window titles or desktop screenshots.
 
-**Notice new downloads** is optional and disabled initially. Enabling it may trigger a folder permission prompt. While the pets are visible and active, the watcher briefly uses names, sizes and modification times in the system Downloads folder to recognize completed files. It ignores common temporary extensions. Only a cue reaches the animation. It never opens, moves or uploads the files. A dog sniffs the download, or Clementine pounces on yarn if she's on her own. You can try either activity manually without granting folder access.
+**Notice new downloads** is optional and disabled initially. Enabling it may trigger a folder permission prompt. While the pets are visible and active, the watcher briefly uses names, sizes and modification times in the system Downloads folder to recognize completed files. It ignores common temporary extensions. Only a cue reaches the animation. It never opens, moves or uploads the files. A dog sniffs the download. If only cats are on screen, the first selected cat pounces on yarn. You can try either activity manually without granting folder access.
 
 Update checks request a small release file from GitHub. **Install when idle** also checks the public release date with GitHub’s API. GitHub and its download hosts receive ordinary web request data such as your IP address. The updater sends no pet selections, activity, settings, filenames or account identifier. It downloads only the installer for your platform. Choose **Off** to stop background checks.
 

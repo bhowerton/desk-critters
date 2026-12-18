@@ -5,22 +5,24 @@ import { Companion } from '../src/live.js'
 import { makeDog, makeStella } from '../src/body.js'
 import { rollFrame } from '../src/belly.js'
 import { makeCat } from '../src/cat/model.js'
-import { Clementine } from '../src/cat/live.js'
-import { catClips, catScene } from '../src/cat/scenes.js'
+import { Cat } from '../src/cat/live.js'
+import { catClips, catScene, loafClip } from '../src/cat/scenes.js'
 import { scale } from '../src/cat/pose.js'
 import { atWorld, frame } from '../src/gait.js'
 import { playClip, playPose } from '../src/play.js'
 import { birdFlight, point } from '../src/field.js'
 import { StudioDogs } from '../src/studio.js'
 import pairing from '../desktop/pair.cjs'
+import roster from '../desktop/roster.cjs'
 
 test('every scene stays continuous through turns, folded limbs and jumps',()=>{
-  const models={stella:makeStella(0),molly:makeDog('molly',0),lady:makeDog('lady',0),clementine:makeCat(0)}
+  const models={stella:makeStella(0),molly:makeDog('molly',0),lady:makeDog('lady',0),clementine:makeCat(0),clio:makeCat(0,'clio')}
   const match=pairing.formation(555,-62,62)
   const scenes=clips.map(clip=>({...clip,render:t=>sample(clip.id,t)}))
   scenes.push({dog:'lady',id:'Lady resting on her paws',duration:10.8,render:t=>sample('nap',t,false,'lady')})
   for(const dog of ['stella','molly'])scenes.push({...playClip,dog,render:t=>playPose(dog,match[dog],t)})
   for(const clip of catClips)scenes.push({...clip,dog:'clementine',render:t=>catScene(clip.id,t)})
+  scenes.push({...loafClip,dog:'clio',render:t=>catScene('loaf',t,{id:'clio'})})
   for(const {id,duration,dog='stella',render} of scenes){
     let last
     for(let n=0;n<=duration*60;n++){
@@ -29,7 +31,7 @@ test('every scene stays continuous through turns, folded limbs and jumps',()=>{
       const {turn,offset}=rollFrame(pose.bellyRoll||0)
       const world=p=>atWorld(root,p.clone().applyQuaternion(turn).add(offset))
       for(const {wrist,foot} of legs){
-        assert.ok(world(foot).y>=(dog==='clementine'?1.48:2.55),id+' paw sank into the floor at frame '+n)
+        assert.ok(world(foot).y>=(roster.isCat(dog)?1.48:2.55),id+' paw sank into the floor at frame '+n)
         assert.ok(wrist.distanceTo(foot)<14,id+' paw stretched away from its leg at frame '+n)
       }
       const points=[head,...legs.flatMap(({knee,foot,wrist})=>[knee,foot,wrist])]
@@ -44,7 +46,7 @@ test('every scene stays continuous through turns, folded limbs and jumps',()=>{
 })
 
 test('Clementine keeps her footing through a reversal, a stop and a front-paws-first landing',()=>{
-  const cat=new Clementine(14)
+  const cat=new Cat('clementine',14)
   cat.root=frame(0,0,180)
   cat.wish={x:230,trot:true}
   let previous
@@ -71,7 +73,7 @@ test('Clementine keeps her footing through a reversal, a stop and a front-paws-f
 })
 
 test('Clementine can ignore one approach and swat several times on the next while the dog backs away',()=>{
-  const cat=new Clementine(7),dog=new Companion('lady',7)
+  const cat=new Cat('clementine',7),dog=new Companion('lady',7)
   const pets={clementine:cat,lady:dog}
   const rolls=[.95,.1,.85,.1]
   const pair=new pairing.Pair((id,cmd,data)=>pets[id].receive(cmd,data),()=>rolls.shift()??.1)
@@ -126,9 +128,9 @@ for(const group of ['both','all'])test(group+' in Studio have room to point and 
       pack.dogs[0].act('stare')
       requestedStare=true
     }
-    const [stella,molly,cat,lady]=pack.update(1/30,pack.width)
-    if(cat)for(const dog of [stella,molly,lady]){
-      assert.ok(Math.abs(cat.root.origin.x-dog.root.origin.x)>80,'a dog ran into Clementine')
+    const [stella,molly,clementine,lady,clio]=pack.update(1/30,pack.width)
+    if(group==='all')for(const cat of [clementine,clio])for(const dog of [stella,molly,lady]){
+      assert.ok(Math.abs(cat.root.origin.x-dog.root.origin.x)>80,'a dog ran into '+cat.id)
     }
     if(molly.cue?.name!=='bird')continue
     const {x,side,time}=molly.cue
@@ -176,8 +178,8 @@ test('returning to the desk wakes the pets gradually and preserves a requested n
     }
     return pack.dogs.filter(pet=>pet.sleep>0)
   }
-  assert.equal(advance(130).length,4)
-  assert.equal(advance(3,true).length,3)
+  assert.equal(advance(130).length,pack.dogs.length)
+  assert.equal(advance(3,true).length,pack.dogs.length-1)
   assert.deepEqual(advance(18,true),[molly])
 })
 
@@ -222,8 +224,8 @@ test('a drag lifts all four paws, swings behind a reversal and lands softly',()=
   for(const foot of advance(36,0,false))assert.ok(foot.y<3)
 })
 
-for(const Pet of [Companion,Clementine])test(Pet.name+' wakes up, crosses the screen when called, and relaxes when petted',()=>{
-  const live=Pet===Companion?new Companion('stella',3):new Clementine(3)
+for(const id of ['stella','clementine','clio'])test(id+' wakes up, crosses the screen when called, and relaxes when petted',()=>{
+  const live=roster.isCat(id)?new Cat(id,3):new Companion(id,3)
   function advance(seconds){
     let frame
     for(let i=0;i<seconds*60;i++)frame=live.update(1/60,680)

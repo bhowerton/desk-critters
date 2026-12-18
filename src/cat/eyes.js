@@ -5,13 +5,14 @@ import * as THREE from 'three'
 const iris=`
 varying vec2 uv0;
 uniform vec2 gaze;
-uniform float side, blink, dilation;
+uniform vec3 outerIris, innerIris;
+uniform float side, blink, dilation, lid;
 void main(){
   float x=uv0.x;
   float y=uv0.y;
-  float arch=pow(max(0.,1.-x*x),.82);
+  float arch=pow(max(0.,1.-x*x),.82-lid*.7);
   float seam=(-.093+.15*x*x)*arch;
-  float top=mix((.686+.109*x)*arch,seam,blink);
+  float top=mix((.686-lid+.109*x)*arch,seam,blink);
   float bottom=mix(-(.75-.098*x)*arch,seam-.018,blink);
   if (y>top+.038+.1*arch || y<bottom-.038-.022*arch) discard;
 
@@ -19,7 +20,7 @@ void main(){
   float angle=atan(p.y,p.x);
   float r=length(p);
   float rays=sin(61.*angle+1.65*cos(9.*angle)+r)+.55*cos(117.*angle-3.*r);
-  vec3 green=mix(vec3(.51,.66,.51),vec3(.84,.86,.65),1.-smoothstep(.21,.93,r));
+  vec3 green=mix(outerIris,innerIris,1.-smoothstep(.21,.93,r));
   green+=rays*vec3(.031,.033,.029);
   green=mix(green,vec3(.16,.21,.135),smoothstep(.64,.93,r));
   float width=mix(.115,.53,dilation);
@@ -32,14 +33,17 @@ void main(){
   c+=vec3(1.,.99,.93)*(1.-smoothstep(.065,.126,length(p-vec2(.14,.197))));
   c+=vec3(.68,.84,1.)*(1.-smoothstep(.022,.059,length(p-vec2(.267,.094))));
   c+=vec3(.22,.26,.21)*(1.-smoothstep(.045,.122,length(p-vec2(-.285,-.34))));
-  float edge=smoothstep(-.02,.05,min(y-bottom,top-y));
+  float edge=smoothstep(-.02,.05+.4*lid,min(y-bottom,top-y));
   gl_FragColor=vec4(mix(vec3(.068,.044,.044),c,edge),1.);
 }`
 
-export function catEyes(face){
+export function catEyes(face,clio){
   const group=new THREE.Group()
   const gaze={value:new THREE.Vector2()}
   const blink={value:0}, dilation={value:0}
+  const outerIris={value:clio?new THREE.Vector3(.39,.56,.35):new THREE.Vector3(.51,.66,.51)}
+  const innerIris={value:clio?new THREE.Vector3(.77,.84,.62):new THREE.Vector3(.84,.86,.65)}
+  const lid={value:clio?.16:0}
   for(const s of [-1,1]){
     const geo=new THREE.PlaneGeometry(2,2,36,20)
     const pos=geo.getAttribute('position')
@@ -52,7 +56,7 @@ export function catEyes(face){
     }
     geo.setAttribute('dome',new THREE.Float32BufferAttribute(dome,1))
     const mat=new THREE.ShaderMaterial({
-      uniforms:{gaze,blink,dilation,side:{value:s}},side:THREE.DoubleSide,
+      uniforms:{gaze,blink,dilation,side:{value:s},outerIris,innerIris,lid},side:THREE.DoubleSide,
       vertexShader:`
         attribute float dome;
         varying vec2 uv0;
@@ -71,7 +75,7 @@ export function catEyes(face){
     group.position.copy(pose.head)
     group.quaternion.copy(q)
     blink.value=pose.blink
-    dilation.value=pose.pupil
+    dilation.value=clio?.24+.76*pose.pupil:pose.pupil
     gaze.value.set(pose.lookX,pose.lookY)
   }}
 }

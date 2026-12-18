@@ -5,6 +5,7 @@ import { makeCat } from './cat/model.js'
 import { rollFrame } from './belly.js'
 import { yarn } from './cat/toy.js'
 import { addProps } from './props.js'
+import roster from '../desktop/roster.cjs'
 
 function backdrop() {
   const m=new THREE.ShaderMaterial({
@@ -71,7 +72,7 @@ function floorShadow() {
   return {plane,update(model,joints,legs,lift=0){
     mat.uniforms.opacity.value=.88*(1-lift)
     const world=model.group.matrixWorld
-    const cat=model.id==='clementine'
+    const cat=roster.isCat(model.id)
     plane.position.copy(model.group.position)
     plane.position.y=0
     const sphere=(i,p,r)=>points[i].set(...p.clone().applyMatrix4(world),r*(model.id==='lady'?model.group.scale.x:1))
@@ -175,10 +176,11 @@ export function makeStage(canvas,{transparent=false,density=1,movie=false,dog='s
   const cast=new Map()
   function actor(id){
     if(!cast.has(id)){
-      const model=id==='clementine'?makeCat(density):makeDog(id,density)
+      const cat=roster.isCat(id)
+      const model=cat?makeCat(density,id):makeDog(id,density)
       const shadow=floorShadow()
       const props=new THREE.Group()
-      const updateProps=id==='clementine'?yarn(props,model):addProps(props,transparent,id)
+      const updateProps=cat?yarn(props,model):addProps(props,transparent,id)
       scene.add(model.group,shadow.plane,props)
       cast.set(id,{model,shadow,props,updateProps})
     }

@@ -31,7 +31,10 @@ export class Sculpt {
   indices = []
   seed = 1337
 
-  constructor(density=1) { this.density=density }
+  constructor(density=1,strandContrast=1) {
+    this.density=density
+    this.strandContrast=strandContrast
+  }
 
   random() {
     this.seed = (this.seed*1664525+1013904223) >>> 0
@@ -64,10 +67,10 @@ export class Sculpt {
       const wide = (.049+.065*this.random())*Math.min(len*2,1)
       const tip = root.clone().addScaledVector(dir,len).addScaledVector(n,len*(.075+.21*this.random()))
       root.addScaledVector(n,-.013)
-      const col = interp('c').multiplyScalar(.71+.45*this.random())
+      const col = interp('c').multiplyScalar(mix(1,.71+.45*this.random(),this.strandContrast))
       const glow = this.random()**4
       col.addScaledVector(V(23,22,21),glow)
-      const normal = n.clone().addScaledVector(across,jitter()*.84).normalize()
+      const normal = n.clone().addScaledVector(across,jitter()*.84*this.strandContrast).normalize()
       const wa = a.weights, wb = b.weights, wc = c.weights
       // Within a ring pair only two joints contribute. At a boundary use
       // the closest sample so no hair floats away from a folding joint.
@@ -76,7 +79,7 @@ export class Sculpt {
       const finish=a.finish<0?a.finish:1
       const id = this.vertex(root.clone().addScaledVector(across,wide),normal,col,weights,finish)
       this.vertex(root.clone().addScaledVector(across,-wide),normal,col,weights,finish)
-      this.vertex(tip,normal,col.multiplyScalar(1.19),weights,finish)
+      this.vertex(tip,normal,col.multiplyScalar(1+.19*this.strandContrast),weights,finish)
       this.indices.push(id,id+1,id+2)
     }
   }

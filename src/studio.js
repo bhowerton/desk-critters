@@ -1,6 +1,6 @@
 import { Companion } from './live.js'
-import { Clementine } from './cat/live.js'
-import { catScene } from './cat/scenes.js'
+import { Cat } from './cat/live.js'
+import { catScene, passYarn } from './cat/scenes.js'
 import { restPose } from './body.js'
 import { frame, atWorld, blinkAt, settle } from './gait.js'
 import { targets } from './interaction.js'
@@ -12,6 +12,8 @@ import { smooth, peak } from './math.js'
 import pairing from '../desktop/pair.cjs'
 import roster from '../desktop/roster.cjs'
 
+const widths={all:690,dogs:464,both:312,cats:283,lady:217,molly:210}
+
 // Studio shares a single camera and clock. Use the same meeting and
 // interruption protocol as the separate transparent desktop windows.
 export class StudioDogs {
@@ -19,13 +21,14 @@ export class StudioDogs {
     this.selection=selection
     const all=selection==='all'
     const ids=roster.selection(selection)
-    this.dogs=ids.map(id=>id==='clementine'?new Clementine(seed):new Companion(id,seed))
-    this.width=all?566:selection==='dogs'?464:selection==='both'?312:selection==='clementine'?170:selection==='lady'?217:selection==='molly'?210:167
-    this.height=selection==='clementine'?74:116
-    this.center=selection==='clementine'?26:39
+    this.dogs=ids.map(id=>roster.isCat(id)?new Cat(id,seed):new Companion(id,seed))
+    const cats=ids.every(roster.isCat)
+    this.width=widths[selection]??(cats?170:167)
+    this.height=cats?74:116
+    this.center=cats?26:39
     this.hits=new Map()
     if(ids.length>1){
-      const order=['stella','clementine','lady','molly'].filter(id=>ids.includes(id))
+      const order=roster.lineup.filter(id=>ids.includes(id))
       for(const d of this.dogs){
         const x=(order.indexOf(d.id)-(order.length-1)/2)*(all?120:130)
         d.root=frame(x,0,x<0?47:x>0?132:73)
@@ -85,34 +88,55 @@ function settleIn(id,t,x){
   return dog
 }
 
-export function family(scene,t,view,withCat=true){
+function cats(scene,t,view,solo){
+  if(scene==='nap'){
+    const curl=smooth(3.37,8.36,t)
+    if(solo)Object.assign(view,{x:-11+11*curl,y:26-16*curl,z:8,width:201-46*curl,height:81-26*curl,elevation:13+22*curl})
+    const left=catScene('nap',Math.max(0,t-1.14))
+    const right=catScene('nap',t*.86+.36,{id:'clio'})
+    const offset=solo?44:98
+    left.root=frame(-offset,solo?0:23,-28)
+    right.root=frame(offset,solo?9:23,11)
+    return [left,right]
+  }
+  if(scene==='play'){
+    const left=smooth(2.41,4.31,t),right=smooth(8.65,10.73,t)
+    if(solo)Object.assign(view,{x:19*(left-right),y:27,z:0,width:319-39*(left+right),height:89,elevation:12})
+    return passYarn(t,solo?0:91)
+  }
+  const left=catScene('blink',t)
+  const right=catScene('blink',t*.81+1.46,{id:'clio'})
+  const offset=solo?23:58
+  left.root.origin.set(-offset,0,solo?0:17)
+  right.root=frame(offset,solo?0:17,109)
+  right.pose.headYaw=-right.pose.headYaw+3
+  right.pose.roll*=-1
+  if(solo)Object.assign(view,{x:0,y:25,z:8,width:102,height:67,elevation:7})
+  return [left,right]
+}
+
+export function family(scene,t,view,selection='all'){
+  if(selection==='cats')return cats(scene,t,view,true)
+  const all=selection==='all'
   const ids=['stella','lady','molly']
   if(scene==='nap'){
     const curl=smooth(5.6,9.53,t)
-    const spots=withCat?[-153,41,153]:[-115,0,115]
+    const spots=all?[-198,0,198]:[-115,0,115]
     const dogs=ids.map((id,i)=>settleIn(id,t,spots[i]))
-    Object.assign(view,{x:0,y:37-23*curl,width:(withCat?456:381)-45*curl,height:121-38*curl,elevation:11+18*curl})
-    if(!withCat)return dogs
-    const cat=catScene('nap',Math.max(0,t-1.14))
-    cat.root.origin.x=-57
-    cat.root.origin.z=23
-    return [...dogs,cat]
+    Object.assign(view,{x:0,y:37-23*curl,width:(all?551:381)-45*curl,height:121-38*curl,elevation:11+18*curl})
+    return all?dogs.concat(cats(scene,t,view,false)):dogs
   }
   if(scene==='play'){
     const dogs=ids.map((id,i)=>{
-      const x=(i-1)*(withCat?166:119)+(withCat&&i===1?54:0)
-      const yaw=[37,withCat?111:88,148][i]
+      const x=(i-1)*(all?168:119)
+      const yaw=[37,88,148][i]
       const dog=playPose(id,{x,yaw,run:0,leader:i===2,reply:i+1},t)
-      dog.pose.headPitch-=withCat?10:3
+      dog.pose.headPitch-=all?10:3
       dog.pose.headYaw+=(i?-1:1)*9*peak((t-3.4)/.87)
       return dog
     })
-    Object.assign(view,{x:0,y:36,z:0,width:withCat?449:361,height:129,elevation:11})
-    if(!withCat)return dogs
-    const cat=catScene('pounce',Math.min(7.5,t*.87))
-    cat.root.origin.x-=66
-    cat.root.origin.z+=23
-    return [...dogs,cat]
+    Object.assign(view,{x:0,y:36,z:all?45:0,width:all?456:361,height:129,elevation:all?17:11})
+    return all?dogs.concat(cats(scene,t,view,false)):dogs
   }
   if(scene==='point'){
     const [stella,molly]=duet(scene,t,view)
@@ -129,9 +153,6 @@ export function family(scene,t,view,withCat=true){
     Object.assign(view,{x:-28,width:413})
     return [stella,{id:'lady',pose:lady,root:frame(-95,0,39)},molly]
   }
-  const cat=catScene('blink',t)
-  cat.root.origin.x=-33
-  cat.root.origin.z=17
   const dogs=ids.map((id,i)=>{
     const pose=restPose()
     const side=i?-1:1
@@ -149,10 +170,10 @@ export function family(scene,t,view,withCat=true){
     pose.blink=blinkAt(t+i*.53,1.18,3.14,6.5)
     pose.open=(i===1?.08:.46)+.21*tilt
     pose.pant=Math.sin(t*[13,11.3,15][i]+i)
-    return {id,pose,root:frame([-97,31,96][i],0,yaw)}
+    return {id,pose,root:frame((i-1)*118,0,yaw)}
   })
-  Object.assign(view,{x:0,y:41,z:14,width:266,height:118,elevation:7.4})
-  return [...dogs,cat]
+  Object.assign(view,{x:0,y:41,z:14,width:312,height:118,elevation:7.4})
+  return dogs.concat(cats(scene,t,view,false))
 }
 
 export function duet(scene,t,view){

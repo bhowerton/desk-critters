@@ -9,7 +9,7 @@ import { playClip } from './play.js'
 import { StudioDogs, duet, family, portraitClip } from './studio.js'
 import { swatPose } from './swat.js'
 import pairing from '../desktop/pair.cjs'
-import { catClips, catScene } from './cat/scenes.js'
+import { catClips, catScene, clipsForCat, loafClip, yarnGame } from './cat/scenes.js'
 import roster from '../desktop/roster.cjs'
 
 const el=id=>document.getElementById(id)
@@ -31,6 +31,7 @@ function start(){
   const list=el('moments')
   const paths={
     blink:'M3 10q9 9 18 0M6 13l-1 3m7-1v3m6-5 1 3',
+    loaf:'M3 18c-2-6 2-10 7-9l1-5 4 3h2l4-3v9c0 4-4 6-8 6H4a2 2 0 0 1 0-4h5m5-4h.2m3.8 0h.2',
     stretch:'M3 16h18M5 13a7 7 0 0 1 14 0M12 2v2m-8 .5 1.5 1.7m14.5-1.7-1.5 1.7M7 20h10',
     wiggle:'M4 8q-4 4 0 8m16-8q4 4 0 8M7 13c-4-5 2-8 5-4 3-4 9-1 5 4l-5 5Z',
     care:'M5 14c-1-7 0-12 2-11l5 5 5-5c2-1 3 4 2 11q-1 6-7 7-6-1-7-7Zm5 1h4M12 15v2',
@@ -40,7 +41,7 @@ function start(){
     peek:'M5 20H3V4h18v16h-5M3 8h18M6 15q4-6 9 0-5 6-9 0ZM10.5 15h.1',
     chin:'M2 18h20M6 13a6 8 0 1 1 12 0q-1 4-6 4t-6-4ZM9 11h1m4 0h1'
   }
-  for(const {id,title,duration} of [...moments,catClips.find(c=>c.id==='blink')]){
+  for(const {id,title,duration} of [...moments,catClips.find(c=>c.id==='blink'),loafClip]){
     const b=document.createElement('button')
     b.dataset.scene=id
     b.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[id]+'"/></svg>'+
@@ -72,7 +73,7 @@ function start(){
     const top=Math.min(h*.17,document.querySelector('header').getBoundingClientRect().bottom+5)
     const bottom=document.querySelector('footer').getBoundingClientRect().top-8
     const available=Math.max(60,bottom-top)
-    const cat=pack.selection==='clementine'
+    const cat=roster.isCat(pack.selection)
     const height=mini?Math.min(available,(active&&!cat?framing(active.id,t).height:pack.height)*1.57):available
     const width=mini&&active?Math.min(w,pack.pair?495:310):w
     viewport={width,height,left:(w-width)/2,top:top+(available-height)*.55}
@@ -102,8 +103,8 @@ function start(){
       return
     }
     const view=framing(scene,time,live.id)
-    if(pack.selection==='clementine'){
-      const cat=catScene(scene,time,view,review==='face')
+    if(roster.isCat(pack.selection)){
+      const cat=catScene(scene,time,{id:live.id,view,portrait:review==='face'})
       if(review==='above')view.elevation=59
       if(!capture)view.viewport=viewport
       stage.draw(cat,view,angle)
@@ -125,14 +126,14 @@ function start(){
       if(mini) layout()
       view.viewport=viewport
     }
-    const frames=['all','dogs'].includes(pack.selection)?family(scene,time,view,pack.selection==='all'):
+    const frames=['all','dogs','cats'].includes(pack.selection)?family(scene,time,view,pack.selection):
       scene==='play'||pack.pair?duet(scene,time,view):{id:live.id,...sample(scene,time,false,live.id)}
     stage.draw(frames,view,angle)
   }
   resize()
   if(capture){
     const gl=canvas.getContext('webgl2')
-    const sequence=[[.3,'call',115],[4.82,'pet'],[7.8,'call',-114],[13,'act',live.id==='clementine'?'pounce':'outside']]
+    const sequence=[[.3,'call',115],[4.82,'pet'],[7.8,'call',-114],[13,'act',live.cat?'pounce':'outside']]
     let turned=false
     window.still=(name,time,angle)=>{
       if(name==='portrait'){
@@ -140,11 +141,14 @@ function start(){
         const state=sample('point',time)
         const look=smooth(7.91,8.74,time)*smooth(10.57,9.54,time)
         stage.draw(state,{x:39-7*look,y:61+look,z:21,height:42-5*look,width:56,elevation:1.5},angle)
-      } else if(name==='together'){
+      } else if(name==='yarn'){
+        const view={}
+        stage.draw(family('play',time,view,'cats'),view,angle)
+      } else if(name==='together'&&pack.selection!=='cats'){
         const view={}
         stage.draw(family(name,time,view),view,angle)
       } else if(name==='swat'){
-        const id=live.id==='clementine'?'lady':live.id
+        const id=live.cat?'lady':live.id
         const side=id==='molly'?-1:1
         const marks=pairing.swatMarks(id,{
           clementine:{x:-53*side,width:520,depth:0},[id]:{x:40*side,width:520}
@@ -179,7 +183,7 @@ function start(){
           current=live.update(Math.min(1/120,time-t),270)
         }
         current??=live.update(0,270)
-        stage.draw(current,{x:0,y:(live.id==='clementine'?35:57)-lift(time),z:0,height:152,width:270,elevation:6.1},angle)
+        stage.draw(current,{x:0,y:(live.cat?35:57)-lift(time),z:0,height:152,width:270,elevation:6.1},angle)
       } else if(name==='live'&&pack.pair) {
         const span=pack.span({width:innerWidth,height:innerHeight})
         while(pack.time<time)current=pack.update(Math.min(1/120,time-pack.time),span)
@@ -195,7 +199,7 @@ function start(){
           current=live.update(Math.min(1/120,time-live.time),250)
         }
         current??=live.update(0,250)
-        stage.draw(current,{x:0,y:live.id==='clementine'?26:54,z:0,height:143,width:260,elevation:8},angle)
+        stage.draw(current,{x:0,y:live.cat?26:54,z:0,height:143,width:260,elevation:8},angle)
       } else render(name,time,angle)
       if(gl.getError()!==gl.NO_ERROR) throw Error('WebGL render failed')
     }
@@ -223,8 +227,9 @@ function start(){
     toggle.classList.toggle('playing',value)
   }
   function choose(id){
-    const scenes=pack.selection==='clementine'?catClips:clips
-    active=id==='play'?playClip:id==='together'?portraitClip:scenes.find(c=>c.id===id)
+    const scenes=roster.isCat(pack.selection)?clipsForCat(pack.selection):clips
+    const game=['cats','all'].includes(pack.selection)?yarnGame:playClip
+    active=id==='play'?game:id==='together'?portraitClip:scenes.find(c=>c.id===id)
     if(!active)id='live'
     const extra=!!list.querySelector('[data-scene="'+id+'"]:not([hidden])')
     more.setAttribute('aria-pressed',String(extra))
@@ -323,7 +328,7 @@ function start(){
     if(id!==pack.selection)pack=new StudioDogs(id,seed)
     live=pack.dogs[0]
     updateTime()
-    const group=!!pack.pair,cat=id==='clementine'
+    const group=!!pack.pair,cat=roster.isCat(id)
     const name=roster.label(roster.selection(id))
     canvas.setAttribute('aria-label',name+' · Interactive desktop companion'+(group?'s':''))
     const touch=matchMedia('(pointer:coarse)').matches
@@ -333,8 +338,8 @@ function start(){
     for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.dog===id))
     document.querySelector('nav').classList.toggle('paired',group)
     more.hidden=group
-    const scenes=group?['live','play',id==='all'?'together':'point','nap']:
-      cat?['live',...catClips.map(c=>c.id)]:
+    const scenes=group?['live','play',id==='all'||id==='cats'?'together':'point','nap']:
+      cat?['live',...clipsForCat(id).map(c=>c.id)]:
       ['live','welcome',id==='molly'?'point':id==='lady'?'belly':'stare','nap','outside',...moments.map(m=>m.id)]
     for(const b of choices)b.hidden=!scenes.includes(b.dataset.scene)
     const stretch=list.querySelector('[data-scene=stretch]')

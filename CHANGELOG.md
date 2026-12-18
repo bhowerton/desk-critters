@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Meet Clio, a calico with green eyes and a banded tail. Choose Loaf and watch to see her tuck in her paws and track a sound. If you already have a saved selection, add her under Settings → Pets on screen.
+- Choose Cats in Studio to play with yarn, pose for a portrait or settle in for a nap together.
+
 ## 0.8.0
 
 - Meet Lady, a brindle dog with spotted white socks and a feathery tail. Give her a belly rub or watch her fall asleep with her chin on her paws.

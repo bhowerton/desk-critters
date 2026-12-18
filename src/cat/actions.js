@@ -5,7 +5,7 @@ import { stand, sit, anchor, blendCat, blendTail, wrapTail, slowBlink, balanceTa
 const {sin,cos,PI}=Math
 const hold=(t,a,b,c,d)=>smooth(a,b,t)*smooth(d,c,t)
 
-export function loaf(t){
+export function loaf(t,clio=false){
   const p=stand(t)
   p.hip.set(-11.65,8.24,0)
   p.mid.set(-.53,8.3,0)
@@ -21,6 +21,10 @@ export function loaf(t){
     g.angle=front?77:85
     g.knee.set(front?4.04:-2.93,front?3.04:7.49,s*(front?5.82:8.15))
     g.fold=1
+    if(front&&clio){
+      g.foot.set(12.52,1.56,2.66*s)
+      g.turn=-9*s
+    }
   }
   return p
 }
@@ -63,10 +67,9 @@ export function curled(t){
   return p
 }
 
-export function nap(t){
+function settleLoaf(t,clio){
   const down=smooth(.29,2.03,t)
-  const turn=smooth(2.44,4.77,t)
-  const folded=loaf(t)
+  const folded=loaf(t,clio)
   const p=blendCat(stand(t),folded,down,wrapTail)
   p.headYaw=22*down
   p.blink=.48*slowBlink(t,1.95,.94)
@@ -76,6 +79,35 @@ export function nap(t){
     g.foot=anchor(feet[i]).lerp(folded.legs[i].foot,u)
     g.foot.y+=1.72*sin(u*PI)
   }
+  return p
+}
+
+// A sound catches Clio's ear first. Her eyes follow it across the
+// window, then her chin comes down and only the tail tip keeps moving.
+export function watch(t){
+  const p=settleLoaf(t,true)
+  const down=smooth(.38,2.21,t)
+  const alert=hold(t,2.42,3.13,5.15,6.49)
+  const track=hold(t,3.7,4.88,5.61,6.91)
+  const tip=peak((t-3.29)/.24)+.67*peak((t-3.68)/.28)+.52*peak((t-7.17)/.34)
+  p.breath=sin(t*1.93)
+  p.head.add(V(-.86*alert,1.69*alert+.24*p.breath,.74*track))
+  p.headYaw=down*39-24*alert+43*track
+  p.headPitch=-7*down+21*alert+2*track+.72*p.breath
+  p.roll=-9*alert+15*track
+  p.lookX=-.17*peak((t-2.48)/.29)+.17*peak((t-3.84)/.48)
+  p.lookY=.12*peak((t-2.55)/.39)
+  p.pupil=.34+.32*alert
+  p.earL=11*down+29*peak((t-2.27)/.17)-8*alert
+  p.earR=14*down+24*peak((t-4.16)/.19)+13*peak((t-7.93)/.14)
+  p.blink=Math.max(p.blink,.58*slowBlink(t,1.77,.69),slowBlink(t,6.79,1.59),.33*smooth(7.67,8.62,t))
+  p.tail.at(-1).add(V(-1.5*tip,1.66*tip,2.62*tip))
+  return p
+}
+
+export function nap(t,clio=false){
+  const p=settleLoaf(t,clio)
+  const turn=smooth(2.44,4.77,t)
   const bed=curled(t)
   const paw=bed.legs[1]
   const tuck=smooth(4.13,5.64,t)
@@ -91,7 +123,7 @@ export function nap(t){
   return p
 }
 
-export function knead(t){
+export function knead(t,clio=false){
   const p=stand(t)
   const w=smooth(.19,1.36,t)
   const press=hold(t,1.08,1.73,5.65,6.2)
@@ -124,7 +156,7 @@ export function knead(t){
       g.angle+=26*w
     }
   }
-  return blendCat(p,loaf(t),smooth(6.01,7.48,t))
+  return blendCat(p,loaf(t,clio),smooth(6.01,7.48,t))
 }
 
 export function stretch(t){
@@ -165,12 +197,12 @@ export function stretch(t){
   return p
 }
 
-export function blink(t){
-  const p=sit(t)
+export function blink(t,clio=false){
+  const p=sit(t,clio)
   const glance=hold(t,.06,.67,1.25,1.84)
   const lean=hold(t,1.94,2.67,3.33,4.21)
   p.headYaw=22-21*glance+6*lean
-  p.headPitch=1+4*glance+11*lean+1.1*p.breath
+  p.headPitch=(clio?-5:1)+4*glance+11*lean+1.1*p.breath
   p.roll=8*glance-13*lean
   p.head.add(V(.45*lean,.24*p.breath+.57*lean,.53*lean))
   p.lookX=-.092*glance
@@ -181,8 +213,8 @@ export function blink(t){
   return p
 }
 
-export function groom(t){
-  const p=sit(t)
+export function groom(t,clio=false){
+  const p=sit(t,clio)
   const wash=hold(t,.38,1.36,6.98,7.87)
   const cycle=(t-.94)%2.99
   const swipe=hold(cycle,1.43,2.04,2.34,2.92)*wash
@@ -244,6 +276,14 @@ function leapTravel(t){
   return leapDistance-speed*.5*Math.max(0,stop-t)**2/(stop-touch)
 }
 
+export const passTime=6.24
+export function yarnPath(t){
+  const flick=smooth(2.77,3.06,t)
+  const roll=1-(1-smooth(4.82,passTime,t))**2.35
+  const hop=2.33*sin(PI*roll)+.68*sin(PI*flick)
+  return V(62-6*smooth(.24,.98,t)+2.53*flick+22.3*roll,3.48+hop,4.32+3.67*roll)
+}
+
 export function pounce(t){
   const p=stand(t)
   const watch=hold(t,.21,.52,5.6,6.63)
@@ -257,10 +297,8 @@ export function pounce(t){
   const wiggle=hold(t,1.37,1.75,2.22,2.38)*sin(18.9*t)
   const load=peak((t-2.28)/.11)
   const travel=leapTravel(t)
-  const flick=smooth(2.77,3.06,t)
-  const roll=1-(1-smooth(4.82,6.24,t))**2.35
-  const x=62-6*smooth(.24,.98,t)+2.53*flick+22.3*roll
-  const hop=2.33*sin(PI*roll)+.68*sin(PI*flick)
+  const position=yarnPath(t)
+  const x=position.x
 
   p.hip.x-=2.5*low+1.7*air-1.24*land
   p.hip.y=springHeight(t,22.34-6.1*crouch-1.44*load,24.5,25.1,11.76,.245)+10.58*rise
@@ -272,7 +310,7 @@ export function pounce(t){
   p.head.set(19.68+1.43*low+3.66*air+2.11*bat,
     p.shoulder.y+9.9-4*watch-3.58*low-2.33*land-1.78*air,1.13*watch+1.14*bat)
   p.headYaw=11-7*watch+14*land+12*bat
-  const aim=Math.atan2(3.48+hop-p.head.y,Math.max(5,x-travel-p.head.x))/rad
+  const aim=Math.atan2(position.y-p.head.y,Math.max(5,x-travel-p.head.x))/rad
   p.headPitch=mix(1,aim*.69,watch)
   p.roll=11*peak((t-.57)/.31)-8*bat
   p.pupil=.34+.63*watch
@@ -316,7 +354,8 @@ export function pounce(t){
       g.toe=-39*swing
     }
   }
-  const ball={name:'yarn',position:V(x-travel,3.48+hop,4.32+3.67*roll),spin:(62-x)/3.48,
+  position.x-=travel
+  const ball={name:'yarn',position,spin:(62-x)/3.48,
     size:hold(t,.04,.39,6.26,6.94)}
   return {pose:p,travel,ball}
 }

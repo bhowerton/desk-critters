@@ -63,11 +63,13 @@ section+section { margin-top:12px }
 .pets .row button:enabled:hover { text-decoration:underline }
 .pets .row button:disabled { color:var(--muted); opacity:.62; cursor:default }
 #petsTitle { margin-right:auto; font-weight:550 }
-#roster { display:grid; grid-template-columns:1fr 1fr; gap:7px; padding-bottom:13px }
+#roster { display:grid; grid-template-columns:repeat(6,1fr); gap:7px; padding-bottom:13px }
 #roster button {
+  grid-column:span 2;
   display:flex; align-items:center; gap:9px; padding:8px 10px; border-radius:8px;
   border:1px solid var(--line); background:var(--bg); font-weight:500;
 }
+#roster button[data-cat] { grid-column:span 3 }
 #roster button::before,#portraits input {
   content:""; width:15px; height:15px; border:1px solid var(--muted); border-radius:50%;
 }
@@ -104,7 +106,7 @@ input:disabled { opacity:.55; cursor:default }
 .intro { display:flex; align-items:center; gap:12px; margin:0 0 18px }
 #welcome h1 { font-size:22px; letter-spacing:-.6px; margin:0 }
 #welcome p { margin:3px 0 0; text-align:left; font-size:13px }
-#portraits { display:grid; grid-template-columns:repeat(4,1fr); gap:10px }
+#portraits { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:10px }
 #portraits label {
   overflow:hidden; border-radius:13px; border:2px solid var(--line); background:var(--surface);
 }

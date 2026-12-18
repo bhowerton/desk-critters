@@ -55,10 +55,12 @@ function welcome(names,options){
 }
 
 // Build these once so a state update keeps keyboard focus on the same pet.
-function petButtons(names){
-  for(const [id,name] of Object.entries(names)){
+function petButtons(names,catIds){
+  for(const id of [...Object.keys(names).filter(id=>!catIds.includes(id)),...catIds]){
+    const name=names[id]
     const toggle=document.createElement('button')
     toggle.dataset.pet=id
+    if(catIds.includes(id))toggle.dataset.cat=''
     toggle.textContent=name
     toggle.onclick=()=>controls.change('pet',id)
     $('roster').append(toggle)
@@ -153,17 +155,17 @@ function updatePanel(u,mode){
   }[mode]
 }
 
-controls.onState(({options:o,focus,names,displays,display,downloadsUnavailable,update},page)=>{
+controls.onState(({options:o,focus,names,catIds,displays,display,downloadsUnavailable,update},page)=>{
   if(page)show(page)
   if(!$('welcome').hidden)return welcome(names,o)
   updatePanel(update,o.updates)
   if(page&&o.passThrough)document.querySelector('details').open=true
   const ids=o.dogs
   const multiple=ids.length>1
-  const cat=focus==='clementine'
-  const dogCount=ids.length-Number(ids.includes('clementine'))
+  const cat=catIds.includes(focus)
+  const dogCount=ids.filter(id=>!catIds.includes(id)).length
   const name=names[focus]||''
-  if(!$('roster').childElementCount)petButtons(names)
+  if(!$('roster').childElementCount)petButtons(names,catIds)
   for(const button of all('[data-pet]'))button.setAttribute('aria-pressed',ids.includes(button.dataset.pet))
   $('showAll').disabled=ids.length===$('roster').childElementCount
   $('hideAll').disabled=!ids.length
@@ -174,10 +176,11 @@ controls.onState(({options:o,focus,names,displays,display,downloadsUnavailable,u
   $('dogsTogether').hidden=dogCount<2||cat
   $('groupPoint').hidden=!ids.includes('molly')
   $('soloPoint').hidden=focus!=='molly'||dogCount>1
-  for(const button of all('[data-cat]'))button.hidden=!cat
+  for(const button of all('#activities [data-cat]'))button.hidden=!cat
   for(const button of all('[data-dog]'))button.hidden=cat
   document.querySelector('[data-action=stare]').hidden=focus!=='stella'
   document.querySelector('[data-action=belly]').hidden=focus!=='lady'
+  document.querySelector('[data-action=loaf]').hidden=focus!=='clio'
   document.querySelector('[data-action=stretch]').textContent=cat?'Big stretch':'Stretch and yawn'
   document.querySelector('[data-action=nap]').textContent=cat?'Curl up':'Take a nap'
   document.querySelector('[data-action=pet]').textContent='Pet '+name

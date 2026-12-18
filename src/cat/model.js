@@ -6,6 +6,7 @@ import { feet } from '../legs.js'
 import { catHead } from './head.js'
 import { catLeg } from './legs.js'
 import { rings, tabby } from './markings.js'
+import { bands, saddle } from './calico.js'
 import { scale } from './pose.js'
 
 const {cos,sin,atan2,hypot}=Math
@@ -38,7 +39,7 @@ function collar(mesh,palette,chain){
   }
 }
 
-function tail(mesh,palette){
+function tail(mesh,palette,paint){
   const count=16, length=38
   const chain=Array.from({length:count+1},(_,i)=>{
     const d=length*i/count
@@ -47,7 +48,7 @@ function tail(mesh,palette){
   mesh.loft([[0,0,1.29,1.25],[2,0,2.13,2.12],[6,0,2.36,2.36],
     [13,0,2.34,2.34],[20,0,2.29,2.29],[28,0,2.2,2.2],
     [34,0,2.04,2.04],[36.66,0,1.76,1.76],[37.66,0,1.14,1.14],[38,0,.07,.07]],{
-    rows:104,sides:28,color:rings,weights:p=>jointsAt(chain,p.x),
+    rows:104,sides:28,color:paint,weights:p=>jointsAt(chain,p.x),
     fur:.78,comb:V(1),density:20
   })
   return (p,base)=>{
@@ -75,14 +76,18 @@ const outline=[
   [19,9.14,7.87],[22,8.81,7.52],[24,8.46,7.08],[26,7.99,6.59],
   [28.51,6.73,6.02],[31.56,5.87,5.71],[34.8,5.31,5.36],[37,4.37,4.36],[39,.05,.05]
 ]
-function spine(mesh,palette){
+function spine(mesh,palette,clio){
   const chain=[0,6,12,18,24,27.3,30.6,34,37].map(d=>[d,new Joint(palette,V(d))])
-  mesh.loft(outline.map(([d,h,w])=>[d,0,h,w]),{
-    rows:93,sides:68,color:tabby,weights:p=>jointsAt(chain,p.x),
+  const profile=outline.map(([d,h,w])=>{
+    const fullness=clio?smooth(-8,3,d)*smooth(33,18,d):0
+    return [d,.24*fullness,h+.38*fullness,w+1.01*fullness]
+  })
+  mesh.loft(profile,{
+    rows:93,sides:68,color:clio?saddle:tabby,weights:p=>jointsAt(chain,p.x),
     fur:p=>.94+.39*smooth(-1,-6,p.y),comb:V(-1,-.5),density:21
   })
-  const necklace=collar(mesh,palette,chain)
-  const moveTail=tail(mesh,palette)
+  const necklace=clio?null:collar(mesh,palette,chain)
+  const moveTail=tail(mesh,palette,clio?bands:rings)
   return p=>{
     const {hip,mid,shoulder,head}=p
     const midpoint=(a,b,c)=>between(a,b).addScaledVector(toward(c,b),.07)
@@ -99,7 +104,7 @@ function spine(mesh,palette){
       const breath=p.breath*.026*smooth(0,15,d)*smooth(34,21,d)
       joint.set(points[i],rotation,V(1,1+breath,1+breath))
       rotations.push(rotation)
-      if(i===chain.length-1)necklace(p,yaw,slope)
+      if(i===chain.length-1)necklace?.(p,yaw,slope)
     }
     moveTail(p,chain[0][1].place(V(-6.56,3.77)))
     p.back=rotations[0]
@@ -107,15 +112,16 @@ function spine(mesh,palette){
   }
 }
 
-export function makeCat(density){
+export function makeCat(density,id='clementine'){
+  const clio=id==='clio'
   const palette=[],volumes=Array.from({length:12},()=>new THREE.Vector4())
-  const mesh=new Sculpt(density)
-  const moveBody=spine(mesh,palette)
-  const legs=feet.map(leg=>catLeg(mesh,palette,leg))
-  const head=catHead(mesh,palette)
+  const mesh=new Sculpt(density,clio?.48:1)
+  const moveBody=spine(mesh,palette,clio)
+  const legs=feet.map(leg=>catLeg(mesh,palette,leg,clio))
+  const head=catHead(mesh,palette,clio)
   const group=new THREE.Group()
   group.scale.setScalar(scale)
-  group.add(mesh.build(coat(palette,volumes,false,true)),head.eyes)
+  group.add(mesh.build(coat(palette,volumes,false,!clio)),head.eyes)
   function pose(p){
     moveBody(p)
     head.update(p)
@@ -133,5 +139,5 @@ export function makeCat(density){
     sphere(11,frames[1].foot,1.95)
     return {hip:p.hip,shoulder:p.shoulder,head:p.head,legs:frames}
   }
-  return {id:'clementine',group,pose}
+  return {id,group,pose}
 }

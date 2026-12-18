@@ -21,7 +21,9 @@ export const habits={
   lady:{pace:.91,rest:1.19,sit:.82,trot:.12,first:[9.1,13.6],stretch:[19,35],breath:3.94,
     gestures:['look','look','listen','sniff','wag','wag','pant']},
   clementine:{pace:1.02,rest:1,sit:.66,trot:.22,first:[4.5,11.3],breath:2.63,
-    gestures:['look','look','listen','flick']}
+    gestures:['look','look','listen','flick']},
+  clio:{pace:.87,rest:1.32,sit:.89,trot:.11,first:[12.5,17.2],breath:3.31,
+    gestures:['listen','flick','look','listen','flick']}
 }
 
 // Draw at the boundaries of small actions, then ease through them. The two
