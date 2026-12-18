@@ -1,7 +1,7 @@
 import { frame, atWorld, atLocal } from '../gait.js'
-import { stand, scale, catScale } from './pose.js'
+import { stand, scale, catScale, fitCat, extraLength } from './pose.js'
 import { nap, stretch, knead, blink, groom, pounce, watch, lounge, passTime, yarnPath } from './actions.js'
-import { V, smooth, peak } from '../math.js'
+import { V, smooth, peak, rad } from '../math.js'
 
 export const catClips=[
   {id:'pounce',title:'Pounce',duration:7.5,heading:9},
@@ -24,7 +24,7 @@ export function catScene(scene,t,{id='clementine',view,portrait}={}){
   const action=scene==='pounce'?pounce(t):null
   const clip=clipsForCat(id).find(c=>c.id===scene)
   const render=clip||scene==='stand'?actions[scene]:blink
-  const pose=action?.pose??render(t,clio)
+  const pose=fitCat(action?.pose??render(t,clio),id)
   const root=frame(0,0,clip?.heading??0)
   if(action)root.origin=atWorld(root,V(action.travel*size))
   if(view){
@@ -58,6 +58,8 @@ export function catScene(scene,t,{id='clementine',view,portrait}={}){
     }
     if(id==='blueboy'){
       for(const k of ['x','y','z','height','width'])view[k]*=size/scale
+      const bias=scene==='pounce'||scene==='blink'?1:.5
+      view.x-=extraLength(id)*size*bias*Math.cos(root.yaw*rad)
       if(scene!=='lounge'){
         view.height*=1.09
         view.width*=1.09

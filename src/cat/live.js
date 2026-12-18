@@ -1,7 +1,7 @@
 import { V, Y, clamp, mix, smooth, peak, rad } from '../math.js'
 import { frame, atLocal, atWorld } from '../gait.js'
 import { Companion, plan } from '../live.js'
-import { stand, sit, blendCat, scale, catScale, slowBlink } from './pose.js'
+import { stand, sit, blendCat, scale, catScale, slowBlink, fitCat } from './pose.js'
 import { leapDistance, loaf } from './actions.js'
 import { clipsForCat, catScene } from './scenes.js'
 import { catStride, CatCarry, changeStance } from './gait.js'
@@ -135,7 +135,7 @@ export class Cat extends Companion {
       // diagonal underneath her first, then reposition the supporting pair.
       const feet=p.legs.map(g=>g.foot.clone())
       m.first??=feet[0].y+feet[3].y>feet[1].y+feet[2].y
-      const rest=stand(idleTime)
+      const rest=fitCat(stand(idleTime),this.id)
       const stop=m.route(m.stopAt*m.rate)
       blendCat(p,rest,brake)
       for(const [i,g] of p.legs.entries()){
@@ -271,7 +271,8 @@ export class Cat extends Companion {
     this.time+=dt
     this.sinceTouch+=dt
     this.halfWidth=width/2
-    const edge=Math.max(4,this.halfWidth-56*this.scale/scale)
+    // Leave room behind Blue Boy for the full plume when he crouches.
+    const edge=Math.max(4,this.halfWidth-(this.id==='blueboy'?106:56))
     if(this.match?.waiting)return this.together(now)
     if(this.scene)return this.perform(dt)
     this.decide(edge)
@@ -283,11 +284,11 @@ export class Cat extends Companion {
     }
     if(this.free&&!this.loaf&&t>this.sitAt)this.seat=Math.min(1,this.seat+dt*.98*this.pace)
     const idle=this.idle.sample(t)
-    const p=stand(idle.time)
+    const p=fitCat(stand(idle.time),this.id)
     const moving=this.motion?this.travel(p,dt,idle.time):0
     if(!this.motion?.trip)this.root.origin.x=clamp(this.root.origin.x,-edge,edge)
-    if(this.seat)changeStance(p,sit(idle.time,this.clio),this.seat)
-    if(this.loaf)changeStance(p,loaf(idle.time,this.clio),this.loaf)
+    if(this.seat)changeStance(p,fitCat(sit(idle.time,this.clio),this.id),this.seat)
+    if(this.loaf)changeStance(p,fitCat(loaf(idle.time,this.clio),this.id),this.loaf)
     p.breath=idle.breath
     this.look(p,dt,moving,idle)
     this.respond(p,dt,moving)

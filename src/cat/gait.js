@@ -2,7 +2,7 @@ import { V, between, clamp, mix, peak, rad, smooth, tau } from '../math.js'
 import { atLocal, atWorld } from '../gait.js'
 import { feet } from '../legs.js'
 import { Carry } from '../carry.js'
-import { anchor, stand, blendCat, balanceTail, blendTail, wrapTail, lengths } from './pose.js'
+import { anchor, stand, blendCat, balanceTail, blendTail, wrapTail, lengths, fitCat } from './pose.js'
 
 const {sin,cos}=Math
 
@@ -61,12 +61,12 @@ export function catStride(p,route,cycles,{amplitude:w,trot,scale}){
     i=>trail*(.24+.19*i)+(3+1.36*i)*sin(phase*.48-i*.53))
   p.tail=blendTail(idle,p.tail,w)
   const stance=trot?.455:.614
-  function footprint(def,cycle,f){
+  function footprint(def,home,cycle,f){
     const last=route(cycle-.12),next=route(cycle+.12)
     const pace=smooth(.47,7.44,next.origin.distanceTo(last.origin))
     const arc=clamp((next.yaw-last.yaw)/11.52,-1,1)
-    const a=anchor(def)
-    a.x=mix(a.x,def.front?12.22:-12.16,pace)
+    const a=home.clone()
+    a.x+=pace*((def.front?12.22:-12.16)-anchor(def).x)
     a.z-=def.s*pace*(def.front?.82:.93)
     // The inside paw takes the shorter radius. Leave a lane for the
     // outside paw to swing around it during an about-face.
@@ -80,13 +80,14 @@ export function catStride(p,route,cycles,{amplitude:w,trot,scale}){
     const center=Math.floor(cycles-offset+stance*.5)+offset
     const u=clamp((cycles-center-stance*.5)/(1-stance))
     const before=route(center),after=route(center+1)
-    const a=footprint(def,center,before),b=footprint(def,center+1,after)
+    const home=g.foot
+    const a=footprint(def,home,center,before),b=footprint(def,home,center+1,after)
     const swing=sin(u*Math.PI)*Math.min(1,a.distanceTo(b)/12)
     const fraction=smooth(0,1,u)
     g.foot=atLocal(now,between(a,b,fraction)).divideScalar(scale)
     g.foot.y+=swing*(trot?4.64:2.68)*(1.21-.42*u)
     g.foot.z+=s*swing*(front?.44:1.27)
-    const dx=g.foot.x-anchor(def).x
+    const dx=g.foot.x-home.x
     const yaw=mix(before.yaw,after.yaw,fraction)-now.yaw
     g.yaw=yaw*.55
     g.turn+=yaw-g.yaw
@@ -94,7 +95,7 @@ export function catStride(p,route,cycles,{amplitude:w,trot,scale}){
     g.angle+=clamp(dx*(front?2.05:1.62),-26,26)-swing*(front?23:14)
     const glide=clamp(dx*(front?.27:.14),-2.76,2.76)
     g.shift.add(V(glide,1.11*swing-.041*Math.abs(dx),
-      clamp((g.foot.z-anchor(def).z)*.29,-1.56,1.56)))
+      clamp((g.foot.z-home.z)*.29,-1.56,1.56)))
   }
   return now
 }
@@ -132,6 +133,7 @@ export class CatCarry extends Carry {
       g.toe=-52+6*wave-11*flex
       g.roll=-3*s+trail*lateral.z*2
     }
+    fitCat(p,from.id)
     blendCat(p,from.pose,1-pickup)
     blendCat(p,base.pose,land)
     const settle=pickup*smooth(.7,1,land)*peak((this.fall-duration*.91)/.076)

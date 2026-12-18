@@ -12,7 +12,7 @@ import { smooth, peak } from './math.js'
 import pairing from '../desktop/pair.cjs'
 import roster from '../desktop/roster.cjs'
 
-const widths={all:820,dogs:464,both:312,cats:425,lady:217,molly:210,blueboy:227}
+const widths={all:820,dogs:464,both:312,cats:425,lady:217,molly:210,blueboy:288}
 
 // Studio shares a single camera and clock. Use the same meeting and
 // interruption protocol as the separate transparent desktop windows.

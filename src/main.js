@@ -134,6 +134,7 @@ function start(){
   resize()
   if(capture){
     const gl=canvas.getContext('webgl2')
+    const large=live.id==='blueboy'
     const sequence=[[.3,'call',115],[4.82,'pet'],[7.8,'call',-114],[13,'act',live.cat?'pounce':'outside']]
     let turned=false
     window.still=(name,time,angle)=>{
@@ -159,22 +160,23 @@ function start(){
           {x:side*(4+29*step),y:36,z:0,height:112,width:271+55*step,elevation:7},angle)
       } else if(name==='walk'){
         // Exercise the live gait with a walk, an about-face and a trot.
+        const width=large?352:276
         if(!current){
           live.root.origin.x=-68
           live.wish={x:68,trot:false}
-          current=live.update(0,276)
+          current=live.update(0,width)
         }
         while(live.time<time){
           if(!turned&&live.time>4.97){
             turned=true
             live.wish={x:-68,trot:true}
           }
-          current=live.update(Math.min(1/120,time-live.time),276)
+          current=live.update(Math.min(1/120,time-live.time),width)
         }
-        const large=live.id==='blueboy'
         stage.draw(current,{x:current.root.origin.x*.6,y:large?37:29,z:0,height:large?105:91,width:large?245:211,elevation:8},angle)
       } else if(name==='carry'){
         // Replay a pickup, reversal, pause and release on the live rig.
+        const width=large?352:270
         const lift=t=>16*smooth(.55,1.24,t)*smooth(4.36,3.74,t)
         while(live.time<time){
           const t=live.time
@@ -182,9 +184,9 @@ function start(){
             const x=-5+69*smooth(.55,1.21,t)-122*smooth(1.35,2.24,t)+89*smooth(2.22,2.93,t)
             live.relocate(x,0,t<4.36,{x,y:-lift(t)})
           }
-          current=live.update(Math.min(1/120,time-t),270)
+          current=live.update(Math.min(1/120,time-t),width)
         }
-        current??=live.update(0,270)
+        current??=live.update(0,width)
         stage.draw(current,{x:0,y:(live.cat?35:57)-lift(time),z:0,height:152,width:270,elevation:6.1},angle)
       } else if(name==='live'&&pack.pair) {
         const span=pack.span({width:innerWidth,height:innerHeight})
@@ -193,15 +195,16 @@ function start(){
         stage.draw(current,{x:0,y:pack.center,z:0,height:pack.height,width:span,elevation:8},angle)
       } else if(name==='live') {
         // Fixed-step replay for reviewing changes of direction at desktop size.
+        const width=large?pack.width:250
         while(live.time<time){
           if(sequence.length&&sequence[0][0]<=live.time) {
             const [,fn,x]=sequence.shift()
             live[fn](x)
           }
-          current=live.update(Math.min(1/120,time-live.time),250)
+          current=live.update(Math.min(1/120,time-live.time),width)
         }
-        current??=live.update(0,250)
-        stage.draw(current,{x:0,y:live.cat?26:54,z:0,height:143,width:260,elevation:8},angle)
+        current??=live.update(0,width)
+        stage.draw(current,{x:0,y:live.cat?26:54,z:0,height:143,width:width+10,elevation:8},angle)
       } else render(name,time,angle)
       if(gl.getError()!==gl.NO_ERROR) throw Error('WebGL render failed')
     }

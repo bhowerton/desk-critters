@@ -3,8 +3,27 @@ import { feet } from '../legs.js'
 
 export const scale=1.18
 export const catScale=id=>id==='blueboy'?1.56:scale
+export const extraLength=id=>id==='blueboy'?3.8:0
 export const lengths=front=>front?[8.65,9.72,3.15]:[11.1,10.85,7.28]
 export const anchor=({front,s})=>V(front?12.9+s*.97:-14.32-s*1.13,1.49,s*(front?3.89:4.78))
+
+// Fit a fresh pose before blending it or planting any feet. Keep the
+// shoulders and reaching paws on their marks. In a tight curl some of
+// the extra back length goes into the arc around the sleeping face.
+export function fitCat(p,id){
+  const length=extraLength(id)
+  if(!length)return p
+  const back=length*(1-.5*p.curl)
+  p.hip.x-=back
+  p.mid.x-=back/2
+  p.mid.z-=length*.32*p.curl
+  for(const [i,g] of p.legs.entries())if(!feet[i].front){
+    g.foot.x-=back
+    g.knee.x-=back
+  }
+  for(const v of p.tail)v.x-=back
+  return p
+}
 
 // Steer from the sacrum, keeping the length of the tail constant as it
 // counterbalances a turn or trails a jump. The tip can skim the floor.
