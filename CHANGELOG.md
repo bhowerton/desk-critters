@@ -1,10 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.9.0
 
-- Meet Clio, a calico with green eyes and a banded tail. Choose Loaf and watch to see her tuck in her paws and track a sound. If you already have a saved selection, add her under Settings → Pets on screen.
-- Meet Blue Boy, a large silver-gray Maine Coon with a blue star tag. Choose Lounge to see him stretch out a paw and tilt his head. Add him to an existing selection under Settings → Pets on screen.
-- Choose Cats in Studio to watch Blue Boy reach for the yarn as Clio and Clementine pass it back and forth. All three cats can also pose for a portrait or settle in for a nap together.
+- Meet Blue Boy, a large silver-gray Maine Coon with a full ruff and a blue star tag. Choose Lounge to see him stretch out a paw and tilt his head.
+- Meet Clio, a green-eyed calico with a banded tail. Choose Loaf and watch to see her tuck in her white paws and turn an ear toward a sound.
+- In Studio, choose Cats → Play together to watch Blue Boy reach for the yarn as Clio and Clementine pass it back and forth. All three cats can also pose for a portrait or settle in for a nap together.
+- If you already have a saved selection, add Blue Boy or Clio under Settings → Pets on screen.
+- We removed the “Notice new downloads” setting. Desk Critters no longer watches your Downloads folder.
 
 ## 0.8.0
 
