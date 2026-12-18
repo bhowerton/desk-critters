@@ -1,6 +1,6 @@
 import { frame, atWorld, atLocal } from '../gait.js'
-import { stand, scale } from './pose.js'
-import { nap, stretch, knead, blink, groom, pounce, watch, passTime, yarnPath } from './actions.js'
+import { stand, scale, catScale } from './pose.js'
+import { nap, stretch, knead, blink, groom, pounce, watch, lounge, passTime, yarnPath } from './actions.js'
 import { V, smooth, peak } from '../math.js'
 
 export const catClips=[
@@ -13,29 +13,34 @@ export const catClips=[
 ]
 
 export const loafClip={id:'loaf',title:'Loaf and watch',duration:8.8,heading:34}
-const clioClips=[...catClips,loafClip]
-export const clipsForCat=id=>id==='clio'?clioClips:catClips
-const actions={nap,stretch,knead,stand,blink,groom,loaf:watch}
+export const loungeClip={id:'lounge',title:'Lounge',duration:10.4,heading:49}
+const special={clio:[...catClips,loafClip],blueboy:[...catClips,loungeClip]}
+export const clipsForCat=id=>special[id]??catClips
+const actions={nap,stretch,knead,stand,blink,groom,loaf:watch,lounge}
 
 export function catScene(scene,t,{id='clementine',view,portrait}={}){
   const clio=id==='clio'
+  const size=catScale(id)
   const action=scene==='pounce'?pounce(t):null
   const clip=clipsForCat(id).find(c=>c.id===scene)
-  const pose=action?.pose??(clip||scene==='stand'?actions[scene]:blink)(t,clio)
+  const render=clip||scene==='stand'?actions[scene]:blink
+  const pose=action?.pose??render(t,clio)
   const root=frame(0,0,clip?.heading??0)
-  if(action)root.origin=atWorld(root,V(action.travel*scale))
+  if(action)root.origin=atWorld(root,V(action.travel*size))
   if(view){
     Object.assign(view,{x:-6,y:25,z:0,height:72,width:115,elevation:8})
-    if(scene==='stretch')Object.assign(view,{x:-3,y:29,height:79})
+    if(scene==='stretch')Object.assign(view,{x:-3,y:31,height:79})
     if(scene==='nap'){
       const curl=smooth(.4,5.76,t)
       root.yaw-=41*smooth(2.1,6.32,t)
-      Object.assign(view,{x:-6+8*curl,y:25-16*curl,z:4*curl,
+      Object.assign(view,{x:-6+8*curl,y:25-16*curl+3*smooth(1.48,.25,t),z:4*curl,
         height:72-19*curl,width:115-45*curl,elevation:11+26*curl})
     }
     if(scene==='pounce'){
       const run=smooth(2.14,3.49,t)
-      Object.assign(view,{x:6+31*run,y:21,z:5,height:71,width:151-14*run,elevation:11})
+      // Leave room above the tail before the crouch and when it rises again.
+      const upright=smooth(1.52,.44,t)+smooth(6.01,7.13,t)
+      Object.assign(view,{x:6+31*run,y:21+9.5*upright,z:5,height:71+8*upright,width:151-14*run,elevation:11})
     }
     if(scene==='groom')Object.assign(view,{x:0,y:24,height:64,width:69})
     if(scene==='blink')Object.assign(view,{x:3,y:34,height:44,width:52,elevation:4})
@@ -47,9 +52,22 @@ export function catScene(scene,t,{id='clementine',view,portrait}={}){
       const down=smooth(.79,1.75,t)
       Object.assign(view,{x:-10+9*down,y:28-11*down,height:80-25*down,width:121-17*down,elevation:10})
     }
+    if(scene==='lounge'){
+      const down=smooth(.3,2.64,t)
+      Object.assign(view,{x:-7+10*down,y:29-13*down,z:8*down,height:91-30*down,width:117-28*down,elevation:12+3*down})
+    }
+    if(id==='blueboy'){
+      for(const k of ['x','y','z','height','width'])view[k]*=size/scale
+      if(scene!=='lounge'){
+        view.height*=1.09
+        view.width*=1.09
+        view.y+=scene==='nap'?3.5*smooth(1.48,.25,t):1.42
+      }
+    }
     if(portrait){
-      const head=atWorld(root,pose.head.clone().multiplyScalar(scale))
-      Object.assign(view,{x:head.x,y:head.y,z:head.z,height:32,width:35,elevation:1})
+      const head=atWorld(root,pose.head.clone().multiplyScalar(size))
+      const span=(id==='blueboy'?35:32)*size/scale
+      Object.assign(view,{x:head.x,y:head.y,z:head.z,height:span,width:span*1.09,elevation:1})
     }
   }
   return {id,pose,root,cue:action?.ball}
@@ -78,5 +96,38 @@ export function passYarn(t,depth){
   watching.headPitch-=wait*(8+5*Math.sin(2.1*t))
   watching.earR+=wait*21*peak((t%5.7-2.54)/.16)
   watching.blink+=wait*peak((t%6.3-1.42)/.13)
-  return [a,b]
+  const ball=atWorld(a.root,a.cue.position.clone().multiplyScalar(scale))
+  return [a,reachForYarn(t,depth,ball.x),b]
+}
+
+// From his spot behind the game Blue Boy can just reach the yarn.
+// He leans on the paw opposite the ball and changes paws on its return.
+function reachForYarn(t,depth,x){
+  const cat=catScene('blink',.73*t+3.63,{id:'blueboy'})
+  cat.root=frame(0,depth-48,90)
+  const p=cat.pose
+  const side=t<passTime?1:-1
+  const u=t-5.18-(side<0?passTime:0)
+  const reach=smooth(-1.1,-.03,u)*smooth(1.02,.17,u)
+  const sweep=smooth(-.36,.36,u)
+  const lift=Math.sin(Math.PI*reach)
+  const paw=p.legs[side>0?0:1]
+  p.mid.x+=2.18*reach
+  p.shoulder.add(V(4.26,-5.78,-1.54*side).multiplyScalar(reach))
+  p.head.add(V(5.91,-8.63,.98*side).multiplyScalar(reach))
+  p.headYaw=-1.42*x
+  p.headPitch=-36-9*reach
+  p.roll=-.35*x+8*side*lift
+  p.lookX=.009*x
+  p.lookY=-.1
+  p.pupil=.67+.22*lift
+  p.earR+=19*peak((t-2.29)/.24)
+  p.blink*=1-reach
+  // Brush the back of the ball as it rolls past. The return pass runs
+  // a little deeper, so his left paw reaches slightly farther forward.
+  paw.foot.lerp(V(22.6-.45*side,4.51,(6.04-3.54*sweep)*side),reach)
+  paw.foot.y+=5.04*lift
+  paw.angle+=53*reach
+  paw.toe-=22*lift
+  return cat
 }

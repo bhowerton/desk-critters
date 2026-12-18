@@ -26,14 +26,15 @@ function init(bridge) {
   let box,points,dragging=false,passThrough=false,overSince=null
   let edge=null,bounds=null,reminder=false,downloadUntil=0
   let area,areas=[],bottomOnly=true,travel=true,cursorId,previousId
-  const firstTrip=(id==='clio'?111:cat?67:live.molly?48:live.lady?89:18)*live.random(.87,1.13)
+  const firstTrip=({stella:18,molly:48,clementine:67,lady:89,clio:111,blueboy:133})[dog]*live.random(.87,1.13)
+  const span=dog==='blueboy'?220:196
   let raised=0,displayId,pitch=6.1,tripAt=firstTrip,grip,shiftY=0
   const pixel=new Uint8Array(4)
 
   function resize() {
     // Include the distant quail during the initial search. Keep the same
     // projection and pointer coordinates as the narrower everyday canvas.
-    width=Math.ceil((field?400:196)*scale)
+    width=Math.ceil((field?400:span)*scale)
     height=Math.ceil(158*scale)
     pixels=Math.min(devicePixelRatio,2)
     canvas.style.width=width+'px'
@@ -303,7 +304,7 @@ function init(bridge) {
       }
       setEdge(cue?.clock>=0&&cue.clock<=cue.duration?cue.name:null)
       const x=state.root.origin.x
-      stage.draw(state,{x,y:64,z:state.root.origin.z,height:158,width:196,elevation:pitch})
+      stage.draw(state,{x,y:64,z:state.root.origin.z,height:158,width:span,elevation:pitch})
       points=targets(stage,state.pose,width,height)
       box=placement(state)
       const dy=box.top-(innerHeight-height)

@@ -37,20 +37,20 @@ void main(){
   gl_FragColor=vec4(mix(vec3(.068,.044,.044),c,edge),1.);
 }`
 
-export function catEyes(face,clio){
+export function catEyes(face,coat){
   const group=new THREE.Group()
   const gaze={value:new THREE.Vector2()}
   const blink={value:0}, dilation={value:0}
-  const outerIris={value:clio?new THREE.Vector3(.39,.56,.35):new THREE.Vector3(.51,.66,.51)}
-  const innerIris={value:clio?new THREE.Vector3(.77,.84,.62):new THREE.Vector3(.84,.86,.65)}
-  const lid={value:clio?.16:0}
+  const outerIris={value:new THREE.Vector3(...coat.iris)}
+  const innerIris={value:new THREE.Vector3(...coat.inner)}
+  const lid={value:coat.lid}
   for(const s of [-1,1]){
     const geo=new THREE.PlaneGeometry(2,2,36,20)
     const pos=geo.getAttribute('position')
     const dome=[]
     for(let i=0;i<pos.count;i++){
       const u=pos.getX(i),v=pos.getY(i)
-      const y=.59+v*1.42+.18*u,z=s*(2.76+u*1.64)
+      const y=.59+v*1.42+(coat.longhair?.035:.18)*u,z=s*((coat.longhair?2.89:2.76)+u*1.64)
       dome.push(.32*Math.max(0,1-u*u-v*v*.77))
       pos.setXYZ(i,face(y,z)+.069,y,z)
     }
@@ -75,7 +75,7 @@ export function catEyes(face,clio){
     group.position.copy(pose.head)
     group.quaternion.copy(q)
     blink.value=pose.blink
-    dilation.value=clio?.24+.76*pose.pupil:pose.pupil
+    dilation.value=coat.calico?.24+.76*pose.pupil:pose.pupil
     gaze.value.set(pose.lookX,pose.lookY)
   }}
 }

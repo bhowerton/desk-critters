@@ -12,7 +12,7 @@ import { smooth, peak } from './math.js'
 import pairing from '../desktop/pair.cjs'
 import roster from '../desktop/roster.cjs'
 
-const widths={all:690,dogs:464,both:312,cats:283,lady:217,molly:210}
+const widths={all:820,dogs:464,both:312,cats:425,lady:217,molly:210,blueboy:227}
 
 // Studio shares a single camera and clock. Use the same meeting and
 // interruption protocol as the separate transparent desktop windows.
@@ -24,8 +24,9 @@ export class StudioDogs {
     this.dogs=ids.map(id=>roster.isCat(id)?new Cat(id,seed):new Companion(id,seed))
     const cats=ids.every(roster.isCat)
     this.width=widths[selection]??(cats?170:167)
-    this.height=cats?74:116
-    this.center=cats?26:39
+    const large=cats&&ids.includes('blueboy')
+    this.height=large?103:cats?74:116
+    this.center=large?36:cats?26:39
     this.hits=new Map()
     if(ids.length>1){
       const order=roster.lineup.filter(id=>ids.includes(id))
@@ -91,28 +92,33 @@ function settleIn(id,t,x){
 function cats(scene,t,view,solo){
   if(scene==='nap'){
     const curl=smooth(3.37,8.36,t)
-    if(solo)Object.assign(view,{x:-11+11*curl,y:26-16*curl,z:8,width:201-46*curl,height:81-26*curl,elevation:13+22*curl})
+    if(solo)Object.assign(view,{x:-11+11*curl,y:27-9*curl,z:8,width:309-44*curl,height:94-23*curl,elevation:13+22*curl})
     const left=catScene('nap',Math.max(0,t-1.14))
     const right=catScene('nap',t*.86+.36,{id:'clio'})
-    const offset=solo?44:98
-    left.root=frame(-offset,solo?0:23,-28)
-    right.root=frame(offset,solo?9:23,11)
-    return [left,right]
+    const middle=catScene('nap',t*.76+1.26,{id:'blueboy'})
+    left.root=frame(solo?-98:-152,solo?0:23,-28)
+    middle.root=frame(solo?0:55,solo?-17:16,-14)
+    right.root=frame(solo?98:153,solo?9:23,11)
+    return [left,middle,right]
   }
   if(scene==='play'){
     const left=smooth(2.41,4.31,t),right=smooth(8.65,10.73,t)
-    if(solo)Object.assign(view,{x:19*(left-right),y:27,z:0,width:319-39*(left+right),height:89,elevation:12})
+    if(solo)Object.assign(view,{x:19*(left-right),y:33,z:-13,width:328-39*(left+right),height:102,elevation:13})
     return passYarn(t,solo?0:91)
   }
   const left=catScene('blink',t)
   const right=catScene('blink',t*.81+1.46,{id:'clio'})
-  const offset=solo?23:58
-  left.root.origin.set(-offset,0,solo?0:17)
-  right.root=frame(offset,solo?0:17,109)
+  const middle=catScene('blink',t*.74+3.58,{id:'blueboy'})
+  left.root.origin.set(solo?-48:-90,0,solo?0:17)
+  middle.root=frame(solo?0:32,solo?-6:8,73)
+  middle.pose.headYaw-=5
+  middle.pose.headPitch-=3
+  middle.pose.roll+=17*peak((t-4.36)/.73)
+  right.root=frame(solo?48:92,solo?0:17,109)
   right.pose.headYaw=-right.pose.headYaw+3
   right.pose.roll*=-1
-  if(solo)Object.assign(view,{x:0,y:25,z:8,width:102,height:67,elevation:7})
-  return [left,right]
+  if(solo)Object.assign(view,{x:0,y:33,z:8,width:161,height:89,elevation:7})
+  return [left,middle,right]
 }
 
 export function family(scene,t,view,selection='all'){
@@ -121,21 +127,22 @@ export function family(scene,t,view,selection='all'){
   const ids=['stella','lady','molly']
   if(scene==='nap'){
     const curl=smooth(5.6,9.53,t)
-    const spots=all?[-198,0,198]:[-115,0,115]
+    const spots=all?[-254,-51,254]:[-115,0,115]
     const dogs=ids.map((id,i)=>settleIn(id,t,spots[i]))
-    Object.assign(view,{x:0,y:37-23*curl,width:(all?551:381)-45*curl,height:121-38*curl,elevation:11+18*curl})
+    Object.assign(view,{x:0,y:37-23*curl,width:(all?662:381)-45*curl,height:121-38*curl,elevation:11+18*curl})
     return all?dogs.concat(cats(scene,t,view,false)):dogs
   }
   if(scene==='play'){
     const dogs=ids.map((id,i)=>{
-      const x=(i-1)*(all?168:119)
+      const x=all?[-182,-62,163][i]:(i-1)*119
       const yaw=[37,88,148][i]
       const dog=playPose(id,{x,yaw,run:0,leader:i===2,reply:i+1},t)
+      if(all)dog.root.origin.z-=54
       dog.pose.headPitch-=all?10:3
       dog.pose.headYaw+=(i?-1:1)*9*peak((t-3.4)/.87)
       return dog
     })
-    Object.assign(view,{x:0,y:36,z:all?45:0,width:all?456:361,height:129,elevation:all?17:11})
+    Object.assign(view,{x:0,y:36,z:all?22:0,width:all?474:361,height:all?186:129,elevation:all?20:11})
     return all?dogs.concat(cats(scene,t,view,false)):dogs
   }
   if(scene==='point'){
@@ -170,9 +177,9 @@ export function family(scene,t,view,selection='all'){
     pose.blink=blinkAt(t+i*.53,1.18,3.14,6.5)
     pose.open=(i===1?.08:.46)+.21*tilt
     pose.pant=Math.sin(t*[13,11.3,15][i]+i)
-    return {id,pose,root:frame((i-1)*118,0,yaw)}
+    return {id,pose,root:frame([-150,-31,150][i],0,yaw)}
   })
-  Object.assign(view,{x:0,y:41,z:14,width:312,height:118,elevation:7.4})
+  Object.assign(view,{x:0,y:41,z:14,width:382,height:118,elevation:7.4})
   return dogs.concat(cats(scene,t,view,false))
 }
 

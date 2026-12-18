@@ -1,7 +1,7 @@
 import { V, Y, clamp, mix, smooth, peak, rad } from '../math.js'
 import { frame, atLocal, atWorld } from '../gait.js'
 import { Companion, plan } from '../live.js'
-import { stand, sit, blendCat, scale, slowBlink } from './pose.js'
+import { stand, sit, blendCat, scale, catScale, slowBlink } from './pose.js'
 import { leapDistance, loaf } from './actions.js'
 import { clipsForCat, catScene } from './scenes.js'
 import { catStride, CatCarry, changeStance } from './gait.js'
@@ -12,11 +12,12 @@ export class Cat extends Companion {
   constructor(id,seed){
     super(id,seed)
     this.clio=id==='clio'
+    this.scale=catScale(id)
     this.clips=clipsForCat(id)
     this.root=frame(0,0,62)
     this.pitch=1
     this.gaze=28
-    this.nextTrick=this.clio?this.random(24,34):this.random(13,23)
+    this.nextTrick=id==='blueboy'?this.random(18,29):this.clio?this.random(24,34):this.random(13,23)
     this.tricks=[]
     this.chaseAfter=this.random(9,17)
     this.bat=-Infinity
@@ -43,8 +44,8 @@ export class Cat extends Companion {
     if(!interactive||!last||!this.lastFrame||!this.free||this.quiet||this.loaf||this.time-this.bat<5)return
     const dt=this.time-last.at
     if(dt>.19||Math.hypot(x-last.x,y-last.y)<Math.max(2,dt*75))return
-    const head=atWorld(this.root,this.lastFrame.pose.head.clone().multiplyScalar(scale))
-    if(y>0&&y<head.y+1&&Math.abs(x-head.x)<19)this.bat=this.time
+    const head=atWorld(this.root,this.lastFrame.pose.head.clone().multiplyScalar(this.scale))
+    if(y>0&&y<head.y+1&&Math.abs(x-head.x)<16*this.scale)this.bat=this.time
   }
 
   relocate(...args){
@@ -93,7 +94,7 @@ export class Cat extends Companion {
     const clip=this.clips.find(c=>c.id===action)
     const here=this.root.origin.x
     const right=clip?here<=0:wish.x>here
-    const gap=chase?26:greet?17:0
+    const gap=(chase?26:greet?17:0)*this.scale/scale
     let x=clip?here:right?Math.max(here,wish.x-gap):Math.min(here,wish.x+gap)
     if(!trip)x=clamp(x,-edge,edge)
     if(this.territory&&chase)x=clamp(x,this.territory.lo,this.territory.hi)
@@ -103,7 +104,7 @@ export class Cat extends Companion {
       // depth. In a short lane, centre the leap over the available space.
       const lo=Math.max(-edge,this.territory?.lo??-edge)
       const hi=Math.min(edge,this.territory?.hi??edge)
-      const distance=leapDistance*scale
+      const distance=leapDistance*this.scale
       const forward=here<=(lo+hi)/2
       yaw=forward?0:180
       const left=Math.max(-edge,this.territory?.clearLo??-edge)
@@ -120,7 +121,7 @@ export class Cat extends Companion {
     }
     const depth=wish.depth??(action||dodge||chase?this.root.origin.z:0)
     const pace=this.walkPace()
-    const path=plan(this.root,x,yaw,!!wish.trot,{depth,cat:true,pace})
+    const path=plan(this.root,x,yaw,!!wish.trot,{depth,cat:true,pace,strideLength:this.scale/scale})
     // Give the last weight-bearing paw time to complete its step after
     // the body arrives, instead of interpolating four feet into place.
     this.motion={...path,duration:path.duration+.32/pace,t:-.31,trip,greet,chase,clip,automatic,meeting:wish.meeting}
@@ -139,8 +140,8 @@ export class Cat extends Companion {
       blendCat(p,rest,brake)
       for(const [i,g] of p.legs.entries()){
         const u=(i===0||i===3)===m.first?smooth(0,.56,brake):smooth(.44,1,brake)
-        const footprint=atWorld(stop,rest.legs[i].foot.multiplyScalar(scale))
-        const end=atLocal(this.root,footprint).divideScalar(scale)
+        const footprint=atWorld(stop,rest.legs[i].foot.multiplyScalar(this.scale))
+        const end=atLocal(this.root,footprint).divideScalar(this.scale)
         g.foot.copy(feet[i]).lerp(end,u)
         g.turn+=u*(stop.yaw-this.root.yaw)
         g.foot.y+=Math.min(1.76,feet[i].distanceTo(end)*.37)*sin(Math.PI*u)
@@ -170,7 +171,7 @@ export class Cat extends Companion {
   perform(dt){
     const s=this.scene
     if(this.wake)s.t=Math.max(0,Math.min(s.t,5.85)-dt*3.36)
-    else s.t+=dt*(this.clio&&s.id!=='pounce'?.91:1)
+    else s.t+=dt*(s.id==='pounce'?1:this.habits.tempo)
     if(s.id==='nap')this.sleep=s.t
     const state=catScene(s.id,s.t,{id:this.id})
     const along=state.root.origin.length()
@@ -195,7 +196,7 @@ export class Cat extends Companion {
       this.autoNap=this.wake=false
       this.scene=null
       this.seat=Number(['blink','groom'].includes(s.id))
-      this.loaf=Number(s.id==='knead'||s.id==='loaf')
+      this.loaf=Number(['knead','loaf','lounge'].includes(s.id))
       this.exit=state.pose
       this.exitTime=this.time
       this.rest()
@@ -211,7 +212,7 @@ export class Cat extends Companion {
   look(p,dt,moving,idle){
     const t=this.time
     const pointer=this.pointer?.until>t?this.pointer:null
-    const head=atWorld(this.root,p.head.clone().multiplyScalar(scale))
+    const head=atWorld(this.root,p.head.clone().multiplyScalar(this.scale))
     const dx=pointer?pointer.x-head.x:0
     const attention=this.match?0:(1-moving)*(1-this.affection)*(this.quiet?.42:1)
     const yaw=this.match?0:Math.atan2(27,dx)/rad-this.root.yaw
@@ -270,7 +271,7 @@ export class Cat extends Companion {
     this.time+=dt
     this.sinceTouch+=dt
     this.halfWidth=width/2
-    const edge=Math.max(4,this.halfWidth-56)
+    const edge=Math.max(4,this.halfWidth-56*this.scale/scale)
     if(this.match?.waiting)return this.together(now)
     if(this.scene)return this.perform(dt)
     this.decide(edge)

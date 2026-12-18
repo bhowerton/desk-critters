@@ -3,7 +3,8 @@
 ## Unreleased
 
 - Meet Clio, a calico with green eyes and a banded tail. Choose Loaf and watch to see her tuck in her paws and track a sound. If you already have a saved selection, add her under Settings → Pets on screen.
-- Choose Cats in Studio to play with yarn, pose for a portrait or settle in for a nap together.
+- Meet Blue Boy, a large silver-gray Maine Coon with a blue star tag. Choose Lounge to see him stretch out a paw and tilt his head. Add him to an existing selection under Settings → Pets on screen.
+- Choose Cats in Studio to watch Blue Boy reach for the yarn as Clio and Clementine pass it back and forth. All three cats can also pose for a portrait or settle in for a nap together.
 
 ## 0.8.0
 

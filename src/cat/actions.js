@@ -105,6 +105,39 @@ export function watch(t){
   return p
 }
 
+// Blue Boy shifts onto his left forearm, slides his right paw out in
+// front and lets the tip of the tail settle a beat after his chest.
+export function lounge(t){
+  const p=settleLoaf(t,false)
+  const down=smooth(.53,2.24,t)
+  const reach=hold(t,1.41,2.98,8.72,10.16)
+  const flex=peak((t-2.61)/.29)+.68*peak((t-8.04)/.43)
+  const tip=peak((t-3.25)/.58)+.4*peak((t-7.16)/.92)
+  const tilt=hold(t,3.64,4.58,5.41,6.74)
+  const breathe=sin(1.65*t)
+  const paw=p.legs[0]
+  p.breath=breathe
+  p.shoulder.add(V(1.11*reach,-.36*reach,-1.42*reach))
+  p.mid.z-=.96*reach
+  paw.foot.add(V(14.67*reach,1.14*sin(PI*reach),2.95*reach))
+  paw.knee.add(V(11.83*reach,-.58*reach,-.57*reach))
+  paw.yaw+=26*reach
+  paw.turn+=11*reach
+  paw.toe-=8*flex
+  p.head.add(V(-1.31*down,.18*breathe+2.76*down+1.54*tilt,-.9*reach))
+  p.headYaw=down*37+13*tilt+7*peak((t-7.51)/.91)
+  p.headPitch=down*(1.2+9*tilt-7*peak((t-7.35)/.97))+.97*breathe
+  p.roll=down*(-3+23*tilt)
+  p.lookX=-.14*peak((t-3.71)/.33)
+  p.earL=8*down+24*peak((t-3.51)/.18)
+  p.earR=9*down+17*peak((t-6.84)/.23)
+  p.pupil=.3+.34*tilt
+  p.blink=Math.max(p.blink,slowBlink(t,6.42,1.45),.45*slowBlink(t,8.9,.85))
+  p.tail.at(-2).z+=2.04*down
+  p.tail.at(-1).add(V(-2*tip,2.24*tip,4.28*down+1.62*tip))
+  return p
+}
+
 export function nap(t,clio=false){
   const p=settleLoaf(t,clio)
   const turn=smooth(2.44,4.77,t)

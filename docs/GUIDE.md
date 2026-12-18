@@ -8,17 +8,17 @@ Look for the **paw** in the menu bar on macOS or the notification area on Window
 
 | Try | What happens |
 | --- | --- |
-| Click a pet or make a small rubbing motion | She leans into the scratch. Try the ears, chest and back. |
+| Click a pet or make a small rubbing motion | Your pet leans into the scratch. Try the ears, chest and back. |
 | Flick the pointer past a cat’s paws | The cat may bat at it, even while sitting between the dogs. |
-| Hold Shift and drag | Give a longer scratch without picking her up. Release to see her nudge toward the pointer. |
-| Drag a pet | She tucks her paws, swings with the movement and settles where you let go. |
+| Hold Shift and drag | Give a longer scratch without picking up your pet. Release to see a nudge toward the pointer. |
+| Drag a pet | Your pet tucks in all four paws, swings with the movement and settles where you let go. |
 | Right-click a pet | Open the paw menu with that pet selected for individual activities. |
-| Choose **Come here** | Call the selected pet over, even if she is asleep. |
+| Choose **Come here** | Call the selected pet over, even during a nap. |
 | Choose **Hide** in the paw menu | The pets disappear until you choose **Show**. Use **Quit Desk Critters** to close the app. |
 
-Open **Settings → Pets on screen**. Click any name to show or hide that pet. A check mark means she's on. **Show all** and **Hide all** change the whole group. Your selection is saved, even when it's empty. If everyone is hidden, open the paw menu and choose **Show all pets** or pick individual pets in Settings.
+Open **Settings → Pets on screen**. Click any name to show or hide that pet. A check mark means the pet is visible. **Show all** and **Hide all** change the whole group. Your selection is saved, even when it's empty. If everyone is hidden, open the paw menu and choose **Show all pets** or pick individual pets in Settings.
 
-On upgrade, **Both** keeps Stella and Molly together. The old **All three** menu option includes every pet. If you saved individual choices, add Clio under **Settings → Pets on screen**. Choose a name at the top of **Activities** to interact with that pet.
+On upgrade, **Both** keeps Stella and Molly together. The old **All three** menu option includes every pet. If you saved individual choices, add Clio or Blue Boy under **Settings → Pets on screen**. Choose a name at the top of **Activities** to interact with that pet.
 
 **The stare** brings Stella toward the center, leaving room for Clementine. Stella holds your gaze until you respond. **Find a bird** sends Molly looking for a quail. She slows down as she finds the scent, then holds one paw up and tracks the bird as it flies. **Play together** brings the dogs to the same display for a shared game. With three dogs or a cat nearby, the dogs trade bows in place. Petting or moving a participant interrupts play.
 
@@ -27,6 +27,8 @@ Choose **Lady → Belly rub**. Hold Shift and rub her while she's on her back to
 Select a cat and try **Pounce on yarn**. Watch the pupils widen as the cat crouches, then follow the ball as it rolls away. **Wash up** brings a paw to the tongue and then across the cheek. **Make biscuits** ends in a loaf. Try **Big stretch**, **Slow blink** or **Curl up** when you want something quieter.
 
 Choose **Clio → Loaf and watch** to see her tuck both front paws under her chest. Watch her ears and the tip of her tail as she looks up.
+
+Choose **Blue Boy → Lounge** to see him settle onto one forearm, slide the other paw forward and tilt his head. His long tail curls around his side. In Studio, look for **Lounge** under **Blue Boy → More**.
 
 If a dog comes close on the same display, Clementine may swat two or three times. The dog usually backs away at once. Give them room to move. They skip this while asleep, busy with another activity or in **Quiet mode**.
 
@@ -39,7 +41,7 @@ If a dog comes close on the same display, Clementine may swat two or three times
 
 ## Daily routines
 
-Each pet chooses her own pace, stops and small gestures. When you return after a break, the nearest pet notices first. The others wake from automatic naps in their own time.
+Each pet has a different pace, favorite gestures and resting habits. When you return after a break, the nearest pet notices first. The others wake from automatic naps in their own time.
 
 Set **Walk reminder** to a local time or switch it off. The default is 6 PM. Once a day, if the app is visible and active during the first 15 minutes after that time, one of the dogs brings you a red leash. The reminder pauses when no dogs are on screen.
 

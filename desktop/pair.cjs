@@ -15,9 +15,9 @@ function territory(id,views){
   const {display,width}=views[id]
   const here=onDisplay(views,display)
   if(here.length<2||here.length===2&&here.every(isDog))return null
-  const lady=here.includes('lady')
-  const edge=Math.max(0,width/2-(lady?84:68))
-  const gap=Math.min(lady?115:94,2*edge/(here.length-1))
+  const large=here.includes('lady')||here.includes('blueboy')
+  const edge=Math.max(0,width/2-(large?84:68))
+  const gap=Math.min(large?115:94,2*edge/(here.length-1))
   const span=(2*edge-gap*(here.length-1))/here.length
   const i=here.indexOf(id)
   const left=views[here[i-1]],right=views[here[i+1]]

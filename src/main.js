@@ -9,7 +9,7 @@ import { playClip } from './play.js'
 import { StudioDogs, duet, family, portraitClip } from './studio.js'
 import { swatPose } from './swat.js'
 import pairing from '../desktop/pair.cjs'
-import { catClips, catScene, clipsForCat, loafClip, yarnGame } from './cat/scenes.js'
+import { catClips, catScene, clipsForCat, loafClip, loungeClip, yarnGame } from './cat/scenes.js'
 import roster from '../desktop/roster.cjs'
 
 const el=id=>document.getElementById(id)
@@ -32,6 +32,7 @@ function start(){
   const paths={
     blink:'M3 10q9 9 18 0M6 13l-1 3m7-1v3m6-5 1 3',
     loaf:'M3 18c-2-6 2-10 7-9l1-5 4 3h2l4-3v9c0 4-4 6-8 6H4a2 2 0 0 1 0-4h5m5-4h.2m3.8 0h.2',
+    lounge:'M4 18h16a2 2 0 0 0 0-4h-6M3 15a6 6 0 0 1 7-6l1-5 4 3h2l4-3v6a5 5 0 0 1-5 4h-3m1-4h.2m3.8 0h.2M9 18H4a2 2 0 0 1 0-4h3',
     stretch:'M3 16h18M5 13a7 7 0 0 1 14 0M12 2v2m-8 .5 1.5 1.7m14.5-1.7-1.5 1.7M7 20h10',
     wiggle:'M4 8q-4 4 0 8m16-8q4 4 0 8M7 13c-4-5 2-8 5-4 3-4 9-1 5 4l-5 5Z',
     care:'M5 14c-1-7 0-12 2-11l5 5 5-5c2-1 3 4 2 11q-1 6-7 7-6-1-7-7Zm5 1h4M12 15v2',
@@ -41,7 +42,7 @@ function start(){
     peek:'M5 20H3V4h18v16h-5M3 8h18M6 15q4-6 9 0-5 6-9 0ZM10.5 15h.1',
     chin:'M2 18h20M6 13a6 8 0 1 1 12 0q-1 4-6 4t-6-4ZM9 11h1m4 0h1'
   }
-  for(const {id,title,duration} of [...moments,catClips.find(c=>c.id==='blink'),loafClip]){
+  for(const {id,title,duration} of [...moments,catClips.find(c=>c.id==='blink'),loafClip,loungeClip]){
     const b=document.createElement('button')
     b.dataset.scene=id
     b.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[id]+'"/></svg>'+
@@ -70,7 +71,7 @@ function start(){
   let viewport, liveView
   function layout(){
     const w=innerWidth,h=innerHeight
-    const top=Math.min(h*.17,document.querySelector('header').getBoundingClientRect().bottom+5)
+    const top=document.querySelector('header').getBoundingClientRect().bottom+5
     const bottom=document.querySelector('footer').getBoundingClientRect().top-8
     const available=Math.max(60,bottom-top)
     const cat=roster.isCat(pack.selection)
@@ -170,7 +171,8 @@ function start(){
           }
           current=live.update(Math.min(1/120,time-live.time),276)
         }
-        stage.draw(current,{x:current.root.origin.x*.6,y:29,z:0,height:91,width:211,elevation:8},angle)
+        const large=live.id==='blueboy'
+        stage.draw(current,{x:current.root.origin.x*.6,y:large?37:29,z:0,height:large?105:91,width:large?245:211,elevation:8},angle)
       } else if(name==='carry'){
         // Replay a pickup, reversal, pause and release on the live rig.
         const lift=t=>16*smooth(.55,1.24,t)*smooth(4.36,3.74,t)

@@ -1,10 +1,10 @@
 # Desk Critters
 
-**Animated 3D pets for macOS and Windows.** Stella, Molly, Lady, Clementine and Clio wander around your desktop and nap when things get quiet. Pick up a pet to move to another display, or hold Shift and rub behind an ear.
+**Animated 3D pets for macOS and Windows.** Stella, Molly, Lady, Clementine, Clio and Blue Boy wander around your desktop and nap when things get quiet. Pick up a pet to move to another display, or hold Shift and rub behind an ear.
 
 [Download](#download) · [Controls](docs/GUIDE.md) · [Build from source](#build-from-source) · [Contribute](CONTRIBUTING.md)
 
-![Stella, Clementine, Lady, Clio and Molly sit together for a family portrait in Studio](docs/studio.png)
+![Stella, Clementine, Lady, Blue Boy, Clio and Molly sit together for a family portrait in Studio](docs/studio.png)
 
 ## Download
 
@@ -27,14 +27,15 @@ The release workflow signs and notarizes the Mac app and disk image, signs the W
 - **Lady** has a dark brindle coat, spotted white paws and a long, feathery tail. Try **Belly rub** or watch her settle with her chin on her paws.
 - **Clementine** is a brown tabby with a ringed tail and a blue paw tag. Watch her wiggle before she pounces on yarn, knead with alternating paws or curl up with a paw over her eyes.
 - **Clio** is a green-eyed calico with a black patch over her right eye. Choose **Loaf and watch** to see her tuck in her white paws, prick an ear and follow something only she can see.
+- **Blue Boy** is a large, silver-gray Maine Coon with sea-green eyes, a plumed tail and a blue star tag. Choose **Lounge** to see him stretch out one front paw and tilt his head.
 
 When a curious dog gets too close, Clementine may give her a few quick swats. The dog usually backs away at the first tap.
 
-The first time you open the desktop app, choose your pets and their size. All five are selected at **Small** to start. Click a portrait to switch that pet on or off, then confirm your choices. Pets stay along the bottom of the screen by default. Choose **Settings → Movement → Roam freely** to let them explore the rest of the desktop.
+The first time you open the desktop app, choose your pets and their size. All six are selected at **Small** to start. Click a portrait to switch that pet on or off, then confirm your choices. Pets stay along the bottom of the screen by default. Choose **Settings → Movement → Roam freely** to let them explore the rest of the desktop.
 
-Find the **paw** in the Mac menu bar or Windows notification area. Open **Settings** to change the size or show and hide pets. Right-click a pet to select her, then open **Activities**. **Quiet mode** pauses surprises and reminders. **Click through pets** lets you work underneath them.
+Find the **paw** in the Mac menu bar or Windows notification area. Open **Settings** to change the size or show and hide pets. Right-click a pet and choose **Activities**. **Quiet mode** pauses surprises and reminders. **Click through pets** lets you work underneath them.
 
-In Studio, choose **All → Family portrait** to see everyone together or **Cats → Play together** to watch Clementine and Clio pass a ball of yarn. Try **Clio → More → Loaf and watch** for a quiet moment.
+In Studio, choose **All → Family portrait** to see everyone together. In **Cats → Play together**, Blue Boy reaches for the yarn as Clementine and Clio pass it back and forth. For a quieter moment, try **Blue Boy → More → Lounge** or **Clio → More → Loaf and watch**.
 
 See the [desktop and Studio guide](docs/GUIDE.md) for gestures, keyboard shortcuts, walk reminders and multi-display controls.
 

@@ -5,23 +5,47 @@ import { coat } from '../coat.js'
 import { feet } from '../legs.js'
 import { catHead } from './head.js'
 import { catLeg } from './legs.js'
-import { rings, tabby } from './markings.js'
-import { bands, saddle } from './calico.js'
-import { scale } from './pose.js'
+import { coats } from './coats.js'
+import { catScale } from './pose.js'
 
 const {cos,sin,atan2,hypot}=Math
 const silver=color(0xd9d5d1)
 const blue=color(0x1177cd)
 
-function collar(mesh,palette,chain){
+function collar(mesh,palette,chain,longhair){
   const at=x=>jointsAt(chain,x)
   mesh.loft([[30.26,0,6.21,5.94],[30.36,0,6.32,6],[30.89,0,6.28,5.97],
     [31.51,0,6.21,5.88],[31.57,0,6.11,5.8]],{
-    weights:p=>at(p.x),sides:56,color:(p,n,t)=>color(t<.15||t>.85?0x77518c:0xb797d9)
+    weights:p=>at(p.x),sides:56,color:(p,n,t)=>color(longhair?0x264665:t<.15||t>.85?0x77518c:0xb797d9)
   })
   const tag=new Joint(palette)
+  // The strap emerges through the mane. Shorten it as he tucks in his chin.
+  const strap=longhair?new Joint(palette):null
+  if(strap)mesh.oval(V(0,1.57),V(.24,1.94,.49),{joint:strap,color:color(0x254365)})
   const ring=Array.from({length:21},(_,i)=>V(.17,-.58+.87*cos(tau*i/20),.63*sin(tau*i/20)))
   mesh.line(ring,.115,{joint:tag,color:silver,finish:2})
+  if(longhair)starTag(mesh,tag)
+  else pawTag(mesh,tag)
+  const [a,b,w]=at(30.84)
+  return (p,yaw,slope)=>{
+    const atNeck=m=>V(30.84,longhair?-9.06+3.1*p.curl:-6.4,0).applyMatrix4(m)
+    const hook=between(atNeck(palette[a]),atNeck(palette[b]),w)
+    strap?.set(hook,angles(yaw,slope),V(1,1-.82*p.curl,1))
+    tag.set(hook,angles(yaw+6,Math.max(7,85-slope)*(longhair?.62:.94)+p.tag,p.tag*.65))
+  }
+}
+
+function starTag(mesh,tag){
+  mesh.loft([[0,-3,.03,.03],[.08,-3,1.55,1.55],[.3,-3,1.58,1.58],
+    [.39,-3,1.42,1.42],[.42,-3,.03,.03]],{
+    joint:tag,sides:70,finish:2,color:(p,n,t)=>t>.53?color(0x15558c):silver
+  },(p,t,a)=>{
+    const r=.84+.26*cos(a*5)
+    return V(p.x,(p.y+3)*r-3,p.z*r)
+  })
+}
+
+function pawTag(mesh,tag){
   mesh.loft([[-.1,-3,.1,.1],[0,-3,1.85,1.85],[.15,-3,1.99,1.99],[.31,-3,1.93,1.93],
     [.39,-3,1.76,1.76],[.45,-3,.02,.02]],{joint:tag,color:silver,sides:56,finish:2})
   const enamel={joint:tag,color:blue,finish:2}
@@ -31,15 +55,9 @@ function collar(mesh,palette,chain){
     mesh.oval(V(.425,-2.04,s*.43),V(.132,.51,.345),enamel,angles(0,0,s*13))
     mesh.oval(V(.41,-2.59,s*1.19),V(.121,.45,.318),enamel,angles(0,0,s*29))
   }
-  const [a,b,w]=at(30.84)
-  return (p,yaw,slope)=>{
-    const atNeck=m=>V(30.84,-6.4,0).applyMatrix4(m)
-    const hook=between(atNeck(palette[a]),atNeck(palette[b]),w)
-    tag.set(hook,angles(yaw+6,Math.max(7,85-slope)*.94+p.tag,p.tag*.65))
-  }
 }
 
-function tail(mesh,palette,paint){
+function tail(mesh,palette,{tail:paint,longhair}){
   const count=16, length=38
   const chain=Array.from({length:count+1},(_,i)=>{
     const d=length*i/count
@@ -49,8 +67,11 @@ function tail(mesh,palette,paint){
     [13,0,2.34,2.34],[20,0,2.29,2.29],[28,0,2.2,2.2],
     [34,0,2.04,2.04],[36.66,0,1.76,1.76],[37.66,0,1.14,1.14],[38,0,.07,.07]],{
     rows:104,sides:28,color:paint,weights:p=>jointsAt(chain,p.x),
-    fur:.78,comb:V(1),density:20
-  })
+    fur:longhair?p=>2.4+2.7*smooth(0,16,p.x):.78,comb:V(1),drape:longhair&&V(.42),density:longhair?14:20
+  },longhair?p=>{
+    const depth=1.16+.57*smooth(0,14,p.x)-.38*smooth(28,38,p.x)
+    return V(p.x,p.y*depth,p.z*depth)
+  }:undefined)
   return (p,base)=>{
     const curve=new THREE.CatmullRomCurve3([base,...p.tail])
     curve.arcLengthDivisions=64
@@ -76,18 +97,25 @@ const outline=[
   [19,9.14,7.87],[22,8.81,7.52],[24,8.46,7.08],[26,7.99,6.59],
   [28.51,6.73,6.02],[31.56,5.87,5.71],[34.8,5.31,5.36],[37,4.37,4.36],[39,.05,.05]
 ]
-function spine(mesh,palette,clio){
+function spine(mesh,palette,style){
+  const {longhair,calico}=style
   const chain=[0,6,12,18,24,27.3,30.6,34,37].map(d=>[d,new Joint(palette,V(d))])
   const profile=outline.map(([d,h,w])=>{
-    const fullness=clio?smooth(-8,3,d)*smooth(33,18,d):0
-    return [d,.24*fullness,h+.38*fullness,w+1.01*fullness]
+    const fullness=calico?smooth(-8,3,d)*smooth(33,18,d):0
+    const ruff=longhair?smooth(22,29,d)*smooth(36,31,d):0
+    return [d,.24*fullness-.39*ruff,h+.38*fullness+1.12*ruff,w+1.01*fullness+2.07*ruff]
   })
   mesh.loft(profile,{
-    rows:93,sides:68,color:clio?saddle:tabby,weights:p=>jointsAt(chain,p.x),
-    fur:p=>.94+.39*smooth(-1,-6,p.y),comb:V(-1,-.5),density:21
+    rows:93,sides:68,color:style.body,weights:p=>jointsAt(chain,p.x),
+    // Taper the mane where it meets the independently turning skull.
+    fur:p=>longhair?.52+smooth(34,29,p.x)*(2.02+1.33*smooth(5,-6,p.y)+(1.59+.63*cos(p.z*1.72))*smooth(20,29,p.x)):
+      .94+.39*smooth(-1,-6,p.y),
+    comb:longhair?p=>V(-1,-.68+.39*smooth(13,28,p.x),
+      .24*sin(p.x*1.4+p.z)+smooth(20,29,p.x)*(.12*p.z-.26*sin(1.68*p.z))):V(-1,-.5),
+    drape:longhair&&V(-.56,-.29),density:longhair?16:21
   })
-  const necklace=clio?null:collar(mesh,palette,chain)
-  const moveTail=tail(mesh,palette,clio?bands:rings)
+  const necklace=calico?null:collar(mesh,palette,chain,longhair)
+  const moveTail=tail(mesh,palette,style)
   return p=>{
     const {hip,mid,shoulder,head}=p
     const midpoint=(a,b,c)=>between(a,b).addScaledVector(toward(c,b),.07)
@@ -113,15 +141,16 @@ function spine(mesh,palette,clio){
 }
 
 export function makeCat(density,id='clementine'){
-  const clio=id==='clio'
+  const style=coats[id]
+  const scale=catScale(id)
   const palette=[],volumes=Array.from({length:12},()=>new THREE.Vector4())
-  const mesh=new Sculpt(density,clio?.48:1)
-  const moveBody=spine(mesh,palette,clio)
-  const legs=feet.map(leg=>catLeg(mesh,palette,leg,clio))
-  const head=catHead(mesh,palette,clio)
+  const mesh=new Sculpt(density,style.contrast)
+  const moveBody=spine(mesh,palette,style)
+  const legs=feet.map(leg=>catLeg(mesh,palette,leg,style))
+  const head=catHead(mesh,palette,style)
   const group=new THREE.Group()
   group.scale.setScalar(scale)
-  group.add(mesh.build(coat(palette,volumes,false,!clio)),head.eyes)
+  group.add(mesh.build(coat(palette,volumes,false,!style.calico)),head.eyes)
   function pose(p){
     moveBody(p)
     head.update(p)
@@ -137,7 +166,8 @@ export function makeCat(density,id='clementine'){
     frames.forEach(({knee},i)=>sphere(6+i,knee,i<2?1.97:3.29))
     sphere(10,frames[0].foot,1.95)
     sphere(11,frames[1].foot,1.95)
-    return {hip:p.hip,shoulder:p.shoulder,head:p.head,legs:frames}
+    const contacts=style.longhair?[p.tail[2],p.tail[4]]:undefined
+    return {hip:p.hip,shoulder:p.shoulder,head:p.head,legs:frames,contacts}
   }
   return {id,group,pose}
 }

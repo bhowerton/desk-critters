@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { V, between, angles, smooth, mix, rotated, rad } from './math.js'
 import { makeDog, headFrame } from './body.js'
 import { makeCat } from './cat/model.js'
+import { scale as baseCatScale } from './cat/pose.js'
 import { rollFrame } from './belly.js'
 import { yarn } from './cat/toy.js'
 import { addProps } from './props.js'
@@ -75,7 +76,8 @@ function floorShadow() {
     const cat=roster.isCat(model.id)
     plane.position.copy(model.group.position)
     plane.position.y=0
-    const sphere=(i,p,r)=>points[i].set(...p.clone().applyMatrix4(world),r*(model.id==='lady'?model.group.scale.x:1))
+    const size=cat?model.group.scale.x/baseCatScale:model.group.scale.x
+    const sphere=(i,p,r)=>points[i].set(...p.clone().applyMatrix4(world),r*size)
     sphere(0,joints.shoulder,cat?9:13)
     sphere(1,joints.hip,cat?9:11)
     sphere(2,joints.head,cat?6:8)

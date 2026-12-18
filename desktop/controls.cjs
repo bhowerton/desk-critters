@@ -16,7 +16,7 @@ function createControls({smoke,state,changeSetting,perform,onClose}){
       return panel
     }
     const current=panel=new BrowserWindow({
-      title:'Desk Critters',width:select==='welcome'?650:414,height:370,useContentSize:true,show:false,
+      title:'Desk Critters',width:select==='welcome'?770:414,height:370,useContentSize:true,show:false,
       resizable:false,minimizable:false,maximizable:false,fullscreenable:false,
       autoHideMenuBar:true,alwaysOnTop:true,
       backgroundColor:nativeTheme.shouldUseDarkColors?'#242426':'#f5f5f7',

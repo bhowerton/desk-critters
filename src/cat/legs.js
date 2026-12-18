@@ -1,13 +1,12 @@
 import { V, Joint, angles, between, rotated, smooth } from '../math.js'
 import { color, shade, jointsAt } from '../sculpt.js'
 import { solveLeg, segmentRotation } from '../legs.js'
-import { fawn, ash, legPaint } from './markings.js'
-import { stockings, white } from './calico.js'
 import { lengths } from './pose.js'
 
 const pads=color(0x523b37),pink=color(0xea9c9e)
-function paw(mesh,joint,clio,front,s){
-  const style={joint,color:clio?white:shade(fawn,ash,.25),fur:.27,comb:V(1,-.66),density:18}
+function paw(mesh,joint,coat,front,s){
+  const clio=coat.calico
+  const style={joint,color:coat.paw,fur:coat.longhair?.72:.27,comb:V(1,-.66),density:18}
   mesh.oval(V(.46,.18),V(2.14,1.51,1.91),style,angles(0,-12))
   mesh.oval(V(.17,-1.15),V(1.3,.38,1.24),{joint,color:clio?p=>shade(pink,pads,smooth(-.32,.18,s*p.z-p.x)):pads})
   for(const i of [-1.5,-.5,.5,1.5]){
@@ -33,8 +32,9 @@ const hind=[
   [29.3,1.61,1.56,.08],[30.3,.045,.045,.15]
 ]
 
-export function catLeg(mesh,palette,{front,s},clio){
-  const paint=clio?p=>stockings(p,front,s):(p,a)=>legPaint(p,a,front)
+export function catLeg(mesh,palette,{front,s},coat){
+  const paint=(p,a)=>coat.leg(p,a,front,s)
+  const {longhair}=coat
   const spans=lengths(front)
   const [arm,shin,heel]=spans
   const elbow=arm,ankle=elbow+shin
@@ -46,12 +46,13 @@ export function catLeg(mesh,palette,{front,s},clio){
     [ankle-2.25,lower],[ankle,wrist],[ankle+2,pastern]]
   mesh.loft((front?fore:hind).map(([d,h,w,x])=>[d,x,h,w,0,-s*smooth(4,-5,d)]),{
     rows:60,sides:30,weights:p=>jointsAt(chain,-p.y),color:(p,n,t,a)=>paint(p,a),
-    density:14,comb:V(-.35,-1),fur:p=>.35+.59*smooth(16,0,-p.y)
+    density:14,comb:V(-.35,-1),drape:longhair&&V(0,-.55),
+    fur:p=>longhair?1.38+1.98*smooth(18,4,-p.y):.35+.59*smooth(16,0,-p.y)
   },p=>V(p.y,-p.x,p.z))
   const thigh=front?null:new Joint(palette)
   if(thigh)mesh.oval(V(),V(5.81,8.81,4.26),{joint:thigh,rows:28,sides:35,
-    color:p=>paint(p,Math.atan2(p.z,p.x)),comb:V(-.54,-1),fur:.79,density:17})
-  paw(mesh,sole,clio,front,s)
+    color:p=>paint(p,Math.atan2(p.z,p.x)),comb:V(-.54,-1),fur:longhair?3.73:.79,drape:longhair&&V(0,-.61),density:17})
+  paw(mesh,sole,coat,front,s)
   return (pose,body)=>{
     const g=pose.legs[front?(s>0?0:1):(s>0?2:3)]
     const {foot,yaw}=g
@@ -67,7 +68,7 @@ export function catLeg(mesh,palette,{front,s},clio){
     pastern.set(w,qc,V(1,w.distanceTo(foot)/heel,1))
     knee.set(k,qa.clone().slerp(qb,.5))
     wrist.set(w,qb.clone().slerp(qc,.5))
-    sole.set(foot,angles(yaw+g.turn,g.toe,g.roll))
+    sole.set(foot,angles(yaw+g.turn,g.toe,g.roll),longhair?V(1.15,1.06,1.18):undefined)
     if(thigh){
       const center=between(root,k,.29+.09*down).add(V(-.37,.05,s*(.44*down-.76)))
       thigh.set(center,qa.clone().slerp(angles(yaw),.22),V(.94,.96+.08*down,.94+.05*down))

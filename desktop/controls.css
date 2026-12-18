@@ -43,7 +43,8 @@ h2:first-child { margin-top:0 }
 #dogsTogether[hidden]+.segments { margin-top:0 }
 #pair:not([hidden])+h2 { display:none }
 #pair[hidden]+h2 { margin-top:0 }
-#pair .segments label { font-size:13px; font-weight:550; padding:5px }
+#pair .segments label { font-size:13px; font-weight:550; padding:5px; white-space:nowrap }
+#focus:has(label:nth-child(5 of :not([hidden]))) label { flex-basis:30% }
 .grid { display:grid; grid-template-columns:1fr 1fr; gap:7px }
 .grid button {
   background:var(--surface); padding:8px 5px; border:1px solid var(--line);
@@ -63,13 +64,11 @@ section+section { margin-top:12px }
 .pets .row button:enabled:hover { text-decoration:underline }
 .pets .row button:disabled { color:var(--muted); opacity:.62; cursor:default }
 #petsTitle { margin-right:auto; font-weight:550 }
-#roster { display:grid; grid-template-columns:repeat(6,1fr); gap:7px; padding-bottom:13px }
+#roster { display:grid; grid-template-columns:repeat(3,1fr); gap:7px; padding-bottom:13px }
 #roster button {
-  grid-column:span 2;
   display:flex; align-items:center; gap:9px; padding:8px 10px; border-radius:8px;
   border:1px solid var(--line); background:var(--bg); font-weight:500;
 }
-#roster button[data-cat] { grid-column:span 3 }
 #roster button::before,#portraits input {
   content:""; width:15px; height:15px; border:1px solid var(--muted); border-radius:50%;
 }

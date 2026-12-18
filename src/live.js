@@ -33,7 +33,7 @@ function progress(t,duration,rampSeconds){
   return time>.5?1-eased:eased
 }
 
-export function plan(start,end,direction,trot,{depth=0,cast=0,cat=false,backing=false,pace=1}={}) {
+export function plan(start,end,direction,trot,{depth=0,cast=0,cat=false,backing=false,pace=1,strideLength=1}={}) {
   const dx=end-start.origin.x,dz=depth-start.origin.z
   const distance=Math.hypot(dx,dz)
   const target=distance<12||backing?direction:cat||abs(dz)>4?Math.atan2(dz,dx)/rad:dx>0?9:171
@@ -46,7 +46,7 @@ export function plan(start,end,direction,trot,{depth=0,cast=0,cat=false,backing=
   // A cat's paws pass much closer together. Limit the angle covered
   // per step so the inside and outside paws never trade places.
   const pivot=turn/(cat?56*rate:169)
-  const speed=cat?(trot?95:61):(trot?144:73)
+  const speed=cat?(trot?95:61)*strideLength:(trot?144:73)
   const travel=distance<1?.17:Math.max(.67,distance/speed+.28)
   const finish=abs(heading-facing)/(cat?56*rate:163)
   const duration=pivot+travel+finish
@@ -71,6 +71,7 @@ export class Companion {
     this.id=id
     this.molly=id==='molly'
     this.lady=id==='lady'
+    this.scale=this.lady?1.1:1
     this.cat=roster.isCat(id)
     this.habits=habits[id]
     const roll=this.random=randomFor(id,seed)
@@ -600,7 +601,7 @@ export class Companion {
     const {t:clock,route,rate,duration,trot,trip}=active
     const moving=smooth(-.16,.24,clock)*smooth(duration+.19,duration-.18,clock)*(1-brake)
     this.root=walk(p,route,clock*rate,{amplitude:moving,trot,stepHeight:trot?8.2:5.7,
-      scale:this.lady?1.1:1,backing:active.backing})
+      scale:this.scale,backing:active.backing})
     if(trip&&!trip.entered&&trip.sign*(this.root.origin[trip.axis]-trip.at)>=0){
       // Keep the stride clock and supporting paw through a display handoff.
       const shift=f=>{

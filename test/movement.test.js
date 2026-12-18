@@ -35,13 +35,14 @@ test('only a new profile needs setup, and Stella preferences migrate once',t=>{
 })
 
 test('old pet choices and explicit selections survive reloading, including no pets',()=>{
-  assert.deepEqual(events.preferences({dogs:'all'}).dogs,['stella','molly','clementine','lady','clio'])
+  assert.deepEqual(events.preferences({dogs:'all'}).dogs,['stella','molly','clementine','lady','clio','blueboy'])
   assert.deepEqual(events.preferences({dogs:'molly-clementine'}).dogs,['molly','clementine'])
   const ladySpot={display:left.id,x:.62,lift:.3}
   const clioSpot={display:left.id,x:.35,lift:.18}
-  const mixed=events.preferences({dogs:['clio','lady','clementine','lady'],ladySpot,clioSpot})
-  assert.deepEqual(mixed.dogs,['clementine','lady','clio'])
-  assert.deepEqual(events.preferences({...mixed,dogs:[]}),{...mixed,dogs:[],ladySpot,clioSpot})
+  const blueboySpot={display:left.id,x:.84,lift:.24}
+  const mixed=events.preferences({dogs:['clio','lady','blueboy','clementine','lady'],ladySpot,clioSpot,blueboySpot})
+  assert.deepEqual(mixed.dogs,['clementine','lady','clio','blueboy'])
+  assert.deepEqual(events.preferences({...mixed,dogs:[]}),{...mixed,dogs:[],ladySpot,clioSpot,blueboySpot})
 })
 
 test('a drop on a negative-origin display keeps its grab point and restores safely',()=>{

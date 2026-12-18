@@ -47,7 +47,7 @@ export class Sculpt {
     this.weights.push(...w)
     return this.positions.length/3-1
   }
-  tuft(a,b,c,density) {
+  tuft(a,b,c,density,drape) {
     const ab = toward(a.p,b.p), ac = toward(a.p,c.p)
     const area = ab.clone().cross(ac).length()*.5
     const count = Math.floor(density*area+this.random())
@@ -79,6 +79,18 @@ export class Sculpt {
       const finish=a.finish<0?a.finish:1
       const id = this.vertex(root.clone().addScaledVector(across,wide),normal,col,weights,finish)
       this.vertex(root.clone().addScaledVector(across,-wide),normal,col,weights,finish)
+      // Long guard hairs lift away from the undercoat before bending
+      // along the lay of the fur. Keep that curve bound to the same joint.
+      if(drape&&len>1.35){
+        const mid=root.clone().lerp(tip,.51).addScaledVector(n,.145*len)
+        tip.addScaledVector(drape,.47*len)
+        const taper=wide*.59
+        this.vertex(mid.clone().addScaledVector(across,taper),normal,col,weights,finish)
+        this.vertex(mid.addScaledVector(across,-taper),normal,col,weights,finish)
+        this.vertex(tip,normal,col.multiplyScalar(1.06),weights,finish)
+        this.indices.push(id,id+1,id+2,id+2,id+1,id+3,id+2,id+3,id+4)
+        continue
+      }
       this.vertex(tip,normal,col.multiplyScalar(1+.19*this.strandContrast),weights,finish)
       this.indices.push(id,id+1,id+2)
     }
@@ -109,7 +121,7 @@ export class Sculpt {
     const density = style.fur && this.density*(style.density||7)
     const tri = (a,b,c) => {
       this.indices.push(a.id,b.id,c.id)
-      if(density) this.tuft(a,b,c,density)
+      if(density) this.tuft(a,b,c,density,style.drape)
     }
     for(let i=0;i<rows;i++) for(let j=0;j<sides;j++) {
       const k = (j+1)%count

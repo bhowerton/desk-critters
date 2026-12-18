@@ -272,6 +272,7 @@ function perform(action){
   if(focus==='stella')specific.push('stare')
   if(focus==='lady')specific.push('belly')
   if(focus==='clio')specific.push('loaf')
+  if(focus==='blueboy')specific.push('lounge')
   if(!['come','pet','nap','stretch','chase','scoot','point','play',...specific].includes(action))return
   if(options.bottomOnly&&['chin','peek'].includes(action))return
   if(action==='point'&&!selected('molly')||action==='play'&&dogs().length<2)return

@@ -60,7 +60,6 @@ function petButtons(names,catIds){
     const name=names[id]
     const toggle=document.createElement('button')
     toggle.dataset.pet=id
-    if(catIds.includes(id))toggle.dataset.cat=''
     toggle.textContent=name
     toggle.onclick=()=>controls.change('pet',id)
     $('roster').append(toggle)
@@ -181,6 +180,7 @@ controls.onState(({options:o,focus,names,catIds,displays,display,downloadsUnavai
   document.querySelector('[data-action=stare]').hidden=focus!=='stella'
   document.querySelector('[data-action=belly]').hidden=focus!=='lady'
   document.querySelector('[data-action=loaf]').hidden=focus!=='clio'
+  document.querySelector('[data-action=lounge]').hidden=focus!=='blueboy'
   document.querySelector('[data-action=stretch]').textContent=cat?'Big stretch':'Stretch and yawn'
   document.querySelector('[data-action=nap]').textContent=cat?'Curl up':'Take a nap'
   document.querySelector('[data-action=pet]').textContent='Pet '+name
@@ -203,9 +203,9 @@ controls.onState(({options:o,focus,names,catIds,displays,display,downloadsUnavai
   $('moveRow').hidden=displays.length<2||!ids.length
   $('display').replaceChildren(...displays.map(({id,label,primary},i)=>
     new Option((i+1)+'. '+label+(primary?' (Main)':''),id,false,id===display)))
-  $('tip').textContent=!ids.length?'Choose a pet above to bring her back.':
+  $('tip').textContent=!ids.length?'Choose a pet above to show on screen.':
     o.passThrough?'Turn off “Click through pets” to pet or move a companion.':
-    'Drag to move '+(multiple?'a pet':name)+'. Shift-drag to pet '+(multiple?'them.':'her.')
+    'Drag to move '+(multiple?'a pet':name)+'. Shift-drag to pet '+(multiple?'them.':focus==='blueboy'?'him.':'her.')
   if(page)fit()
 })
 new ResizeObserver(fit).observe(document.body)

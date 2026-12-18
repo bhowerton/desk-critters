@@ -6,8 +6,7 @@ import { makeDog, makeStella } from '../src/body.js'
 import { rollFrame } from '../src/belly.js'
 import { makeCat } from '../src/cat/model.js'
 import { Cat } from '../src/cat/live.js'
-import { catClips, catScene, loafClip } from '../src/cat/scenes.js'
-import { scale } from '../src/cat/pose.js'
+import { catClips, catScene, loafClip, loungeClip } from '../src/cat/scenes.js'
 import { atWorld, frame } from '../src/gait.js'
 import { playClip, playPose } from '../src/play.js'
 import { birdFlight, point } from '../src/field.js'
@@ -16,13 +15,15 @@ import pairing from '../desktop/pair.cjs'
 import roster from '../desktop/roster.cjs'
 
 test('every scene stays continuous through turns, folded limbs and jumps',()=>{
-  const models={stella:makeStella(0),molly:makeDog('molly',0),lady:makeDog('lady',0),clementine:makeCat(0),clio:makeCat(0,'clio')}
+  const models=Object.fromEntries(roster.ids.map(id=>[id,roster.isCat(id)?makeCat(0,id):makeDog(id,0)]))
   const match=pairing.formation(555,-62,62)
   const scenes=clips.map(clip=>({...clip,render:t=>sample(clip.id,t)}))
   scenes.push({dog:'lady',id:'Lady resting on her paws',duration:10.8,render:t=>sample('nap',t,false,'lady')})
   for(const dog of ['stella','molly'])scenes.push({...playClip,dog,render:t=>playPose(dog,match[dog],t)})
   for(const clip of catClips)scenes.push({...clip,dog:'clementine',render:t=>catScene(clip.id,t)})
-  scenes.push({...loafClip,dog:'clio',render:t=>catScene('loaf',t,{id:'clio'})})
+  for(const [dog,clip] of [['clio',loafClip],['blueboy',loungeClip]]){
+    scenes.push({...clip,dog,render:t=>catScene(clip.id,t,{id:dog})})
+  }
   for(const {id,duration,dog='stella',render} of scenes){
     let last
     for(let n=0;n<=duration*60;n++){
@@ -45,18 +46,19 @@ test('every scene stays continuous through turns, folded limbs and jumps',()=>{
   }
 })
 
-test('Clementine keeps her footing through a reversal, a stop and a front-paws-first landing',()=>{
-  const cat=new Cat('clementine',14)
+for(const id of ['clementine','blueboy'])test(roster.names[id]+' keeps footing through a reversal, a stop and a front-paws-first landing',()=>{
+  const cat=new Cat(id,14)
+  const grounded=p=>p.y<1.491*cat.scale
   cat.root=frame(0,0,180)
   cat.wish={x:230,trot:true}
   let previous
   function planted({pose,root}){
-    const paws=pose.legs.map(g=>atWorld(root,g.foot.clone().multiplyScalar(scale)))
+    const paws=pose.legs.map(g=>atWorld(root,g.foot.clone().multiplyScalar(cat.scale)))
     paws.forEach((paw,i)=>{
-      if(paw.y<1.76&&previous?.[i].y<1.76)assert.ok(paw.distanceTo(previous[i])<.03,'planted paw slid')
+      if(previous&&grounded(paw)&&grounded(previous[i]))assert.ok(paw.distanceTo(previous[i])<.03,'planted paw slid')
     })
     previous=paws
-    return paws.map(p=>p.y<1.76)
+    return paws.map(grounded)
   }
   for(let n=0;n<370;n++){
     if(n===320)cat.pet()
@@ -66,7 +68,7 @@ test('Clementine keeps her footing through a reversal, a stop and a front-paws-f
   }
   previous=null
   const contacts=[]
-  for(let n=0;n<620;n++)contacts.push(planted(catScene('pounce',n/100)))
+  for(let n=0;n<620;n++)contacts.push(planted(catScene('pounce',n/100,{id})))
   assert.ok(contacts.some(paws=>paws.every(grounded=>!grounded)))
   assert.ok(contacts.some(([a,b,c,d])=>a&&b&&!c&&!d))
   assert.ok(contacts.at(-1).every(Boolean))
@@ -128,8 +130,8 @@ for(const group of ['both','all'])test(group+' in Studio have room to point and 
       pack.dogs[0].act('stare')
       requestedStare=true
     }
-    const [stella,molly,clementine,lady,clio]=pack.update(1/30,pack.width)
-    if(group==='all')for(const cat of [clementine,clio])for(const dog of [stella,molly,lady]){
+    const [stella,molly,clementine,lady,clio,blueboy]=pack.update(1/30,pack.width)
+    if(group==='all')for(const cat of [clementine,clio,blueboy])for(const dog of [stella,molly,lady]){
       assert.ok(Math.abs(cat.root.origin.x-dog.root.origin.x)>80,'a dog ran into '+cat.id)
     }
     if(molly.cue?.name!=='bird')continue
@@ -178,7 +180,8 @@ test('returning to the desk wakes the pets gradually and preserves a requested n
     }
     return pack.dogs.filter(pet=>pet.sleep>0)
   }
-  assert.equal(advance(130).length,pack.dogs.length)
+  // A late encounter between Stella and Clementine resets their idle timers.
+  assert.equal(advance(180).length,pack.dogs.length)
   assert.equal(advance(3,true).length,pack.dogs.length-1)
   assert.deepEqual(advance(18,true),[molly])
 })
@@ -224,7 +227,7 @@ test('a drag lifts all four paws, swings behind a reversal and lands softly',()=
   for(const foot of advance(36,0,false))assert.ok(foot.y<3)
 })
 
-for(const id of ['stella','clementine','clio'])test(id+' wakes up, crosses the screen when called, and relaxes when petted',()=>{
+for(const id of ['stella',...roster.ids.filter(roster.isCat)])test(id+' wakes up, crosses the screen when called, and relaxes when petted',()=>{
   const live=roster.isCat(id)?new Cat(id,3):new Companion(id,3)
   function advance(seconds){
     let frame

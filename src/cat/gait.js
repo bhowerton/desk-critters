@@ -2,7 +2,7 @@ import { V, between, clamp, mix, peak, rad, smooth, tau } from '../math.js'
 import { atLocal, atWorld } from '../gait.js'
 import { feet } from '../legs.js'
 import { Carry } from '../carry.js'
-import { anchor, stand, blendCat, balanceTail, blendTail, wrapTail, lengths, scale } from './pose.js'
+import { anchor, stand, blendCat, balanceTail, blendTail, wrapTail, lengths } from './pose.js'
 
 const {sin,cos}=Math
 
@@ -33,7 +33,7 @@ export function changeStance(p,rest,amount){
 // Hold each footprint in world space, including the angle of the pads.
 // Hind feet register in the print of the forepaw on the same side at a
 // walk. The diagonal pairs move almost together when she trots.
-export function catStride(p,route,cycles,{amplitude:w,trot}){
+export function catStride(p,route,cycles,{amplitude:w,trot,scale}){
   const now=route(cycles)
   const phase=tau*cycles
   const behind=route(cycles-.46),ahead=route(cycles+.46)

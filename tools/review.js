@@ -7,7 +7,7 @@ import { once } from 'node:events'
 import { spawn } from 'node:child_process'
 import { clips } from '../src/clips.js'
 import { playClip } from '../src/play.js'
-import { catClips, loafClip, yarnGame } from '../src/cat/scenes.js'
+import { catClips, loafClip, loungeClip, yarnGame } from '../src/cat/scenes.js'
 import roster from '../desktop/roster.cjs'
 
 const {values:args} = parseArgs({options:{
@@ -22,15 +22,16 @@ const catClip=id=>catClips.find(c=>c.id===id)
 if(roster.isCat(args.scene)||args.scene==='lady')args.dog=args.scene
 if(args.scene==='walk'&&!roster.isCat(args.dog))args.dog='clementine'
 if(args.scene==='loaf')args.dog='clio'
+if(args.scene==='lounge')args.dog='blueboy'
 if(args.scene==='yarn')args.dog='cats'
 if(args.scene==='belly')args.dog='lady'
 const reel=args.scene==='lady'?[
   {id:'welcome',duration:6.6},{id:'wiggle',duration:4.6},
   clips.find(c=>c.id==='belly'),{id:'nap',from:2.26,duration:7.7},
   {id:'together',from:1.3,duration:4.9}
-]:args.scene==='clio'?[
-  {id:'blink',duration:4.42},loafClip,{id:'walk',duration:10.45},
-  {id:'yarn',duration:yarnGame.duration},{id:'groom',duration:4.26},
+]:['blueboy','clio'].includes(args.scene)?[
+  {id:'blink',duration:4.42},args.scene==='blueboy'?loungeClip:loafClip,{id:'walk',duration:10.45},
+  {id:'yarn',duration:yarnGame.duration},args.scene==='blueboy'?catClip('stretch'):{id:'groom',duration:4.26},
   {id:'nap',from:1.38,duration:6.4},{id:'together',from:1.3,duration:4.9}
 ]:args.scene==='clementine'?[
   {id:'blink',duration:4.45},{id:'walk',duration:9.96},catClip('pounce'),
@@ -83,9 +84,9 @@ export async function review(){
         '-framerate',args.fps,'-vcodec','mjpeg','-i','-','-vcodec','libx264','-preset','fast',
         '-vf','scale='+Number(args.width)+':'+Number(args.height)+':flags=lanczos:in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p',
         '-colorspace','bt709','-color_trc','bt709','-color_primaries','bt709','-crf','15',
-        '-metadata','title=Desk Critters · '+(args.scene==='companions'?'Stella & Molly':args.dog==='all'?'All five pets':
+        '-metadata','title=Desk Critters · '+(args.scene==='companions'?'Stella & Molly':args.dog==='all'?'All pets':
           args.scene==='swat'?'A little space':roster.label(roster.selection(args.dog||'stella'))),
-        '-metadata',args.dog==='cats'||roster.isCat(args.dog)&&!['swat','clementine','clio','together'].includes(args.scene)?'comment=Original 3D animation from Desk Critters':
+        '-metadata',args.dog==='cats'||roster.isCat(args.dog)&&!reel&&!['swat','together'].includes(args.scene)?'comment=Original 3D animation from Desk Critters':
           'comment=Adapted dog motion capture by Lei Han et al. https://doi.org/10.6084/m9.figshare.24968946.v1 CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ — retimed and retargeted.',
         '-movflags','+faststart',file],{stdio:['pipe','inherit','inherit']})
       const done=once(encoder,'exit')
