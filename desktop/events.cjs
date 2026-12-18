@@ -1,5 +1,5 @@
 const fs=require('node:fs')
-const {join,basename,dirname}=require('node:path')
+const {dirname}=require('node:path')
 const {spawn}=require('node:child_process')
 const {createInterface}=require('node:readline')
 const {selection,isDog,ids,spotKey}=require('./roster.cjs')
@@ -22,7 +22,6 @@ function preferences(raw={}) {
     passThrough:p.passThrough===true,
     quiet:p.quiet===true,
     windows:p.windows!==false,
-    downloads:p.downloads===true,
     updates:['install','off'].includes(p.updates)?p.updates:'notify',
     walkHour:p.walkHour===null?null:validHour?minutes/60:18,
     lastWalk:typeof p.lastWalk==='string'?p.lastWalk:''
@@ -62,48 +61,6 @@ function walkDue(p,now){
   if(elapsed>=0&&elapsed<15&&p.lastWalk!==date)return date
 }
 
-// A system directory change tells us a filename, never the contents. Keep
-// it here only while a newly named file settles, then send an anonymous cue.
-function watchDownloads(folder,notice,failed) {
-  const waiting=new Map()
-  let closed=false,watcher
-  function close(){
-    closed=true
-    watcher?.close()
-    for(const timer of waiting.values())clearTimeout(timer)
-    waiting.clear()
-  }
-  function error(){
-    if(closed)return
-    close()
-    failed()
-  }
-  function wait(name,original){
-    clearTimeout(waiting.get(name))
-    const timer=setTimeout(async()=>{
-      const stat=await fs.promises.lstat(join(folder,name)).catch(()=>null)
-      if(closed||timer!==waiting.get(name))return
-      waiting.delete(name)
-      if(!stat?.isFile())return
-      if(!original||stat.size!==original.size||stat.mtimeMs!==original.mtimeMs) {
-        wait(name,stat)
-        return
-      }
-      notice()
-    },original?1050:450)
-    waiting.set(name,timer)
-  }
-  try{
-    watcher=fs.watch(folder,(type,name)=>{
-      if(closed||!name||name!==basename(name)||name.startsWith('.')||
-        /\.(crdownload|download|part|partial|tmp|temp|opdownload|filepart)$/i.test(name))return
-      if(type==='rename'||waiting.has(name))wait(name)
-    })
-    watcher.on('error',error)
-  }catch{error()}
-  return close
-}
-
 // Request a brief stream of four numbers only during a window gesture.
 // Never send process identifiers, titles or underlying screen content to JS.
 function followWindow(executable,onBounds) {
@@ -123,4 +80,4 @@ function followWindow(executable,onBounds) {
     child.kill()
   }
 }
-module.exports={preferences,loadPreferences,timeOfDay,walkDue,watchDownloads,followWindow}
+module.exports={preferences,loadPreferences,timeOfDay,walkDue,followWindow}

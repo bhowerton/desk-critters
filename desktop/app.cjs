@@ -2,7 +2,7 @@ const {app,Menu,Tray,nativeImage,screen,powerMonitor,dialog,shell}=require('elec
 const {join}=require('node:path')
 const fs=require('node:fs')
 const {tmpdir}=require('node:os')
-const {preferences,loadPreferences,timeOfDay,walkDue,watchDownloads}=require('./events.cjs')
+const {preferences,loadPreferences,timeOfDay,walkDue}=require('./events.cjs')
 const {productName,appId,release}=require('./package.json')
 const {createUpdates}=require('./updates.cjs')
 const {releases}=require('./update-feed.cjs')
@@ -33,7 +33,7 @@ let choosing=saved===null
 const roster=()=>options.dogs
 const pets=new Map(),views=new Map(),areas=[]
 let focus=roster()[0]
-let tray,controls,clock,updates,stopDownloads,lastNotice=0,downloadsUnavailable=false
+let tray,controls,clock,updates
 let hidden=false,locked=false,started=false,playRequested=false
 const now=()=>Date.now()/1000
 const pair=new Pair((id,name,data)=>pets.get(id)?.command(name,data))
@@ -69,23 +69,6 @@ function tick(){
     save()
     walker.command('walk-time')
   }
-}
-
-function downloads(){
-  stopDownloads?.()
-  stopDownloads=null
-  downloadsUnavailable=false
-  if(!options.downloads||!roster().length||hidden||locked||options.quiet||smoke)return
-  stopDownloads=watchDownloads(app.getPath('downloads'),()=>{
-    if(Date.now()-lastNotice<22000||hidden||locked||options.quiet)return
-    lastNotice=Date.now()
-    pets.get(selected('molly')?'molly':dogs()[0]??roster()[0])?.command('download')
-  },()=>{
-    downloadsUnavailable=true
-    options.downloads=false
-    save()
-    menu()
-  })
 }
 
 function stopPlay(){
@@ -157,14 +140,12 @@ function syncPets(){
 function show(){
   hidden=false
   syncPets()
-  downloads()
 }
 function hide(){
   stopPlay()
   controls.close()
   hidden=true
   for(const pet of pets.values())pet.hide()
-  downloads()
   menu()
 }
 function setMovement(bottomOnly){
@@ -243,7 +224,7 @@ function changeSetting(key,value){
     }
     return
   }
-  if(!['bottomOnly','size','walkHour','quiet','travel','windows','downloads','passThrough'].includes(key))return
+  if(!['bottomOnly','size','walkHour','quiet','travel','windows','passThrough'].includes(key))return
   if(preferences({[key]:value})[key]!==value||options[key]===value)return
   if(key==='bottomOnly')return setMovement(value)
   if(['size','travel','quiet'].includes(key))stopPlay()
@@ -254,7 +235,6 @@ function changeSetting(key,value){
     if(key==='travel')pet.layout()
     if(key==='passThrough')pet.updateClicks()
   }
-  if(key==='downloads'||key==='quiet')downloads()
   tick()
   controls.sync()
 }
@@ -361,7 +341,6 @@ function createTray(){
   tray=new Tray(icon)
   if(!mac)tray.on('click',()=>tray.popUpContextMenu())
   clock=setInterval(tick,15000)
-  downloads()
   menu()
 }
 async function create(){
@@ -374,7 +353,7 @@ async function create(){
   })
   controls=createControls({
     smoke,changeSetting,perform,onClose:()=>choosing?app.quit():updates.active(),
-    state:()=>({options,focus,names,catIds:ids.filter(isCat),downloadsUnavailable,update:updates.status,display:current()?.active.id,
+    state:()=>({options,focus,names,catIds:ids.filter(isCat),update:updates.status,display:current()?.active.id,
       displays:areas.map(({id,label,primary})=>({id,label,primary}))})
   })
   if(smoke)setTimeout(()=>fail('Desktop check timed out'),78000)
@@ -399,7 +378,6 @@ function startDesktop(){
     stopPlay()
     locked=true
     for(const pet of pets.values())pet.hide()
-    downloads()
   })
   powerMonitor.on('unlock-screen',()=>{
     updates.active()
@@ -427,7 +405,6 @@ else {
     updates?.stop()
     clearInterval(clock)
     for(const pet of pets.values())pet.dispose()
-    stopDownloads?.()
   })
   app.whenReady().then(create).catch(e=>fail(e.stack))
 }

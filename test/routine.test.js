@@ -1,8 +1,5 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtemp, copyFile, rename, rm } from 'node:fs/promises'
-import { join } from 'node:path'
-import { tmpdir } from 'node:os'
 import events from '../desktop/events.cjs'
 
 test('the 6 PM local leash reminder survives a relaunch without a repeat',()=>{
@@ -22,20 +19,4 @@ test('the 6 PM local leash reminder survives a relaunch without a repeat',()=>{
   const changed=events.preferences({...restored,walkHour:1085/60})
   assert.equal(events.walkDue(changed,at(18,18,4)),undefined)
   assert.ok(events.walkDue(changed,at(18,18,5)))
-})
-
-test('download notices ignore unfinished files and expose no file details',{timeout:8500},async t=>{
-  const path=await mkdtemp(join(tmpdir(),'stella-download-'))
-  const notices=[]
-  let resolve,reject
-  const ready=new Promise((yes,no)=>{resolve=yes;reject=no})
-  const close=events.watchDownloads(path,(...args)=>{notices.push(args);resolve()},()=>reject(Error('Watcher failed')))
-  t.after(async()=>{close();await rm(path,{recursive:true,force:true})})
-  const part=join(path,'example.crdownload')
-  await copyFile(new URL('../desktop/tray.png',import.meta.url),part)
-  await new Promise(done=>setTimeout(done,1950))
-  assert.deepEqual(notices,[])
-  await rename(part,join(path,'example.png'))
-  await ready
-  assert.deepEqual(notices,[[]])
 })

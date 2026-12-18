@@ -83,8 +83,6 @@ Select a single pet and choose **More** for extra scenes. If the view is blank, 
 
 Each pet checks the transparent pixels of its own canvas so clicks can reach the app underneath. Desk Critters uses the pointer position, display work areas, local time and screen lock state. During a window gesture, a short-lived native helper returns four numbers describing the front window. The animation receives no window titles or desktop screenshots.
 
-**Notice new downloads** is optional and disabled initially. Enabling it may trigger a folder permission prompt. While the pets are visible and active, the watcher briefly uses names, sizes and modification times in the system Downloads folder to recognize completed files. It ignores common temporary extensions. Only a cue reaches the animation. It never opens, moves or uploads the files. A dog sniffs the download. If only cats are on screen, the first selected cat pounces on yarn. You can try either activity manually without granting folder access.
-
 Update checks request a small release file from GitHub. **Install when idle** also checks the public release date with GitHub’s API. GitHub and its download hosts receive ordinary web request data such as your IP address. The updater sends no pet selections, activity, settings, filenames or account identifier. It downloads only the installer for your platform. Choose **Off** to stop background checks.
 
 Desk Critters stores your pet selection, size, placement, options and last reminder date in a local file. A separate update receipt beside it holds the old and new versions, time and release notes so the app can confirm the upgrade on restart.

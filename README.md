@@ -41,7 +41,7 @@ See the [desktop and Studio guide](docs/GUIDE.md) for gestures, keyboard shortcu
 
 ## Privacy
 
-The pets work offline without an account. Desktop update checks contact GitHub. Studio runs entirely offline. The app uses pointer position, local time, display layout and lock state. During window play a small helper reports the front window's rectangle. **Notice new downloads** is off by default. When enabled, it checks file metadata locally and sends a cue to the animation without reading file contents. [Details and settings locations](docs/GUIDE.md#privacy-and-settings)
+The pets work offline without an account. Desktop update checks contact GitHub. Studio runs entirely offline. The app uses pointer position, local time, display layout and lock state. During window play a small helper reports the front window's rectangle. [Details and settings locations](docs/GUIDE.md#privacy-and-settings)
 
 ## Build from source
 

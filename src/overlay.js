@@ -24,7 +24,7 @@ function init(bridge) {
   let scale=1.08,width,height,pixels,field=false
   let paused=false,last=0,hit=false,mouse={x:-1,y:-1}
   let box,points,dragging=false,passThrough=false,overSince=null
-  let edge=null,bounds=null,reminder=false,downloadUntil=0
+  let edge=null,bounds=null,reminder=false
   let area,areas=[],bottomOnly=true,travel=true,cursorId,previousId
   const firstTrip=({stella:18,molly:48,clementine:67,lady:89,clio:111,blueboy:133})[dog]*live.random(.87,1.13)
   const span=dog==='blueboy'?220:196
@@ -149,7 +149,6 @@ function init(bridge) {
       setEdge(null)
       accept(false)
       reminder=false
-      downloadUntil=0
     } else if(name==='pair'){
       paired=data
       reportAt=0
@@ -183,17 +182,13 @@ function init(bridge) {
       live.windows=data.windows&&!bottomOnly
       passThrough=data.passThrough
       live.autoStare=!passThrough
-      if(live.quiet){
-        reminder=false
-        downloadUntil=0
-      }
+      if(live.quiet)reminder=false
       if((live.quiet||passThrough)&&live.staring&&live.autoAttention){
         live.acknowledge()
         live.nextWalk=live.time+.1
       }
       if(passThrough){release();accept(false)}
     } else if(name==='window')bounds=data
-    else if(name==='download')downloadUntil=live.time+30
     else if(name==='walk-time')reminder=true
     else if(name==='come')live.call(pointerX())
     else if(name==='chase')live.chase(pointerX())
@@ -276,9 +271,6 @@ function init(bridge) {
       if(reminder&&!dragging&&!live.carry&&!live.scene&&!live.wish&&!live.match){
         live.act('leash')
         reminder=false
-      }else if(!dragging&&downloadUntil>live.time&&(live.free||live.autoNap&&live.sleep&&!live.wake)){
-        live.act(cat?'pounce':'sniff')
-        downloadUntil=0
       }
       const depth=live.root.origin.z
       const state=live.update(dt,area.width/scale,Date.now()/1000)

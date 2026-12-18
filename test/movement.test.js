@@ -17,7 +17,7 @@ test('only a new profile needs setup, and Stella preferences migrate once',t=>{
   const legacy=join(dir,'stella.json'),file=join(dir,'Desk Critters','preferences.json')
   assert.equal(events.loadPreferences(file,legacy),null)
   assert.equal(events.preferences().size,1.08)
-  const original=JSON.stringify({dogs:'molly',size:99,quiet:true,other:'do not import'})
+  const original=JSON.stringify({dogs:'molly',size:99,quiet:true,downloads:true,other:'do not import'})
   writeFileSync(legacy,original)
   const expected=events.preferences({dogs:'molly',quiet:true})
   assert.deepEqual(events.loadPreferences(file,legacy),expected)
