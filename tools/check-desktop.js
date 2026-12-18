@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readlinkSync, rmdirSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readlinkSync, rmdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import app from '../desktop/package.json' with { type: 'json' }
@@ -17,10 +17,20 @@ function check(folder) {
   const binary = mac
     ? join(folder, productName + '.app', 'Contents', 'MacOS', productName)
     : join(folder, productName + '.exe')
-  run(binary, ['--smoke-test', ...args.filter(arg => !['--universal', '--dmg'].includes(arg))])
+  // Windows can hold profile files open until the Electron process has exited.
+  const root = mkdtempSync(join(tmpdir(), 'desk-critters-test-'))
+  try {
+    const flags = args.filter(arg => !['--universal', '--dmg'].includes(arg))
+    run(binary, ['--smoke-test', '--check-root=' + root, ...flags])
+  } finally {
+    rmSync(root, { recursive: true, force: true, maxRetries: 6 })
+  }
 }
 
-if (mac && args.includes('--dmg')) {
+if (!mac && args[0] === '--installed') {
+  const [, folder] = args.splice(0, 2)
+  check(resolve(folder))
+} else if (mac && args.includes('--dmg')) {
   const mount = mkdtempSync(join(tmpdir(), 'desk-critters-dmg-'))
   let attached = false
   try {

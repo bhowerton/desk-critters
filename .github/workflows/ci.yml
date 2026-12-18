@@ -63,6 +63,7 @@ jobs:
       - run: pnpm package:win
       - run: ./tools/prepare-windows.ps1
       - name: Install, start and uninstall the unsigned Windows build
+        timeout-minutes: 7
         run: ./tools/windows-installer.ps1 -TestInstall
       - if: github.event_name == 'workflow_dispatch' && inputs.installer
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

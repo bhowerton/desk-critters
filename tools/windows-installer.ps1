@@ -60,6 +60,7 @@ if ($Sign) {
     $command = '$q{0}$q sign /fd SHA256 /tr {1} /td SHA256 /dlib $q{2}$q /dmdf $q{3}$q $f' -f $signTool, $timestamp, $dll, $metadata
     $compilerArgs += @('/DSignRelease', "/Sazure=$command")
 }
+Write-Host 'Compiling the Windows installer'
 & $iscc @compilerArgs (Join-Path $PSScriptRoot 'windows.iss')
 if ($LASTEXITCODE -ne 0 -or -not (Test-Path $setup)) { throw 'Inno Setup failed' }
 if ($Sign) {
@@ -71,6 +72,7 @@ if ($Sign) {
 if ($TestInstall) {
     $target = Join-Path $env:RUNNER_TEMP 'Test Desk Critters'
     $silent = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART'
+    Write-Host 'Testing a clean installation'
     $install = Start-Process $setup -ArgumentList ('{0} /DIR="{1}"' -f $silent, $target) -Wait -PassThru
     if ($install.ExitCode -ne 0) { throw 'Installation failed' }
     $uninstall = Join-Path $target 'unins000.exe'
@@ -95,10 +97,13 @@ if ($TestInstall) {
     }
     # Apply over an existing per-user install in a path containing spaces.
     $flags = '{0} /NOCLOSEAPPLICATIONS /NORESTARTAPPLICATIONS /DIR="{1}"' -f $silent, $target
+    Write-Host 'Testing an in-place upgrade'
     $upgrade = Start-Process $setup -ArgumentList $flags -Wait -PassThru
     if ($upgrade.ExitCode -ne 0) { throw 'In-place update failed' }
-    $check = Start-Process $exe -ArgumentList '--check-launch' -Wait -PassThru
-    if ($check.ExitCode -ne 0) { throw 'Installed app failed to load the pets' }
+    Write-Host 'Launching the installed app and checking the pet windows'
+    & node (Join-Path $PSScriptRoot 'check-desktop.js') win32 --installed $target --check-launch
+    if ($LASTEXITCODE -ne 0) { throw 'Installed app failed to load the pets' }
+    Write-Host 'Testing removal of the installed app'
     $remove = Start-Process $uninstall -ArgumentList $silent -Wait -PassThru
     if ($remove.ExitCode -ne 0 -or (Test-Path $exe)) { throw 'Uninstall failed' }
 }

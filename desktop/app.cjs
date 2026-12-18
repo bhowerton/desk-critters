@@ -17,10 +17,14 @@ const launchCheck=process.argv.includes('--check-launch')
 const smoke=launchCheck||process.argv.includes('--smoke-test')
 const mac=process.platform==='darwin'
 if(smoke){
+  // Unattended checks must report failures instead of waiting for a dialog.
+  process.on('uncaughtException',error=>fail(error.stack||String(error)))
   if(launchCheck)app.commandLine.appendSwitch('enable-unsafe-swiftshader')
-  const temp=fs.mkdtempSync(join(tmpdir(),'desk-critters-check-'))
+  const root=app.commandLine.getSwitchValue('check-root')
+  const temp=fs.mkdtempSync(join(root||tmpdir(),'desk-critters-check-'))
   app.setPath('userData',temp)
-  app.once('quit',()=>fs.rmSync(temp,{recursive:true,force:true,maxRetries:2}))
+  // The launcher can remove its own tree after Chromium releases its files.
+  if(!root)app.once('quit',()=>fs.rmSync(temp,{recursive:true,force:true,maxRetries:2}))
 }
 const settingsFile=join(app.getPath('userData'),'preferences.json')
 const saved=loadPreferences(settingsFile,smoke?null:join(app.getPath('appData'),'Stella','stella.json'))
