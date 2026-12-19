@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.10.0
 
 - Meet Dutch, a white Goldendoodle with floppy cream ears. Add him under Settings → Pets on screen, then choose Activities → Dutch → Big grin to see him trot over, tilt his head and wink.
 - Clementine has a softer expression thanks to rounder eyes and gentler tabby markings above them.
