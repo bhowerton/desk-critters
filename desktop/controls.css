@@ -45,6 +45,7 @@ h2:first-child { margin-top:0 }
 #pair[hidden]+h2 { margin-top:0 }
 #pair .segments label { font-size:13px; font-weight:550; padding:5px; white-space:nowrap }
 #focus:has(label:nth-child(5 of :not([hidden]))) label { flex-basis:30% }
+#focus:has(label:nth-child(7 of :not([hidden]))) label { flex-basis:24% }
 .grid { display:grid; grid-template-columns:1fr 1fr; gap:7px }
 .grid button {
   background:var(--surface); padding:8px 5px; border:1px solid var(--line);
@@ -64,9 +65,9 @@ section+section { margin-top:12px }
 .pets .row button:enabled:hover { text-decoration:underline }
 .pets .row button:disabled { color:var(--muted); opacity:.62; cursor:default }
 #petsTitle { margin-right:auto; font-weight:550 }
-#roster { display:grid; grid-template-columns:repeat(3,1fr); gap:7px; padding-bottom:13px }
+#roster { display:flex; flex-wrap:wrap; gap:7px; padding-bottom:13px }
 #roster button {
-  display:flex; align-items:center; gap:9px; padding:8px 10px; border-radius:8px;
+  display:flex; flex:1 0 23%; align-items:center; gap:7px; padding:8px; border-radius:8px;
   border:1px solid var(--line); background:var(--bg); font-weight:500;
 }
 #roster button::before,#portraits input {
@@ -115,6 +116,14 @@ input:disabled { opacity:.55; cursor:default }
 #portraits label:not(:has(:checked)) img { opacity:.65; filter:saturate(.5) }
 #portraits span {
   display:flex; align-items:center; justify-content:center; gap:5px; padding:9px 0; font-weight:550;
+}
+@media(max-width:800px) {
+  #portraits { gap:6px }
+  #portraits span { font-size:12px; gap:3px }
+}
+@media(max-width:730px) {
+  #portraits { grid-auto-flow:row; grid-template-columns:repeat(4,1fr) }
+  #portraits img { max-height:94px; object-fit:cover }
 }
 #portraits input { appearance:none; outline:none }
 #portraits input:checked { border-color:var(--accent); background:var(--accent) }

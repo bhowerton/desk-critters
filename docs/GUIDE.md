@@ -18,11 +18,13 @@ Look for the **paw** in the menu bar on macOS or the notification area on Window
 
 Open **Settings → Pets on screen**. Click any name to show or hide that pet. A check mark means the pet is visible. **Show all** and **Hide all** change the whole group. Your selection is saved, even when it's empty. If everyone is hidden, open the paw menu and choose **Show all pets** or pick individual pets in Settings.
 
-On upgrade, **Both** keeps Stella and Molly together. The old **All three** menu option includes every pet. If you saved individual choices, add Clio or Blue Boy under **Settings → Pets on screen**. Choose a name at the top of **Activities** to interact with that pet.
+On upgrade, **Both** keeps Stella and Molly together. The old **All three** menu option includes every pet. If you saved individual choices, add Dutch or any other pet under **Settings → Pets on screen**. Choose a name at the top of **Activities** to interact with that pet.
 
-**The stare** brings Stella toward the center, leaving room for Clementine. Stella holds your gaze until you respond. **Find a bird** sends Molly looking for a quail. She slows down as she finds the scent, then holds one paw up and tracks the bird as it flies. **Play together** brings the dogs to the same display for a shared game. With three dogs or a cat nearby, the dogs trade bows in place. Petting or moving a participant interrupts play.
+**The stare** brings Stella toward the center, leaving room for Clementine. Stella holds your gaze until you respond. **Find a bird** sends Molly looking for a quail. She slows down as she finds the scent, then holds one paw up and tracks the bird as it flies. **Play together** brings the dogs to the same display for a shared game. With three or four dogs or a cat nearby, the dogs trade bows in place. Petting or moving a participant interrupts play.
 
 Choose **Lady → Belly rub**. Hold Shift and rub her while she's on her back to keep her there a little longer. During **Take a nap** she stretches her white paws forward and rests her chin between them.
+
+Choose **Dutch → Big grin** to watch him trot over and sit down. He tilts his head, breaks into a grin and gives a quick wink. You can interrupt him with a scratch or pick him up mid-step.
 
 Select a cat and try **Pounce on yarn**. Watch the pupils widen as the cat crouches, then follow the ball as it rolls away. **Wash up** brings a paw to the tongue and then across the cheek. **Make biscuits** ends in a loaf. Try **Big stretch**, **Slow blink** or **Curl up** when you want something quieter.
 
@@ -69,7 +71,7 @@ Extract the full [Studio ZIP](https://github.com/bhowerton/desk-critters/release
 | --- | --- |
 | 0 | Return to live interaction |
 | 1 | Pounce with a cat, Welcome home with a dog, or Play together with a group |
-| 2 | Make biscuits with a cat, The stare with Stella, Belly rub with Lady, Find a bird with Molly or Dogs, or Family portrait with Cats or All |
+| 2 | Make biscuits with a cat, The stare with Stella, Belly rub with Lady, Big grin with Dutch, Find a bird with Molly or Dogs, or Family portrait with Cats or All |
 | 3 | Afternoon nap |
 | 4 | Wash up with a cat or The outside dance with a dog |
 | Space | Pause or resume a scene when a button does not have focus |

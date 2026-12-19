@@ -1,6 +1,6 @@
 // Positions and widths are in rig centimetres. The same choreography runs
 // in independent desktop windows and on one shared stage in Studio.
-const {isDog}=require('./roster.cjs')
+const {isDog,isLargeDog}=require('./roster.cjs')
 const playDuration=10.2
 const swatDuration=2.86
 const limit=(x,low,high)=>Math.max(low,Math.min(high,x))
@@ -15,7 +15,7 @@ function territory(id,views){
   const {display,width}=views[id]
   const here=onDisplay(views,display)
   if(here.length<2||here.length===2&&here.every(isDog))return null
-  const large=here.includes('lady')||here.includes('blueboy')
+  const large=here.some(isLargeDog)||here.includes('blueboy')
   const edge=Math.max(0,width/2-(large?84:68))
   const gap=Math.min(large?115:94,2*edge/(here.length-1))
   const span=(2*edge-gap*(here.length-1))/here.length
@@ -43,45 +43,45 @@ function territory(id,views){
 
 function formation(width,leftX,rightX,leader='molly',ids=['stella','molly']){
   const left=leftX<=rightX?ids[0]:ids[1]
-  const lady=ids.includes('lady')
+  const large=ids.some(isLargeDog)
   const direction=leader===left?-1:1
-  const edge=Math.max(0,width/2-(lady?158:130))
+  const edge=Math.max(0,width/2-(large?158:130))
   const distance=Math.min(218,edge*1.58)
   const run=distance<74?0:distance*direction
   const center=limit((leftX+rightX)/2-run/2,-edge-Math.min(0,run),edge-Math.max(0,run))
   const plan={}
   for(const id of ids){
     const facing=id===left?1:-1
-    plan[id]={x:center-facing*(lady?72:62),yaw:facing===1?0:180,leader:leader===id,run}
+    plan[id]={x:center-facing*(large?72:62),yaw:facing===1?0:180,leader:leader===id,run}
   }
   return plan
 }
 
-// With more pets on the floor, bow within each lane. The middle dog
-// faces out, keeping the other two in view without crossing anyone's path.
+// With more pets on the floor, bow within each lane. Fan the dogs
+// towards the middle without crossing anyone's path.
 function groupMarks(ids,views,leader){
   const marks={}
   for(const [i,id] of ids.entries()){
     const {lo,hi}=territory(id,views)
-    const yaw=i===0?30:i===ids.length-1?150:90
+    const yaw=i===0?30:i===ids.length-1?150:ids.length===3?90:i===1?77:103
     marks[id]={x:(lo+hi)/2,yaw,leader:id===leader,run:0}
   }
   return marks
 }
 
 // Measure from the spine. A lowered dog's nose and an extended cat paw
-// meet about 95 cm apart. Leave room for Lady's longer reach and tail.
-const reach=id=>id==='lady'?104:95
+// meet about 95 cm apart. Leave room for the large dogs' reach and tail.
+const reach=id=>isLargeDog(id)?104:95
 
 function swatMarks(id,views,swats,delay){
   const cat=views.clementine,dog=views[id]
   const side=dog.x>=cat.x?1:-1
   const gap=reach(id)
   const edge=Math.min(cat.width,dog.width)/2
-  let end=edge-(id==='lady'?84:68)
+  let end=edge-(isLargeDog(id)?84:68)
   const here=onDisplay(views,cat.display)
   const behind=here[here.indexOf(id)+side]
-  if(behind)end=Math.min(end,side*views[behind].x-(id==='lady'||behind==='lady'?113:92))
+  if(behind)end=Math.min(end,side*views[behind].x-(isLargeDog(id)||isLargeDog(behind)?113:92))
   // Keep her on her own mark if possible. Allow a small sidestep when
   // someone has put the dog right against an edge.
   const start=Math.min(side*cat.x,end-gap-18)

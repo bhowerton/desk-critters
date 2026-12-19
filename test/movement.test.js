@@ -35,7 +35,8 @@ test('only a new profile needs setup, and Stella preferences migrate once',t=>{
 })
 
 test('old pet choices and explicit selections survive reloading, including no pets',()=>{
-  assert.deepEqual(events.preferences({dogs:'all'}).dogs,['stella','molly','clementine','lady','clio','blueboy'])
+  assert.deepEqual(events.preferences({dogs:'all'}).dogs,['stella','molly','clementine','lady','clio','blueboy','dutch'])
+  assert.deepEqual(events.preferences({dogs:'dogs'}).dogs,['stella','molly','lady','dutch'])
   assert.deepEqual(events.preferences({dogs:'molly-clementine'}).dogs,['molly','clementine'])
   const ladySpot={display:left.id,x:.62,lift:.3}
   const clioSpot={display:left.id,x:.35,lift:.18}

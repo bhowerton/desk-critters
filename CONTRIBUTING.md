@@ -21,6 +21,7 @@ Open `index.html` directly. The scene and pet can be selected with a query strin
 | Shared body, head, coat and limbs | [src/body.js](src/body.js), [src/head.js](src/head.js), [src/coat.js](src/coat.js), [src/legs.js](src/legs.js) |
 | Molly's proportions, collar and point | [src/molly.js](src/molly.js), [src/field.js](src/field.js), [src/quail.js](src/quail.js) |
 | Lady's brindle, feathered tail and belly rub | [src/lady.js](src/lady.js), [src/belly.js](src/belly.js) |
+| Dutch's curls, ears and grin | [src/dutch.js](src/dutch.js), [src/dutch-head.js](src/dutch-head.js), [src/grin.js](src/grin.js) |
 | Shared play and Clementine's swats | [desktop/pair.cjs](desktop/pair.cjs), [src/play.js](src/play.js), [src/swat.js](src/swat.js) |
 | Cat models and gestures | [src/cat/model.js](src/cat/model.js), [src/cat/actions.js](src/cat/actions.js) |
 | Cat coats | [src/cat/coats.js](src/cat/coats.js), [src/cat/markings.js](src/cat/markings.js), [src/cat/calico.js](src/cat/calico.js), [src/cat/maine.js](src/cat/maine.js) |
@@ -54,7 +55,7 @@ The [dataset credit](README.md#licenses-and-credits) covers the checked-in track
 
 - Run `pnpm test`. Add a focused regression test for a meaningful behavior change.
 - For rendering or UI work, install Google Chrome and run `pnpm check:studio`. This uses Playwright against the local file, including a narrow viewport. Screenshots go to `review/`.
-- After `pnpm build`, capture a pose with `pnpm review --dog molly --scene point --times 1.38,3.72,6.48` or `pnpm review --dog lady --scene swat --times 0.62,1.31,2.2`. Video previews such as `pnpm lady`, `pnpm clementine`, `pnpm clio` and `pnpm blueboy` also need FFmpeg with libx264.
+- After `pnpm build`, capture a pose with `pnpm review --dog molly --scene point --times 1.38,3.72,6.48` or `pnpm review --dog dutch --scene grin --times 1.2,3.34,4.79`. Video previews such as `pnpm dutch`, `pnpm lady`, `pnpm clementine`, `pnpm clio` and `pnpm blueboy` also need FFmpeg with libx264.
 - For a desktop change, build the [appropriate package](README.md#build-from-source). Run `pnpm check:mac --check-launch` or `pnpm check:win --check-launch` to confirm the first-run defaults and render every pet. Add `--review-frames` for a preview at `review/desktop-welcome.png` and `--universal` for a universal Mac build.
 - To verify a Mac disk image, run `pnpm check:mac --dmg --check-launch`. It mounts the image read-only, verifies the app and Applications link, starts the pets and ejects the disk.
 

@@ -251,6 +251,7 @@ function perform(action){
     ['outside','wiggle','leash','dream','chin','peek','sniff']
   if(focus==='stella')specific.push('stare')
   if(focus==='lady')specific.push('belly')
+  if(focus==='dutch')specific.push('grin')
   if(focus==='clio')specific.push('loaf')
   if(focus==='blueboy')specific.push('lounge')
   if(!['come','pet','nap','stretch','chase','scoot','point','play',...specific].includes(action))return

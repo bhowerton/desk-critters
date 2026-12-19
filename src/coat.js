@@ -9,7 +9,7 @@ uniform mat4 pose[NUM_JOINTS];
 varying vec3 P;
 varying vec3 N;
 varying vec4 pigment;
-#if defined(ROAN) || defined(TABBY)
+#if defined(ROAN) || defined(TABBY) || defined(CURLY)
 varying vec3 rest;
 #endif
 void main(){
@@ -19,7 +19,7 @@ void main(){
   P = positionWorld.xyz;
   N = normalize(mat3(modelMatrix)*mat3(skin)*normal);
   pigment = paint;
-  #if defined(ROAN) || defined(TABBY)
+  #if defined(ROAN) || defined(TABBY) || defined(CURLY)
   rest = position;
   #endif
   gl_Position = projectionMatrix*viewMatrix*positionWorld;
@@ -31,7 +31,7 @@ varying vec3 N;
 varying vec4 pigment;
 uniform vec4 volumes[12];
 
-#if defined(ROAN) || defined(TABBY)
+#if defined(ROAN) || defined(TABBY) || defined(CURLY)
 // Sample in bind space so that the ticking bends with each leg. The longer
 // axis of a fleck follows the lay of the hair on that piece of the skin.
 varying vec3 rest;
@@ -119,6 +119,19 @@ void main() {
   float highlight=pow(max(0.,dot(n,normalize(eye+key))),12.);
   float occlusion=contact(P,n)*mix(.52,1.,smoothstep(-.15,5.,P.y));
   vec3 base=pigment.rgb;
+  #ifdef CURLY
+  // Fold soft shadows into the roots of the fleece. At desktop size
+  // the finer ripples disappear first, leaving the larger tufts.
+  float area=max(length(dFdx(rest)),length(dFdy(rest)));
+  if(pigment.w<-.5) {
+    float clump=noise3(rest*.89);
+    vec3 wave=rest+vec3(.72,.53,-.43)*clump;
+    float fold=noise3(wave*vec3(2.1,1.53,2.36));
+    float detail=(fold-.5)*(1.-smoothstep(.11,.62,area));
+    float fleece=(clump-.5)*(1.-smoothstep(.38,1.15,area));
+    base*=1.+.154*detail+.156*fleece;
+  }
+  #endif
   #ifdef ROAN
   if(pigment.w<-2.5) base=muzzle(rest,base);
   else if(pigment.w<-.5) base=ticking(rest,pigment.w,base.r);
@@ -145,7 +158,15 @@ void main() {
   }
   #endif
   vec3 lit=base*(vec3(.29,.30,.36)+vec3(.62,.60,.54)*light+vec3(.25,.25,.25)*sky);
-  #ifdef LONGHAIR
+  #if defined(CURLY)
+  // Retain the modelling in the white wool under the key light.
+  if(pigment.w<1.5){
+    lit*=.938;
+    warm*=.18;
+    cool*=.37;
+    rim*=.58;
+  }
+  #elif defined(LONGHAIR)
   // The long, soft coat scatters the rim lights through the underfur.
   lit+=vec3(.028,.026,.029)*highlight;
   warm*=.44;
@@ -161,7 +182,7 @@ void main() {
     float spec=max(0.,dot(n,normalize(eye+key)));
     if(pigment.w<2.5) {
       lit+=pow(spec,52.)*.21;
-      #ifdef ROAN
+      #if defined(ROAN) || defined(CURLY)
       if(base.r<.18){
         float area=max(length(dFdx(rest)),length(dFdy(rest)));
         float grain=(noise3(rest*11.)-.5)*(1.-smoothstep(.04,.19,area));
@@ -173,9 +194,9 @@ void main() {
   }
   gl_FragColor = vec4(lit*occlusion,1.);
 }`
-export function coat(palette,volumes,{molly=false,tabby=false,longhair=false}={}) {
+export function coat(palette,volumes,{molly=false,tabby=false,longhair=false,curly=false}={}) {
   return new THREE.ShaderMaterial({
-    defines: {NUM_JOINTS:palette.length,ROAN:molly,TABBY:tabby,LONGHAIR:longhair},
+    defines: {NUM_JOINTS:palette.length,ROAN:molly,TABBY:tabby,LONGHAIR:longhair,CURLY:curly},
     uniforms:{pose:{value:palette},volumes:{value:volumes}},
     vertexShader,fragmentShader,side:THREE.DoubleSide
   })

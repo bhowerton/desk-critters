@@ -10,7 +10,7 @@ export const coats={
     body:tabby,leg:legPaint,tail:rings,face:mask,paw:shade(fawn,ash,.25),
     chin:pale,muzzle:p=>shade(fawn,pale,smooth(-1.19,-3.17,p.y)),whiskers:pale,
     ear:t=>shade(chocolate,ash,.67*(1-t)),rim:shade(fawn,cream,.43),
-    iris:[.51,.66,.51],inner:[.84,.86,.65],lid:0
+    iris:[.51,.66,.51],inner:[.84,.86,.65],lid:0,roundEyes:true
   },
   clio:{
     calico:true,contrast:.48,

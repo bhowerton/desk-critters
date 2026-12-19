@@ -71,7 +71,9 @@ export class Companion {
     this.id=id
     this.molly=id==='molly'
     this.lady=id==='lady'
-    this.scale=this.lady?1.1:1
+    this.dutch=id==='dutch'
+    this.large=roster.isLargeDog(id)
+    this.scale=roster.dogScale(id)
     this.cat=roster.isCat(id)
     this.habits=habits[id]
     const roll=this.random=randomFor(id,seed)
@@ -81,7 +83,7 @@ export class Companion {
     this.napFactor=roll(.87,1.14)
     this.napRate=1
     this.time=0
-    this.root=this.lady?frame(0,0,61):this.molly?frame(5,0,113):frame(-5,0,67)
+    this.root=this.dutch?frame(0,0,99):this.lady?frame(0,0,61):this.molly?frame(5,0,113):frame(-5,0,67)
     this.motion=null
     this.wish=null
     this.scene=null
@@ -89,7 +91,7 @@ export class Companion {
     this.nextWalk=this.firstWalk=roll(...this.habits.first)
     this.sitAt=Infinity
     this.nextPoint=this.molly?roll(9.3,13.5):Infinity
-    this.gaze=this.lady?29:this.molly?-20:20
+    this.gaze=this.dutch?-9:this.lady?29:this.molly?-20:20
     this.pitch=-9
     this.affection=0
     this.curiosity=1
@@ -133,7 +135,7 @@ export class Companion {
   }
 
   get staring(){return this.stare!==-Infinity}
-  get walkEdge(){return Math.max(this.halfWidth-(this.lady?84:68),8)}
+  get walkEdge(){return Math.max(this.halfWidth-(this.large?84:68),8)}
   get canReact(){
     const m=this.motion
     return !this.quiet&&!this.hand&&!this.held&&!this.carry&&!this.wish&&!this.sleep&&!this.staring&&
@@ -233,11 +235,15 @@ export class Companion {
     blendLook(state.pose,this.match.ready??this.entry,t)
     this.root=state.root
     if(t>=end){
+      // On a crowded floor, let the leader head off first. Space the
+      // replies far enough apart for a seated dog to get up and turn.
+      const pause=!this.match.run&&this.territory?
+        this.restInterval*.4+3.1*(this.match.reply||0)+this.random(0,.88):undefined
       this.match=null
       this.completed=this.played=token
       this.finish(state.pose)
       this.sinceTouch=0
-      this.rest()
+      this.rest(pause)
     }
     return state
   }
@@ -284,7 +290,7 @@ export class Companion {
   }
   acknowledge(){
     if(this.match)this.stopPlay(this.match.token)
-    if(this.scene?.id==='point'){
+    if(this.scene?.id==='point'||this.scene?.id==='grin'){
       this.easeOut()
       this.scene=null
     }
@@ -377,9 +383,8 @@ export class Companion {
     return true
   }
   act(action){
-    if(!clips.some(c=>c.id===action)||action==='welcome')return
-    if(action==='point'&&!this.molly)return
-    if(action==='belly'&&!this.lady||action==='stare'&&this.id!=='stella')return
+    const clip=clips.find(c=>c.id===action)
+    if(!clip||action==='welcome'||clip.dog&&clip.dog!==this.id)return
     if(action==='dream'&&this.sleep>=7.55&&!this.wake){
       this.sleep=7.64
       this.sinceTouch=0
@@ -426,7 +431,7 @@ export class Companion {
     if(!cat&&neighbor&&!depth&&!this.quiet&&!this.walkSoon&&
       abs(neighbor.depth)<10&&abs(neighbor.x-here)<238&&roll()<.32){
       // Only leave the lane to investigate an adjacent resting cat.
-      x=neighbor.x+Math.sign(here-neighbor.x)*(this.lady?100:94)
+      x=neighbor.x+Math.sign(here-neighbor.x)*(this.large?100:94)
       return {x,depth,trot:false,approach:true,after:this.time+.48}
     }else if(abs(x-here)>143&&roll()<.28){
       x=clamp(here+sign*roll(44,119),lo,hi)
@@ -482,7 +487,7 @@ export class Companion {
       return
     }
     const target=clip?.heading??(action==='outside'?11:action==='stare'?90:0)
-    const room=action==='outside'?226:action==='leash'?119:87
+    const room=action==='outside'?226:action==='leash'?119:action==='grin'?105:87
     const limit=Math.max(-actionEdge,this.halfWidth-room)
     // The center may be occupied by a sleeping cat. Come as close as
     // possible without stepping into her path.
@@ -503,7 +508,7 @@ export class Companion {
     const linger=id==='belly'&&this.hand&&action.t>=3.52&&action.t<5.43
     if(!linger)action.t+=dt
     const k=clamp(action.t,0,duration)
-    const moment=id==='point'?point(k,action.side,action.run):sample(id,k)
+    const moment=id==='point'?point(k,action.side,action.run):sample(id,k,false,this.id)
     const {pose,root,cue}=moment
     const shift=home+(id==='outside'?5:0)
     root.origin.x+=shift
@@ -572,7 +577,7 @@ export class Companion {
       blendPose(base.pose,this.previousPose,weight)
       if(!weight)this.previousPose=null
     }
-    if(this.lady){
+    if(this.large){
       const p=base.pose
       // The brush follows the sweep at the tail base by about a tenth
       // of a second. A tiny follow-through remains as she settles.
@@ -795,6 +800,13 @@ export class Companion {
       const attention=this.quiet?0:interest*(idle.wag+.34*idle.listen)
       p.tail=Math.max(p.tail,-36+32*moving+18*attention+33*this.affection)
       p.wag+=sway*sin(time*6.43)+21*attention*sin(time*7.56)+23*this.affection*sin(time*8.8)
+    }
+    if(this.dutch){
+      const happy=this.quiet?0:interest*(idle.wag+.49*idle.listen)+this.affection
+      p.tail=Math.max(p.tail,-32+39*moving+33*happy)
+      p.wag+=(13*moving+22*happy)*sin(7.63*time)
+      p.earSwing=moving*(active?.trot?6.3:3.4)*sin(time*7.14)
+      p.open=Math.max(p.open,Math.min(.88,.75*happy+.56*moving)*(1-.82*sniff))
     }
     if(this.molly){
       p.tail=Math.max(p.tail,-36+35*moving+28*this.affection)

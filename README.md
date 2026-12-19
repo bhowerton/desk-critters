@@ -1,10 +1,10 @@
 # Desk Critters
 
-**Animated 3D pets for macOS and Windows.** Stella, Molly, Lady, Clementine, Clio and Blue Boy wander around your desktop and nap when things get quiet. Pick up a pet to move to another display, or hold Shift and rub behind an ear.
+**Animated 3D pets for macOS and Windows.** Stella, Molly, Lady, Dutch, Clementine, Clio and Blue Boy wander around your desktop and nap when things get quiet. Pick up a pet to move to another display, or hold Shift and rub behind an ear.
 
 [Download](#download) · [Controls](docs/GUIDE.md) · [Build from source](#build-from-source) · [Contribute](CONTRIBUTING.md)
 
-![Stella, Clementine, Lady, Blue Boy, Clio and Molly sit together for a family portrait in Studio](docs/studio.png)
+![Stella, Clementine, Lady, Blue Boy, Dutch, Clio and Molly sit together for a family portrait in Studio](docs/studio.png)
 
 ## Download
 
@@ -25,13 +25,14 @@ The release workflow signs and notarizes the Mac app and disk image, signs the W
 - **Stella** is an Australian cattle dog and German shepherd mix. Choose **The stare** and see how long you can hold out before scratching her chin.
 - **Molly** is a German Shorthaired Pointer. Choose **Find a bird** to watch her work a scent, lift a paw and hold her point as the quail takes flight.
 - **Lady** has a dark brindle coat, spotted white paws and a long, feathery tail. Try **Belly rub** or watch her settle with her chin on her paws.
+- **Dutch** is a Goldendoodle with white curls and floppy cream ears. At about 75 pounds, he’s roughly Lady’s size. Choose **Big grin** to see him trot over, tilt his head and flash a smile.
 - **Clementine** is a brown tabby with a ringed tail and a blue paw tag. Watch her wiggle before she pounces on yarn, knead with alternating paws or curl up with a paw over her eyes.
 - **Clio** is a green-eyed calico with a black patch over her right eye. Choose **Loaf and watch** to see her tuck in her white paws, prick an ear and follow something only she can see.
 - **Blue Boy** is a large, silver-gray Maine Coon with sea-green eyes, a plumed tail and a blue star tag. Choose **Lounge** to see him stretch out one front paw and tilt his head.
 
-When a curious dog gets too close, Clementine may give her a few quick swats. The dog usually backs away at the first tap.
+When a curious dog gets too close, Clementine may swat a few times. The dog usually backs away at the first tap.
 
-The first time you open the desktop app, choose your pets and their size. All six are selected at **Small** to start. Click a portrait to switch that pet on or off, then confirm your choices. Pets stay along the bottom of the screen by default. Choose **Settings → Movement → Roam freely** to let them explore the rest of the desktop.
+The first time you open the desktop app, choose your pets and their size. All seven are selected at **Small** to start. Click a portrait to switch that pet on or off, then confirm your choices. Pets stay along the bottom of the screen by default. Choose **Settings → Movement → Roam freely** to let them explore the rest of the desktop.
 
 Find the **paw** in the Mac menu bar or Windows notification area. Open **Settings** to change the size or show and hide pets. Right-click a pet and choose **Activities**. **Quiet mode** pauses surprises and reminders. **Click through pets** lets you work underneath them.
 

@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { V, Y, unit } from './math.js'
+import { doodleEye } from './dutch-head.js'
 
 // The iris moves behind an almond-shaped aperture. The upper lid travels
 // farther than the lower, leaving a slim line visible when she sleeps.
@@ -23,7 +24,11 @@ varying vec3 w;
 void main(){
   float x=p.x;
   float y=p.y-.014*x;
+  #ifdef DOODLE
+  float lid=pow(max(0.,1.-x*x),.68);
+  #else
   float lid=sqrt(max(0.,1.-x*x));
+  #endif
   float top=mix(OPEN_TOP,-.11,shut)*lid;
   float bottom=mix(OPEN_BOTTOM,-.12,shut)*lid;
   float thick=.075+.09*lid;
@@ -41,6 +46,10 @@ void main(){
   col=mix(vec3(.038,.021,.035),col,smoothstep(.398,.442,r));
   col*=mix(.28,1.,smoothstep(.04,.39,top-y));
   float env=exp(-pow(abs(c.y-.25+.18*c.x*c.x)*3.7,2.));
+  #ifdef DOODLE
+  col*=.68;
+  env*=.67;
+  #endif
   col+=vec3(.12,.15,.20)*env;
   vec2 glint=c-vec2(.22,.21);
   col+=vec3(1.,.98,.92)*(1.-smoothstep(.098,.156,length(glint)));
@@ -51,12 +60,12 @@ void main(){
 }`
 
 export function makeEyes(id) {
-  const molly=id==='molly',lady=id==='lady'
+  const molly=id==='molly',lady=id==='lady',dutch=id==='dutch'
   const group=new THREE.Group()
   group.scale.copy(molly?V(1,1.085,1.04):V(.97,1.124,1.12))
-  const amber={value:lady?V(.273,.145,.075):molly?V(.71,.427,.19):V(.43,.236,.106)}
+  const amber={value:dutch?V(.23,.125,.068):lady?V(.273,.145,.075):molly?V(.71,.427,.19):V(.43,.236,.106)}
   const look=new THREE.Vector2()
-  const shut={value:0}
+  const shut={value:0},wink={value:0}
   for(const s of [-1,1]) {
     const geo=new THREE.PlaneGeometry(2,2,28,18)
     const attr=geo.getAttribute('position')
@@ -66,19 +75,20 @@ export function makeEyes(id) {
     const up=unit(Y.clone().projectOnPlane(normal))
     for(let i=0;i<attr.count;i++){
       const x=attr.getX(i), y=attr.getY(i)
-      const point=center.clone().addScaledVector(lateral,x*(lady?1.59:1.93)).addScaledVector(up,y*(lady?1.42:1.66))
+      const point=dutch?doodleEye(x,y,s):center.clone().addScaledVector(lateral,x*(lady?1.59:1.93)).addScaledVector(up,y*(lady?1.42:1.66))
         .addScaledVector(normal,.51-.276*x*x-.27*y*y)
       attr.setXYZ(i,...point)
     }
     const mat=new THREE.ShaderMaterial({vertexShader:eyeVertex,fragmentShader:eyeFragment,
-      defines:{OPEN_TOP:molly?.59:lady?.68:.76,OPEN_BOTTOM:molly?-.55:lady?-.61:-.69},
-      uniforms:{shut,amber,look:{value:look},side:{value:s}},side:THREE.DoubleSide})
+      defines:{DOODLE:dutch,OPEN_TOP:dutch?.682:molly?.59:lady?.68:.76,OPEN_BOTTOM:dutch?-.601:molly?-.55:lady?-.61:-.69},
+      uniforms:{shut:dutch&&s<0?wink:shut,amber,look:{value:look},side:{value:s}},side:THREE.DoubleSide})
     group.add(new THREE.Mesh(geo,mat))
   }
   return {group,update(position,rotation,pose){
     group.position.copy(position)
     group.quaternion.copy(rotation)
     look.set(pose.lookX,pose.lookY)
-    shut.value=pose.blink
+    shut.value=dutch?Math.max(pose.blink,.16*pose.open):pose.blink
+    wink.value=Math.max(shut.value,pose.wink||0)
   }}
 }

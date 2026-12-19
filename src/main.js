@@ -75,7 +75,7 @@ function start(){
     const bottom=document.querySelector('footer').getBoundingClientRect().top-8
     const available=Math.max(60,bottom-top)
     const cat=roster.isCat(pack.selection)
-    const height=mini?Math.min(available,(active&&!cat?framing(active.id,t).height:pack.height)*1.57):available
+    const height=mini?Math.min(available,(active&&!cat?framing(active.id,t,live.id).height:pack.height)*1.57):available
     const width=mini&&active?Math.min(w,pack.pair?495:310):w
     viewport={width,height,left:(w-width)/2,top:top+(available-height)*.55}
     liveView={x:0,y:pack.center,z:0,height:pack.height,elevation:9,width:pack.pair?pack.span(viewport):pack.width,viewport}
@@ -114,13 +114,13 @@ function start(){
     if(review==='above') view.elevation=59
     if(review==='face'){
       const state=sample(scene,time,false,live.id)
-      state.pose.headPitch=live.lady?-8:1
+      state.pose.headPitch=live.lady?-8:live.dutch?-6:1
       state.pose.roll=0
       state.pose.neckYaw=0
       state.root.yaw=90-state.pose.headYaw+angle
       const scale=stage.model(live.id).group.scale.y
       const {x,y,z}=atWorld(state.root,headFrame(state.pose).p.multiplyScalar(scale))
-      stage.draw(state,{x,y:y-3*scale,z,height:36*scale,elevation:0,width:44*scale})
+      stage.draw(state,{x,y:y-3*scale,z,height:36*scale,elevation:0,width:(live.dutch?36:44)*scale})
       return
     }
     if(!capture) {
@@ -149,7 +149,7 @@ function start(){
         stage.draw(family('play',time,view,'cats'),view,angle)
       } else if(name==='together'&&pack.selection!=='cats'){
         const view={}
-        stage.draw(family(name,time,view),view,angle)
+        stage.draw(family(name,time,view,pack.selection==='dogs'?'dogs':'all'),view,angle)
       } else if(name==='swat'){
         const id=live.cat?'lady':live.id
         const side=id==='molly'?-1:1
@@ -174,7 +174,9 @@ function start(){
           }
           current=live.update(Math.min(1/120,time-live.time),width)
         }
-        stage.draw(current,{x:current.root.origin.x*.6,y:large?37:29,z:0,height:large?105:91,width:large?245:211,elevation:8},angle)
+        const view=live.cat?{y:large?37:29,height:large?105:91,width:large?245:211}:
+          {y:46,height:124,width:239}
+        stage.draw(current,{x:current.root.origin.x*.6,z:0,elevation:8,...view},angle)
       } else if(name==='carry'){
         // Replay a pickup, reversal, pause and release on the live rig.
         const width=lane||270
@@ -346,7 +348,7 @@ function start(){
     more.hidden=group
     const scenes=group?['live','play',id==='all'||id==='cats'?'together':'point','nap']:
       cat?['live',...clipsForCat(id).map(c=>c.id)]:
-      ['live','welcome',id==='molly'?'point':id==='lady'?'belly':'stare','nap','outside',...moments.map(m=>m.id)]
+      ['live','welcome',id==='molly'?'point':id==='lady'?'belly':id==='dutch'?'grin':'stare','nap','outside',...moments.map(m=>m.id)]
     for(const b of choices)b.hidden=!scenes.includes(b.dataset.scene)
     const stretch=list.querySelector('[data-scene=stretch]')
     const clip=(cat?catClips:moments).find(c=>c.id==='stretch')

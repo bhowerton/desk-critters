@@ -4,11 +4,12 @@ import { frame, stride, blinkAt } from './gait.js'
 import { wag } from './moments.js'
 import { habits } from './rhythm.js'
 import pairing from '../desktop/pair.cjs'
+import roster from '../desktop/roster.cjs'
 
 const {sin,PI}=Math
 const hold=(t,a,b,c,d)=>smooth(a,b,t)*smooth(d,c,t)
 export const playClip={id:'play',title:'Play together',duration:pairing.playDuration}
-const responseLag=mark=>mark.leader?0:mark.reply===2?.94:.43
+const responseLag=mark=>mark.leader?0:mark.reply===3?1.32:mark.reply===2?.94:.43
 export const playEnd=mark=>playClip.duration-responseLag(mark)
 
 function bow(p,t){
@@ -61,7 +62,8 @@ function prance(p,t,height){
 
 export function playPose(id,mark,t){
   const {x,yaw,run,leader}=mark
-  const late=mark.reply===2
+  const late=mark.reply>=2
+  const wait=mark.reply===3?.83:0
   const pace=habits[id].pace
   const rate=2.17*pace
   const p=restPose()
@@ -73,10 +75,10 @@ export function playPose(id,mark,t){
     return frame(x+run*smooth(start,start+1.63,time),0,yaw+spin*turn)
   }
   const chase=run?(leader?hold(t,4.03,4.47,7.5,7.92):hold(t,5.42,5.78,7.03,7.51)):0
-  const root=chase?stride(p,route,t*rate,{trot:true,amplitude:chase,stepHeight:8.3,scale:id==='lady'?1.1:1}):route(t*rate)
+  const root=chase?stride(p,route,t*rate,{trot:true,amplitude:chase,stepHeight:8.3,scale:roster.dogScale(id)}):route(t*rate)
   const delay=responseLag(mark)
   const sniff=hold(t-delay,.04,.61,.93,1.46)+hold(t+delay,8.28,8.79,9.23,9.84)
-  const answer=leader?hold(t,2.29,2.66,3.36,3.9):late?hold(t,2.23,2.66,3.16,3.77):hold(t,1.15,1.62,2.02,2.44)
+  const answer=leader?hold(t,2.29,2.66,3.36,3.9):late?hold(t-wait,2.23,2.66,3.16,3.77):hold(t,1.15,1.62,2.02,2.44)
   const excited=hold(t,.37+delay,1.33+delay,8.91-delay,10.19-delay)
   const phase=t*pace+delay
   p.breath=sin(phase*2.72)
@@ -93,12 +95,12 @@ export function playPose(id,mark,t){
   p.blink=blinkAt(phase,1.13,3.53,5.22,8.24,9.81)
   p.tail=mix(-34,11,excited)
   wag(p,phase,excited*(1-.83*chase)*(.68+.22*sin(phase*tau)))
-  bow(p,t-(leader?1.12:late?3.51:2.18))
-  prance(p,t-(leader?3.08:late?5.52:4.28),(leader?7.3:5.8)*pace)
+  bow(p,t-(leader?1.12:late?3.51+wait:2.18))
+  prance(p,t-(leader?3.08:late?5.52+wait:4.28),(leader?7.3:5.8)*pace)
   if(!run){
     if(late){
       // The last dog watches the second invitation instead of mirroring it.
-      const watch=hold(t,5.99,6.41,7.05,7.75)
+      const watch=hold(t-wait,5.99,6.41,7.05,7.75)
       p.headYaw+=watch*(yaw<90?17:-17)
       p.neckLift+=watch*8.6
       p.earR+=watch*11

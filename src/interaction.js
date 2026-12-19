@@ -15,14 +15,14 @@ export function targets(stage,pose,width,height,dog=stage.dog) {
   const head=project(p)
   const scale=project(p.clone().add(rotated(V(0,10),angles(0,0,-(pose.bellyRoll||0))))).distanceTo(head)/10
   const earY=dog.id==='molly'?-2:dog.id==='lady'?4:9
-  const earL=cat?local(-.6,6.7,-5.6):local(-5,earY,-9)
-  const earR=cat?local(-.6,6.7,5.6):local(-5,earY,9)
+  const ear=s=>cat?local(-.6,6.7,5.6*s):dog.id==='dutch'?local(-2,-3.2,11*s):local(-5,earY,9*s)
+  const earL=ear(-1),earR=ear(1)
   const shoulder=project(pose.shoulder),hip=project(pose.hip)
   const chest=project(pose.shoulder.clone().add(rotated(V(8,.5,0),pose.front)))
   const front=between(chest,head,.28)
   const spine=cat?project(pose.mid):between(shoulder,hip)
   return {
-    chin:cat?local(5.6,-4.85,0):dog.id==='lady'?local(13.6,-10.4,0):local(9.8,-9.08,0),head,scale,
+    chin:cat?local(5.6,-4.85,0):roster.isLargeDog(dog.id)?local(13.6,-10.4,0):local(9.8,-9.08,0),head,scale,
     zone(x,y){
       const point=V(x,y)
       const d=p=>point.distanceTo(p)/scale

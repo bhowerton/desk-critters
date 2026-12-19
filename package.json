@@ -31,6 +31,7 @@
     "clio": "pnpm build && pnpm review --scene clio --width 1920 --height 1080 --dpr 2 --fps 60 --file Clio --out release",
     "blueboy": "pnpm build && pnpm review --scene blueboy --width 1920 --height 1080 --dpr 2 --fps 60 --file Blue-Boy --out release",
     "lady": "pnpm build && pnpm review --scene lady --width 1920 --height 1080 --dpr 2 --fps 60 --file Lady --out release",
+    "dutch": "pnpm build && pnpm review --scene dutch --width 1920 --height 1080 --dpr 2 --fps 60 --file Dutch --out release",
     "check:studio": "pnpm build && node tools/check-studio.js",
     "test": "node --test",
     "review": "node tools/review.js"

@@ -93,12 +93,16 @@ function floorShadow() {
 
 export function framing(scene,t,id) {
   let x=0,y=39,height=116,elevation=9,z=0
-  if(id==='lady'&&(scene==='nap'||scene==='dream')){
+  if(roster.isLargeDog(id)&&(scene==='nap'||scene==='dream')){
     const settled=scene==='dream'?1:smooth(4.86,8.93,t)
-    return {x:-5+11*settled,y:39-23*settled,z:14+3*settled,height:122-41*settled,
-      width:180-48*settled,elevation:10+14*settled}
+    return {x:-5+(id==='dutch'?1:11)*settled,y:39-23*settled,z:14+3*settled,height:122-41*settled,
+      width:id==='dutch'?204-72*settled:180-48*settled,elevation:10+14*settled}
   }
-  if(scene==='play'){
+  if(scene==='grin'){
+    const approach=smooth(.22,1.74,t),close=smooth(2.2,4.02,t)*smooth(7.83,6.27,t)
+    return {x:14+6*approach,y:45+18*close,z:-66+86*approach+9*close,
+      height:122-67*close,width:116-54*close,elevation:11-7*close}
+  } else if(scene==='play'){
     const chase=smooth(3.54,5.41,t)*smooth(8.52,6.86,t)
     return {x:0,y:37,z:0,elevation:7,height:128+44*chase,width:254+118*chase}
   } else if(scene==='point'){
@@ -167,6 +171,21 @@ export function framing(scene,t,id) {
     height=121+41*jump
     y=43+20*jump
   }
+  // The raised plume reaches above Dutch's head. Leave it room during
+  // the turns and keep the longer tail in shot at the start of a walk.
+  if(id==='dutch'){
+    if(scene==='welcome'){
+      x-=19*smooth(2.16,.58,t)
+      return {x,y:45,z,height:128,elevation,width:202}
+    }
+    if(scene==='outside')return {x:x-6,y:y+5,z,height:height+12,elevation,width:197}
+    if(scene==='leash'||scene==='wiggle'){
+      y+=6
+      height+=12
+    }
+    if(scene==='sniff'||scene==='stretch')return {x:0,y:41,z,height:119,elevation,width:160}
+    if(scene==='care')y+=5
+  }
   const width=scene==='stare'?72:scene==='welcome'?179:scene==='outside'?180:height*1.3
   return {x,y,z,height,elevation,width}
 }
@@ -224,9 +243,9 @@ export function makeStage(canvas,{transparent=false,density=1,movie=false,dog='s
     if(!transparent&&cue?.name==='peek')model.group.position.x+=47-25*cue.reveal
     if(!transparent&&cue?.name==='chin'){
       const {p,q}=headFrame(pose)
-      const chin=p.add(rotated(id==='lady'?V(13.6,-10.4):V(9,-9),q))
+      const chin=p.add(rotated(roster.isLargeDog(id)?V(13.6,-10.4):V(9,-9),q))
       const settle=smooth(.76,1.71,cue.time)*smooth(6.88,6.04,cue.time)
-      const ledge=id==='lady'?51.4:49.7
+      const ledge=roster.isLargeDog(id)?51.4:49.7
       model.group.position.y+=(ledge-chin.y*model.group.scale.y)*settle-45*(1-cue.reveal)
     }
     model.group.quaternion.copy(angles(root.yaw+angle))

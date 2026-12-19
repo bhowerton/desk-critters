@@ -144,8 +144,9 @@ for(const group of ['both','all'])test(group+' in Studio have room to point and 
       pack.dogs[0].act('stare')
       requestedStare=true
     }
-    const [stella,molly,clementine,lady,clio,blueboy]=pack.update(1/30,pack.width)
-    if(group==='all')for(const cat of [clementine,clio,blueboy])for(const dog of [stella,molly,lady]){
+    const states=pack.update(1/30,pack.width)
+    const [stella,molly]=states
+    for(const cat of states.filter(p=>roster.isCat(p.id)))for(const dog of states.filter(p=>roster.isDog(p.id))){
       assert.ok(Math.abs(cat.root.origin.x-dog.root.origin.x)>80,'a dog ran into '+cat.id)
     }
     if(molly.cue?.name!=='bird')continue
@@ -156,9 +157,10 @@ for(const group of ['both','all'])test(group+' in Studio have room to point and 
     if(molly.pose.legs.some(g=>g.foot.y>14))pointed=true
   }
   assert.ok(pointed)
-  const [a,b,,lady]=pack.dogs
-  assert.ok(a.played&&a.played===b.played&&(!lady||lady.played===a.played),'the dogs did not finish the same game')
-  if(group==='all')assert.ok(a.staring,'Stella should settle beside Clementine')
+  const [stella]=pack.dogs
+  assert.ok(stella.played&&pack.dogs.filter(d=>roster.isDog(d.id)).every(d=>d.played===stella.played),
+    'the dogs did not finish the same game')
+  if(group==='all')assert.ok(stella.staring,'Stella should settle beside Clementine')
 })
 
 test('after a shared game the dogs head off on their own schedules',()=>{
@@ -179,8 +181,8 @@ test('after a shared game the dogs head off on their own schedules',()=>{
     }
   }
   const times=[...departed.values()]
-  assert.equal(times.length,3)
-  assert.ok(times[1]-times[0]>1&&times[2]-times[1]>1,'the dogs set off together again')
+  assert.equal(times.length,4)
+  assert.ok(times.every((time,i)=>!i||time-times[i-1]>1),'the dogs set off together again')
 })
 
 test('returning to the desk wakes the pets gradually and preserves a requested nap',()=>{
@@ -239,6 +241,22 @@ test('a drag lifts all four paws, swings behind a reversal and lands softly',()=
     assert.ok(p.x>right[i].x+5,'legs should trail the change in direction')
   })
   for(const foot of advance(36,0,false))assert.ok(foot.y<3)
+})
+
+test('picking Dutch up mid-grin eases out of the wink',()=>{
+  const dutch=new Companion('dutch',54)
+  dutch.act('grin')
+  let frame
+  for(let i=0;i<600;i++){
+    frame=dutch.update(1/60,680)
+    if(frame.pose.wink>.8)break
+  }
+  assert.ok(frame.pose.wink>.8)
+  dutch.relocate(frame.root.origin.x,0,true)
+  const first=dutch.update(1/60,680)
+  assert.ok(Math.abs(first.pose.wink-frame.pose.wink)<.05)
+  for(let i=0;i<30;i++)frame=dutch.update(1/60,680)
+  assert.ok(!frame.pose.wink&&dutch.held&&!dutch.scene)
 })
 
 for(const id of ['stella',...roster.ids.filter(roster.isCat)])test(id+' wakes up, crosses the screen when called, and relaxes when petted',()=>{

@@ -1,8 +1,10 @@
-const names={stella:'Stella',molly:'Molly',clementine:'Clementine',lady:'Lady',clio:'Clio',blueboy:'Blue Boy'}
+const names={stella:'Stella',molly:'Molly',clementine:'Clementine',lady:'Lady',clio:'Clio',blueboy:'Blue Boy',dutch:'Dutch'}
 const ids=Object.keys(names)
-const lineup=['stella','clementine','lady','blueboy','clio','molly']
+const lineup=['stella','clementine','lady','blueboy','dutch','clio','molly']
 const isCat=id=>['clementine','clio','blueboy'].includes(id)
 const isDog=id=>Object.hasOwn(names,id)&&!isCat(id)
+const isLargeDog=id=>id==='lady'||id==='dutch'
+const dogScale=id=>isLargeDog(id)?1.1:1
 const spotKey=id=>id==='stella'?'spot':id+'Spot'
 
 // The old menu stored "all", "both", a name or a hyphenated pair.
@@ -19,4 +21,4 @@ function selection(value){
 }
 const label=ids=>ids.map(id=>names[id]).join(' & ')
 
-module.exports={names,ids,lineup,isCat,isDog,spotKey,selection,label}
+module.exports={names,ids,lineup,isCat,isDog,isLargeDog,dogScale,spotKey,selection,label}

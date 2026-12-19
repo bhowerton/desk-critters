@@ -2,6 +2,7 @@ import { V, angles, mix, peak, rad, smooth } from './math.js'
 import { blinkAt, frame, stride } from './gait.js'
 import { restPose } from './body.js'
 import { stand, balanceTail, blendTail, lengths } from './cat/pose.js'
+import roster from '../desktop/roster.cjs'
 
 const {sin,cos}=Math
 const first=.62
@@ -70,7 +71,7 @@ function retreat(id,t,mark){
   const route=cycle=>frame(x+distance*smooth(0,1.09,cycle/2.34),depth,yaw)
   const move=hold(step,-.15,.14,.93,1.42)
   const root=stride(p,route,step*2.34,{amplitude:.46*move,trot:true,stepHeight:6.2,backing:true,
-    scale:id==='lady'?1.1:1})
+    scale:roster.dogScale(id)})
   const sniff=hold(t,0,first-.05,reaction,reaction+.29)
   const recoil=peak((step-.175)/.139)
   const look=hold(step,.06,.49,1.51,2.14)
@@ -78,7 +79,7 @@ function retreat(id,t,mark){
   p.shoulder.add(V(1.21*sniff-3.27*recoil,-5.32*sniff+1.9*recoil))
   p.hip.y-=2.35*recoil
   p.front.multiply(angles(0,-6*sniff+4*recoil))
-  p.neckLift=mix(p.neckLift,id==='lady'?-23.7:-21.5,sniff)+9*recoil
+  p.neckLift=mix(p.neckLift,roster.isLargeDog(id)?-23.7:-21.5,sniff)+9*recoil
   p.headPitch=-8-2.37*sniff+18*recoil-13*look
   p.headYaw=side*(2.51*sniff-16*recoil+6*look)
   p.roll=side*(4*sniff+11*look)

@@ -64,8 +64,8 @@ export function mask({x,y,z}){
   const cheekbone=smooth(-2.9,.35,h)*smooth(3.9,1.4,h)
   c=shade(c,sable,.38*crown)
   // Cream arcs following the upper lids and a warm bridge between the eyes.
-  const arch=1.03+.83*clamp(1-((u-2.9)/2.25)**2)+.11*(u-2)
-  c=shade(c,cream,front*(.72*peak((h-arch)/.49)+.57*peak((h+.63-.19*(u-3))/.36)))
+  const arch=1.25+.91*clamp(1-((u-2.74)/2.1)**2)
+  c=shade(c,cream,front*(.8*peak((h-arch)/.52)+.57*peak((h+.63-.08*(u-3))/.36)))
   c=shade(c,honey,.67*smooth(4.1,6.5,x)*spot(u/1.27,(h+1)/2.5))
   c=shade(c,cream,smooth(-1.66,-4.1,h+.13*u)*smooth(2,5.4,x))
   // Two long cheek stripes sweep back toward the ears.
@@ -75,16 +75,17 @@ export function mask({x,y,z}){
   c=shade(c,charcoal,temple*bars)
   const inner=.13+.73*smooth(1.2,5,h)
   const fork=1.49+.65*smooth(1.68,4.9,h)
-  const v=1.37+1.63*abs(u-1.52)
+  // Keep the tabby M clear of the inner lids instead of joining the two.
+  const v=2.32+1.49*abs(u-1.52)
   const m=Math.max(
-    peak((u-inner)/.39)*smooth(1.35,2.89,h),
+    peak((u-inner)/.39)*smooth(1.98,3.1,h),
     peak((u-fork)/.43)*smooth(2.51,4.16,h),
-    peak((h-v)/.5)*smooth(3.24,2.45,u)*smooth(.23,.93,u),
+    .82*peak((h-v)/.48)*smooth(3.24,2.45,u)*smooth(.23,.93,u),
     peak((u-3.16-.55*smooth(2.4,4.8,h))/.48)*smooth(2.18,3.83,h)
   )
   c=shade(c,color(0x181416),m*1.23)
   const tear=peak((u-1.18-.35*(h-.31))/.33)*smooth(1.33,.6,h)*smooth(-1.27,-.44,h)
-  const line=peak((Math.hypot((u-2.75)/1.69,(h-.57-.137*(u-2.7))/1.09)-1)/.28)
-  c=shade(c,charcoal,front*cheekbone*Math.max(tear,.9*line))
+  const line=peak((Math.hypot((u-2.75)/1.69,(h-.63-.044*(u-2.7))/1.16)-1)/.28)
+  c=shade(c,charcoal,front*cheekbone*Math.max(.62*tear,.76*line))
   return c.multiplyScalar(1+.056*f)
 }

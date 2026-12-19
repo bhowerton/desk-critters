@@ -20,6 +20,8 @@ export const habits={
     gestures:['sniff','sniff','look','listen','pant']},
   lady:{pace:.91,rest:1.19,sit:.82,trot:.12,first:[9.1,13.6],stretch:[19,35],breath:3.94,
     gestures:['look','look','listen','sniff','wag','wag','pant']},
+  dutch:{pace:1.02,rest:.93,sit:.69,trot:.51,first:[6.3,10.5],stretch:[34,58],breath:3.51,
+    gestures:['look','listen','listen','sniff','wag','wag','pant','pant']},
   clementine:{pace:1.02,tempo:1,rest:1,sit:.66,trot:.22,first:[4.5,11.3],breath:2.63,
     gestures:['look','look','listen','flick']},
   clio:{pace:.87,tempo:.91,rest:1.32,sit:.89,trot:.11,first:[12.5,17.2],breath:3.31,

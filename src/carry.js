@@ -9,7 +9,9 @@ const near=(a,b)=>b+360*Math.round((a-b)/360)
 // The recorded wrist must follow the paw as the live leg solver takes over.
 export function blendPose(p,other,k){
   if(k<=0)return
-  if(p.bellyRoll||other.bellyRoll)p.bellyRoll=mix(p.bellyRoll||0,other.bellyRoll||0,k)
+  for(const key of ['bellyRoll','earSwing','wink']){
+    if(p[key]||other[key])p[key]=mix(p[key]||0,other[key]||0,k)
+  }
   for(const key of ['hip','shoulder','arc'])p[key].lerp(other[key],k)
   for(const key of ['back','front'])p[key].slerp(other[key],k)
   for(const key of ['headYaw','neckYaw','roll','headPitch','neckLift','neckTuck','earL','earR',

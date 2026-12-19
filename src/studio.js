@@ -12,7 +12,7 @@ import { smooth, peak } from './math.js'
 import pairing from '../desktop/pair.cjs'
 import roster from '../desktop/roster.cjs'
 
-const widths={all:820,dogs:464,both:312,cats:425,lady:217,molly:210,blueboy:288}
+const widths={all:952,dogs:594,both:312,cats:425,lady:217,dutch:217,molly:210,blueboy:288}
 
 // Studio shares a single camera and clock. Use the same meeting and
 // interruption protocol as the separate transparent desktop windows.
@@ -67,14 +67,14 @@ export class StudioDogs {
 
 export const portraitClip={id:'together',title:'Family portrait',duration:8}
 
-// In the shared nap, Stella has already picked a spot. Lady checks it
-// out and Molly waits a little longer before turning her own circle.
+// In the shared nap, Stella has already picked a spot. Lady and Dutch
+// check it out and Molly waits a little longer before turning her circle.
 // Move the camera in as they settle, keeping each bed fixed on the floor.
 function settleIn(id,t,x){
-  const delay=id==='molly'?2.35:id==='lady'?.51:-.93
-  const time=Math.max(0,t-delay)*(id==='molly'?1.04:id==='lady'?.94:1)
+  const delay=id==='molly'?2.35:id==='dutch'?1.43:id==='lady'?.51:-.93
+  const time=Math.max(0,t-delay)*(id==='molly'?1.04:id==='dutch'?1.02:id==='lady'?.94:1)
   const dog=sample('nap',time,false,id)
-  const yaw=id==='molly'?-16:13
+  const yaw=id==='molly'?-16:id==='dutch'?39:13
   dog.id=id
   dog.root.origin.x+=5
   dog.root.origin=atWorld(frame(x,0,yaw),dog.root.origin)
@@ -96,9 +96,9 @@ function cats(scene,t,view,solo){
     const left=catScene('nap',Math.max(0,t-1.14))
     const right=catScene('nap',t*.86+.36,{id:'clio'})
     const middle=catScene('nap',t*.76+1.26,{id:'blueboy'})
-    left.root=frame(solo?-98:-152,solo?0:23,-28)
-    middle.root=frame(solo?0:55,solo?-17:16,-14)
-    right.root=frame(solo?98:153,solo?9:23,11)
+    left.root=frame(solo?-98:-209,solo?0:23,-28)
+    middle.root=frame(0,solo?-17:16,-14)
+    right.root=frame(solo?98:211,solo?9:23,11)
     return [left,middle,right]
   }
   if(scene==='play'){
@@ -109,12 +109,12 @@ function cats(scene,t,view,solo){
   const left=catScene('blink',t)
   const right=catScene('blink',t*.81+1.46,{id:'clio'})
   const middle=catScene('blink',t*.74+3.58,{id:'blueboy'})
-  left.root.origin.set(solo?-48:-90,0,solo?0:17)
-  middle.root=frame(solo?5:32,solo?-6:8,73)
+  left.root.origin.set(solo?-48:-124,0,solo?0:17)
+  middle.root=frame(solo?5:4,solo?-6:8,73)
   middle.pose.headYaw-=5
   middle.pose.headPitch-=3
   middle.pose.roll+=17*peak((t-4.36)/.73)
-  right.root=frame(solo?48:92,solo?0:17,109)
+  right.root=frame(solo?48:126,solo?0:17,109)
   right.pose.headYaw=-right.pose.headYaw+3
   right.pose.roll*=-1
   if(solo)Object.assign(view,{x:0,y:33,z:8,width:161,height:89,elevation:7})
@@ -124,25 +124,25 @@ function cats(scene,t,view,solo){
 export function family(scene,t,view,selection='all'){
   if(selection==='cats')return cats(scene,t,view,true)
   const all=selection==='all'
-  const ids=['stella','lady','molly']
+  const ids=roster.lineup.filter(roster.isDog)
   if(scene==='nap'){
     const curl=smooth(5.6,9.53,t)
-    const spots=all?[-254,-51,254]:[-115,0,115]
+    const spots=all?[-311,-106,106,311]:[-174,-58,58,174]
     const dogs=ids.map((id,i)=>settleIn(id,t,spots[i]))
-    Object.assign(view,{x:0,y:37-23*curl,width:(all?662:381)-45*curl,height:121-38*curl,elevation:11+18*curl})
+    Object.assign(view,{x:0,y:37-23*curl,width:(all?773:506)-45*curl,height:121-38*curl,elevation:11+18*curl})
     return all?dogs.concat(cats(scene,t,view,false)):dogs
   }
   if(scene==='play'){
     const dogs=ids.map((id,i)=>{
-      const x=all?[-182,-62,163][i]:(i-1)*119
-      const yaw=[37,88,148][i]
-      const dog=playPose(id,{x,yaw,run:0,leader:i===2,reply:i+1},t)
+      const x=(i-1.5)*(all?128:110)
+      const yaw=[37,79,106,148][i]
+      const dog=playPose(id,{x,yaw,run:0,leader:id==='molly',reply:id==='molly'?0:i+1},t)
       if(all)dog.root.origin.z-=54
       dog.pose.headPitch-=all?10:3
-      dog.pose.headYaw+=(i?-1:1)*9*peak((t-3.4)/.87)
+      dog.pose.headYaw+=(i<2?1:-1)*9*peak((t-3.4)/.87)
       return dog
     })
-    Object.assign(view,{x:0,y:36,z:all?22:0,width:all?474:361,height:all?186:129,elevation:all?20:11})
+    Object.assign(view,{x:0,y:36,z:all?22:0,width:all?535:475,height:all?186:129,elevation:all?20:11})
     return all?dogs.concat(cats(scene,t,view,false)):dogs
   }
   if(scene==='point'){
@@ -156,31 +156,41 @@ export function family(scene,t,view,selection='all'){
     lady.headYaw=-27+18*watch
     lady.blink=blinkAt(t,1.23,5.3,8.67)
     lady.roll=9*peak((t-3.77)/.94)
-    stella.root.origin.x-=67
-    Object.assign(view,{x:-28,width:413})
-    return [stella,{id:'lady',pose:lady,root:frame(-95,0,39)},molly]
+    const dutch=restPose()
+    settle(dutch,1)
+    dutch.neckLift=62+11*watch
+    dutch.headPitch=-12+32*watch
+    dutch.headYaw=-33+15*watch
+    dutch.neckYaw=-16
+    dutch.open=.51*(1-watch)
+    dutch.roll=-12*peak((t-4.3)/.73)
+    dutch.blink=blinkAt(t,1.81,4.6,7.12)
+    stella.root.origin.x-=129
+    Object.assign(view,{x:-58,width:481})
+    return [stella,{id:'lady',pose:lady,root:frame(-166,0,39)},
+      {id:'dutch',pose:dutch,root:frame(-92,0,42)},molly]
   }
   const dogs=ids.map((id,i)=>{
     const pose=restPose()
-    const side=i?-1:1
-    const yaw=[64,100,116][i]
-    const notice=t-[.62,0,1.26][i]
+    const side=i<2?1:-1
+    const yaw=[64,82,98,116][i]
+    const notice=t-[.62,0,1.86,1.26][i]
     const glance=smooth(.12,.87,notice)*smooth(2.48,1.45,notice)
     const tilt=peak((t-4.2-i*.45)/1.05)
     settle(pose,1)
-    pose.headYaw=[79,94,101][i]-yaw-side*glance*32
+    pose.headYaw=[79,86,95,101][i]-yaw-side*glance*32
     pose.neckYaw=pose.headYaw*.49
     pose.neckLift=63
     pose.headPitch=-8-16*glance+2*Math.sin(t*1.58+i)
-    pose.breath=Math.sin(t*[1.79,1.57,2.02][i]+i)
+    pose.breath=Math.sin(t*[1.79,1.57,1.86,2.02][i]+i)
     pose.roll=(i===1?-9:side*14)*tilt
     pose.blink=blinkAt(t+i*.53,1.18,3.14,6.5)
-    pose.open=(i===1?.08:.46)+.21*tilt
-    pose.pant=Math.sin(t*[13,11.3,15][i]+i)
-    return {id,pose,root:frame([-150,-31,150][i],0,yaw)}
+    pose.open=(id==='lady'?.08:id==='dutch'?.68:.46)+.21*tilt
+    pose.pant=Math.sin(t*[13,11.3,13.9,15][i]+i)
+    return {id,pose,root:frame(all?[-183,-65,65,183][i]:(i-1.5)*61,0,yaw)}
   })
-  Object.assign(view,{x:0,y:41,z:14,width:382,height:118,elevation:7.4})
-  return dogs.concat(cats(scene,t,view,false))
+  Object.assign(view,{x:0,y:41,z:14,width:all?450:267,height:118,elevation:7.4})
+  return all?dogs.concat(cats(scene,t,view,false)):dogs
 }
 
 export function duet(scene,t,view){

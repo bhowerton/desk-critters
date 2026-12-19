@@ -47,7 +47,7 @@ export class Sculpt {
     this.weights.push(...w)
     return this.positions.length/3-1
   }
-  tuft(a,b,c,density,drape) {
+  tuft(a,b,c,density,drape,curl) {
     const ab = toward(a.p,b.p), ac = toward(a.p,c.p)
     const area = ab.clone().cross(ac).length()*.5
     const count = Math.floor(density*area+this.random())
@@ -67,7 +67,7 @@ export class Sculpt {
       dir.addScaledVector(V(jitter(),jitter(),jitter()),.38).normalize()
       const across = unit(n.clone().cross(dir))
       const guard = drape&&len>1.35
-      const wide = (.049+.065*this.random())*Math.min(len*2,1)*(guard?.88:1)
+      const wide = (.049+.065*this.random())*Math.min(len*2,1)*(curl?.91:guard?.88:1)
       const tip = root.clone().addScaledVector(dir,len).addScaledVector(n,len*(.075+.21*this.random()))
       root.addScaledVector(n,-.013)
       const col = interp('c').multiplyScalar(mix(1,.71+.45*this.random(),this.strandContrast))
@@ -82,6 +82,27 @@ export class Sculpt {
       const finish=a.finish<0?a.finish:1
       const id = this.vertex(root.clone().addScaledVector(across,wide),normal,col,weights,finish)
       this.vertex(root.clone().addScaledVector(across,-wide),normal,col,weights,finish)
+      if(curl&&len>.45){
+        // Bend neighbouring strands into the same lock. The outer edge
+        // rises away from the coat, then rolls back under the fine end.
+        const wave=Math.sin(1.97*root.x+1.38*root.z+1.6*Math.sin(root.y*1.75-root.z*.66))
+        const hook=len*curl*(.45*wave+.12*jitter())
+        for(const t of [.34,.71,1]){
+          const bow=Math.sin(Math.PI*t)
+          const p=root.clone().lerp(tip,t*(1-curl*.4))
+            .addScaledVector(n,len*curl*(.28*bow+.068*t))
+            .addScaledVector(across,hook*(t*t-.39*bow))
+          if(drape)p.addScaledVector(drape,.41*len*t*t)
+          const side=across.clone().addScaledVector(dir,-hook/len*(t*2-.4)).normalize()
+          const curve=normal.clone().addScaledVector(dir,curl*.68*(t-.45)).normalize()
+          const r=wide*(1-t*t)
+          const tint=col.clone().multiplyScalar(.99+.043*bow+.016*t)
+          this.vertex(p.clone().addScaledVector(side,r),curve,tint,weights,finish)
+          if(t!==1)this.vertex(p.addScaledVector(side,-r),curve,tint,weights,finish)
+        }
+        this.indices.push(id,id+1,id+2,id+2,id+1,id+3,id+2,id+3,id+4,id+4,id+3,id+5,id+4,id+5,id+6)
+        continue
+      }
       // Long guard hairs lift away from the undercoat before bending
       // along the lay of the fur. Keep that curve bound to the same joint.
       if(guard){
@@ -130,7 +151,7 @@ export class Sculpt {
     const density = style.fur && this.density*(style.density||7)
     const tri = (a,b,c) => {
       this.indices.push(a.id,b.id,c.id)
-      if(density) this.tuft(a,b,c,density,style.drape)
+      if(density) this.tuft(a,b,c,density,style.drape,style.curl)
     }
     for(let i=0;i<rows;i++) for(let j=0;j<sides;j++) {
       const k = (j+1)%count

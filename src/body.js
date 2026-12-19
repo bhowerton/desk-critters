@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import roster from '../desktop/roster.cjs'
 import { V, Joint, angles, rotated, toward, between, smooth, peak, spot } from './math.js'
 import { color, shade, jointsAt, Sculpt } from './sculpt.js'
 import { coat } from './coat.js'
@@ -7,6 +8,8 @@ import { sculptHead } from './head.js'
 import { feet, footRest, attachment, makeLeg } from './legs.js'
 import { collar, pointerProfile, shortTail } from './molly.js'
 import { ladyProfile, ladyCoat, layCoat, feathering, plume } from './lady.js'
+import { doodleProfile, fleece, chainCollar, flagTail } from './dutch.js'
+import { doodleHead } from './dutch-head.js'
 
 const black = color(0x1a191d), bisque=color(0xe6b282), ivory=color(0xffedcf)
 const pelvis=V(-21,45.1), ribs=V(19,43.25), neck=V(22,47.4)
@@ -22,12 +25,12 @@ const arch=[
   [37.23,65.91,6.29,5.99,.87],[39.27,67.55,.08,.05,.88]
 ]
 function torso(mesh,palette,id){
-  const molly=id==='molly',lady=id==='lady'
+  const molly=id==='molly',lady=id==='lady',dutch=id==='dutch'
   const rump=new Joint(palette,pelvis), chest=new Joint(palette,ribs)
   const spine=new Joint(palette,between(pelvis,ribs))
   const throat=new Joint(palette,neck), poll=new Joint(palette,skull)
   const chain=[[3,rump],[6.23,spine],[8.34,chest],[9.15,chest],[12.59,throat],[15.5,poll]]
-  const profile=molly?pointerProfile(arch):lady?ladyProfile(arch):arch
+  const profile=dutch?doodleProfile(arch):molly?pointerProfile(arch):lady?ladyProfile(arch):arch
   mesh.loft(profile,{
     sides:lady?92:60,rows:lady?98:(arch.length-1)*4,
     weights:(p,n,t)=>jointsAt(chain,t*(arch.length-1)),
@@ -43,11 +46,14 @@ function torso(mesh,palette,id){
       return shade(c,ivory,collar*.92)
     },
     density:11.8,comb:lady?layCoat:(p,n,t)=>V(-1,-.4-smooth(.38,.8,t)*1.45,.036*p.z),
-    fur:lady?feathering:molly?.42:(p,n,t)=>1.45+1.28*peak((t-.715)/.128)
+    fur:lady?feathering:molly?.42:(p,n,t)=>1.45+1.28*peak((t-.715)/.128),
+    ...dutch&&fleece
   })
+  if(dutch)chainCollar(mesh,profile,chain)
   const band=(molly||lady)&&collar(mesh,palette,profile,chain,lady)
   let tail
-  if(lady)tail=plume(mesh,palette,rump)
+  if(dutch)tail=flagTail(mesh,palette,rump)
+  else if(lady)tail=plume(mesh,palette,rump)
   else if(molly)tail=shortTail(mesh,palette,rump)
   else {
     const nub=new Joint(palette,V(-29.54,51))
@@ -100,15 +106,15 @@ export function makeStella(density=1){
 }
 
 export function makeDog(id,density=1){
-  const molly=id==='molly'
-  const scale=id==='lady'?1.1:1
+  const molly=id==='molly',dutch=id==='dutch'
+  const scale=roster.dogScale(id)
   const palette=[]
   const volumes=Array.from({length:12},()=>new THREE.Vector4())
-  const sculpt=new Sculpt(density)
+  const sculpt=new Sculpt(density,dutch?.42:1)
   const trunk=torso(sculpt,palette,id)
   const legs=feet.map(def=>makeLeg(sculpt,palette,def,id))
-  const head=sculptHead(sculpt,palette,id)
-  const skin=sculpt.build(coat(palette,volumes,{molly}))
+  const head=dutch?doodleHead(sculpt,palette):sculptHead(sculpt,palette,id)
+  const skin=sculpt.build(coat(palette,volumes,{molly,curly:dutch}))
   const eyes=makeEyes(id)
   const group=new THREE.Group()
   group.scale.setScalar(scale)

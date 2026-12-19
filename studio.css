@@ -60,26 +60,25 @@ i { display:block; background:#66d49d; width:9px; height:9px; border-radius:100%
 #toggle.playing #play,#toggle:not(.playing) #pause,.capture header,.capture footer { display:none }
 [hidden] { display:none !important }
 #error { position:fixed; max-width:480px; margin:auto; inset:0; padding:22px; height:fit-content; text-align:center; background:var(--panel); border-radius:20px }
-@media(max-width:1420px) {
+@media(max-width:1520px) {
   #dogs { position:static; transform:none }
   .brand { font-size:clamp(31px,3.5vw,42px) }
 }
-@media(max-width:1240px) {
+@media(max-width:1340px) {
   #dogs button { min-width:52px; padding:0 9px }
   #size span { display:none }
   #size { padding:0 }
 }
-@media(max-width:1050px) {
-  .brand { font-size:36px }
-  .wide { display:none }
-  nav button>span::first-letter { text-transform:uppercase }
-}
-@media(max-width:970px) {
+@media(max-width:1090px) {
   .brand { font-size:clamp(25px,3.6vw,34px) }
   .mark { width:33px; height:34px }
   #dogs button { font-size:13px; min-width:45px; padding:0 7px }
 }
-@media(max-width:850px) { .brand span { display:none } }
+@media(max-width:1050px) {
+  .wide { display:none }
+  nav button>span::first-letter { text-transform:uppercase }
+}
+@media(max-width:975px) { .brand span { display:none } }
 @media(max-width:740px) {
   header { top:max(15px,env(safe-area-inset-top)) }
   .brand { font-size:36px; gap:7px }
@@ -111,7 +110,7 @@ i { display:block; background:#66d49d; width:9px; height:9px; border-radius:100%
   .tools button { height:33px; min-width:33px; font-size:12px }
 }
 @media(max-width:740px) and (max-height:540px) { nav>button>span { display:none } }
-@media(max-width:580px) and (min-height:541px) {
+@media(max-width:695px) and (min-height:541px) {
   header { flex-wrap:wrap; row-gap:10px }
   .brand { font-size:28px }
   .brand span { display:inline }
@@ -119,25 +118,22 @@ i { display:block; background:#66d49d; width:9px; height:9px; border-radius:100%
   #dogs button { flex:1 0 auto; padding:0 6px }
   #hint { max-width:94vw; text-align:center; text-wrap:balance }
 }
-@media(max-width:580px) and (max-height:540px) {
+@media(max-width:695px) and (max-height:540px) {
   .brand { display:none }
   #dogs button { font-size:12px; padding:0 4px }
   #hint { max-width:94vw; text-align:center; text-wrap:balance }
 }
-@media(max-width:490px) {
-  #dogs { display:grid; grid-template-columns:repeat(6,auto); gap:1px; border-radius:20px }
+@media(max-width:566px) {
+  #dogs { display:grid; grid-template-columns:repeat(5,auto); gap:1px; border-radius:20px }
   #dogs button { padding:0 4px }
-  #dogs button:nth-last-child(-n+3) { grid-column:span 2 }
 }
-@media(max-width:490px) and (max-height:540px) {
+@media(max-width:566px) and (max-height:540px) {
   header { left:6px; right:6px; gap:4px }
   #dogs { padding:2px; gap:0 }
   #dogs button { font-size:11px; padding:0 2px; height:24px }
 }
 @media(max-width:365px) {
   #hint { font-size:11px } nav button { font-size:11px }
-  #dogs { grid-template-columns:repeat(3,1fr) }
-  #dogs button:nth-last-child(-n+3) { grid-column:auto }
   #dogs button { font-size:12px; padding:0 4px }
   .brand { font-size:25px }
   .tools button { min-width:33px; height:33px }

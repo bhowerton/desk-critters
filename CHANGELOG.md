@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Meet Dutch, a white Goldendoodle with floppy cream ears. Add him under Settings → Pets on screen, then choose Activities → Dutch → Big grin to see him trot over, tilt his head and wink.
+- Clementine has a softer expression thanks to rounder eyes and gentler tabby markings above them.
+- All four dogs can play together. In Studio, choose All → Family portrait to see all seven pets.
+
 ## 0.9.0
 
 - Meet Blue Boy, a large silver-gray Maine Coon with a full ruff and a blue star tag. Choose Lounge to see him stretch out a paw and tilt his head.
