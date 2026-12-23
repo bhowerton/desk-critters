@@ -91,7 +91,7 @@ export function collar(mesh,palette,profile,chain,lady=false){
   return (pose,axis)=>{
     buckle.set(at(0),angles(Math.atan2(axis.z,axis.x)*360/tau,Math.asin(axis.y)*360/tau),lady?V(.34,.32,.37):undefined)
     const fall=smooth(0,-95,pose.bellyRoll||0)
-    tag.set(at(Math.PI),angles(pose.neckYaw,mix(15+pose.neckLift*.32,90,fall),pose.wag*.23))
+    tag.set(at(Math.PI),angles(pose.neckYaw,mix(15+pose.neckLift*.32,90,fall),pose.wag*.23+.6*(pose.earSwing||0)))
   }
 }
 

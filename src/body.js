@@ -121,6 +121,7 @@ export function makeDog(id,density=1){
   group.add(skin,eyes.group)
   function poseDog(pose){
     const {hip,shoulder,back,front}=pose
+    if(dutch)skin.material.uniforms.flutter.value=.029*(pose.earSwing||0)
     const {p,q}=headFrame(pose)
     const {mid,contacts}=trunk(pose,p,q)
     head(p,q,pose)

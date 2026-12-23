@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- All seven pets have new walking styles, resting poses and reactions. Try Zoomies to see how each pet accelerates, turns and catches their breath.
+- Dutch takes longer, lower strides across the desktop. His ears bounce with each landing and his paws stay planted as he stops.
+- Open Activities → More activities to play fetch, watch Molly spot a family of quail, help Clio investigate a mirror or see Blue Boy fit into a cardboard box.
+- Pets on the same display can invite each other to play, share a nap, follow a butterfly or join in a sprint. Some invitations get a slow blink.
+- Settings → Behavior lets you change the pace for the household or an individual pet. Sounds and bathroom breaks are off by default.
+- Studio’s More menu includes solo and group scenes. Developers can compare all seven pets side by side with `pnpm compare`.
+
 ## 0.10.0
 
 - Meet Dutch, a white Goldendoodle with floppy cream ears. Add him under Settings → Pets on screen, then choose Activities → Dutch → Big grin to see him trot over, tilt his head and wink.

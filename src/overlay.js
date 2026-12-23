@@ -7,6 +7,7 @@ import { bindPetting,targets } from './interaction.js'
 import { clips } from './clips.js'
 import placementMath from '../desktop/placement.cjs'
 import roster from '../desktop/roster.cjs'
+import catalog from '../desktop/behavior.cjs'
 
 const {maxLift,strip,crossing,neighbor,restoreSpot}=placementMath
 
@@ -30,6 +31,45 @@ function init(bridge) {
   const span=cat?Math.max(196,2*live.edgeMargin):196
   let raised=0,displayId,pitch=6.1,tripAt=firstTrip,grip,shiftY=0
   const pixel=new Uint8Array(4)
+  const cleanup=document.getElementById('cleanup')
+  let mess=null,sound,lastScene,lastSound=-Infinity
+  function removeMess(){
+    mess=null
+    cleanup.hidden=true
+  }
+  cleanup.onclick=removeMess
+  live.onMess=state=>{
+    const b=live.behavior
+    if(b.visible)mess={x:state.extra.position.x-(cat?14*live.scale:0),created:live.time,display:area.id}
+    if(cat&&!live.quiet&&b.zoomies!=='off'&&!b.reduced&&live.random()<.35){
+      live.wish={action:'zoom',spontaneous:true}
+    }
+  }
+  function updateMess(){
+    if(!mess)return
+    const b=live.behavior
+    if(!b.visible||b.bathroom==='off'||area.id!==mess.display||
+      (passThrough||b.cleanup==='auto')&&live.time-mess.created>b.delay)return removeMess()
+    cleanup.hidden=!!edge||raised>0
+    cleanup.style.left=clamp(area.width/2+scale*mess.x,15,area.width-15)+'px'
+    cleanup.style.bottom=9*scale+'px'
+    cleanup.style.transform='translateX(-50%) scale('+scale*.83+')'
+  }
+  function playSound(){
+    const scene=live.scene??live.match
+    if(lastScene===scene)return
+    lastScene=scene
+    if(!scene||live.quiet||!live.behavior.sound||live.time-lastSound<12)return
+    if(live.match&&!live.match.leader)return
+    const action=scene.id??scene.social
+    const clip=['zoom','groupZoom','wiggle','leash','party','jump','pounce'].includes(action)?'tag':
+      ['beg','grin','invite','fetch','greetPair','hunt'].includes(action)?cat?'meow':'woof':null
+    if(!clip)return
+    lastSound=live.time
+    sound=new Audio(clip+'.mp3')
+    sound.volume=.22
+    sound.play().catch(()=>{})
+  }
 
   function resize() {
     // Include the distant quail during the initial search. Keep the same
@@ -91,13 +131,15 @@ function init(bridge) {
     }
   }
   live.nextTrip=()=>{
-    if(!travel||live.time<tripAt||areas.length<2)return
+    if(!travel||live.time<tripAt||areas.length<2||live.behavior.reduced)return
     const next=neighbor(areas,area.id,cursorId,previousId)
     if(!next)return
     return {...crossing(area,next,scale,bottomOnly,live.root.origin),arrive(){
       previousId=area.id
       useArea(next)
       live.pointer=null
+      live.trail=null
+      live.favorite=null
       tripAt=live.time+live.random(66,119)
     }}
   }
@@ -108,7 +150,7 @@ function init(bridge) {
     bridge.edge(active)
   }
   function accept(over,force=false){
-    const active=(over||dragging)&&!paused&&!passThrough
+    const active=!!(over||dragging)&&!paused&&!passThrough
     if(!force&&active===hit)return
     hit=active
     bridge.overDog(hit,dragging)
@@ -117,6 +159,36 @@ function init(bridge) {
     const dx=x-box.left
     return {x:box.reverse?width-dx:dx,y:y-box.top}
   }
+  let throwing
+  function aim(e){
+    if(!throwing||throwing!==live.scene)return
+    const s=throwing
+    const side=s.side??1
+    s.throw={x:s.x+side*clamp(side*(worldX(e.clientX)-s.x),12,116),
+      y:clamp((innerHeight+shiftY-e.clientY)/scale-15,6,78)}
+    s.distance=clamp(Math.abs(s.throw.x-s.x)*3,112,s.run??112)
+  }
+  canvas.addEventListener('pointerdown',e=>{
+    const s=live.scene
+    if(passThrough||e.button||!s||s.id!=='fetch'||!box)return
+    const ball=live.lastFrame.extra?.position
+    if(!ball)return
+    const x=worldX(e.clientX),y=(innerHeight+shiftY-e.clientY)/scale-15
+    if(Math.hypot(x-ball.x,y-ball.y)>13)return
+    e.stopImmediatePropagation()
+    throwing=s
+    s.aiming=true
+    s.t=.5
+    canvas.setPointerCapture(e.pointerId)
+    aim(e)
+  })
+  canvas.addEventListener('pointermove',aim)
+  function toss(){
+    if(throwing)throwing.aiming=false
+    throwing=null
+  }
+  for(const name of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(name,toss)
+  window.addEventListener('blur',toss)
   const release=bindPetting(canvas,live,{
     locate(x,y){
       if(!box||!points||passThrough)return null
@@ -145,6 +217,8 @@ function init(bridge) {
   bridge.onCommand(({name,data})=>{
     if(name==='pause'){
       paused=true
+      toss()
+      sound?.pause()
       release()
       setEdge(null)
       accept(false)
@@ -180,15 +254,22 @@ function init(bridge) {
       live.setClock(data.hour,data.walkHour)
       live.quiet=data.quiet
       live.windows=data.windows&&!bottomOnly
+      live.configure(data.behavior)
+      if(live.quiet||!live.behavior.sound)sound?.pause()
       passThrough=data.passThrough
-      live.autoStare=!passThrough
+      live.autoStare=!passThrough&&live.behavior.follow!=='off'&&!live.behavior.reduced
       if(live.quiet)reminder=false
-      if((live.quiet||passThrough)&&live.staring&&live.autoAttention){
+      if((live.quiet||!live.autoStare)&&live.staring&&live.autoAttention){
         live.acknowledge()
         live.nextWalk=live.time+.1
       }
-      if(passThrough){release();accept(false)}
+      if(passThrough){toss();release();accept(false)}
     } else if(name==='window')bounds=data
+    else if(name==='break'){
+      if(live.free&&!live.quiet&&!mess&&live.behavior.bathroom!=='off'&&live.sinceTouch<26)
+        live.wish={action:'potty',spontaneous:true}
+    }
+    else if(Object.hasOwn(catalog.byId,name))live.act(name)
     else if(name==='walk-time')reminder=true
     else if(name==='come')live.call(pointerX())
     else if(name==='chase')live.chase(pointerX())
@@ -202,9 +283,21 @@ function init(bridge) {
   // Most of the time Stella only needs a strip above the Dock/taskbar.
   // During a peek, reflect a left-facing pose when the right side is free.
   // During a chin rest, lock the projected jaw to the top of the window.
-  function placement({root,cue}) {
+  function placement({root,cue,ledge}) {
     const result={left:(area.width-width)*.5+root.origin.x*scale,top:innerHeight-height+shiftY,
       maxX:width,maxY:height,reverse:false}
+    if(ledge&&edge&&bounds){
+      const {action,t}=ledge
+      const span=Math.max(0,bounds.width-140*scale)
+      const u=action==='windowwalk'?smooth(.6,6,t):action==='focus'?.96:.09
+      const x=clamp(bounds.x+70*scale+u*span,66*scale,innerWidth-66*scale)
+      const up=smooth(0,.71,t)*smooth(6.6,5.94,t)
+      result.left=x-width/2
+      result.top=bounds.y-height+15*scale+(1-up)*96*scale
+      if(action==='ambush')result.top+=scale*44*smooth(2.86,2.34,t)
+      result.maxY=clamp(bounds.y-result.top,0,height)
+      return result
+    }
     if(cue?.clock==null)return result
     const {clock,name,reveal,duration}=cue
     if(clock<0||clock>duration) {
@@ -253,11 +346,12 @@ function init(bridge) {
       gl.readPixels(px,py,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel)
       over=pixel[3]>212
     }
-    if(over&&!dragging&&live.free&&!live.quiet){
+    if(over&&!dragging&&live.free&&!live.quiet&&!live.behavior.reduced){
       overSince??=live.time
       if(live.time-overSince>1.08&&live.scoot(pointerX()))over=false
     }else overSince=null
-    accept(over)
+    const rect=!cleanup.hidden&&cleanup.getBoundingClientRect()
+    accept(!!throwing||over||rect&&mouse.x>=rect.left&&mouse.x<=rect.right&&mouse.y>=rect.top&&mouse.y<=rect.bottom)
   }
   const draw=now=>{
     const idle=live.sleep>7.55&&!live.wake
@@ -274,6 +368,7 @@ function init(bridge) {
       }
       const depth=live.root.origin.z
       const state=live.update(dt,area.width/scale,Date.now()/1000)
+      playSound()
       if(paired&&now>=reportAt){
         bridge.report(live.report(area.id,area.width/scale))
         reportAt=now+(live.match?90:260)
@@ -289,12 +384,13 @@ function init(bridge) {
         if(!live.held)bridge.position(displayId,offset)
       }
       const {cue}=state
-      const needsField=cue?.name==='bird'
+      const needsField=cue?.name==='bird'||!!state.extra
       if(field!==needsField){
         field=needsField
         resize()
       }
-      setEdge(cue?.clock>=0&&cue.clock<=cue.duration?cue.name:null)
+      setEdge(cue?.clock>=0&&cue.clock<=cue.duration?cue.name:state.ledge&&live.windows?state.ledge.action:null)
+      updateMess()
       const x=state.root.origin.x
       stage.draw(state,{x,y:64,z:state.root.origin.z,height:158,width:span,elevation:pitch})
       points=targets(stage,state.pose,width,height)

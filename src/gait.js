@@ -18,8 +18,24 @@ function cycle(phase,trot){
   return time<.68?at(time):blendMarkers(at(time),at(time-1),smooth(.68,1,time))
 }
 
+// Alter swing and stance independently of cadence. Lady keeps her pads
+// loaded longer, Molly runs narrow and Dutch picks up his feet.
+const footing={
+  stella:{load:-.011,lift:.91,width:.16},
+  molly:{load:-.033,lift:1.08,width:-.33},
+  lady:{load:.031,lift:.89,width:.92},
+  dutch:{load:-.016,lift:1.27,width:.51}
+}
+// Distance per stride at the same cadence, shared by live travel and Studio.
+export function dogStrideLength(id,trot){
+  if(id==='dutch')return trot?1.23:1.08
+  return {molly:1.115,stella:.96,lady:1.04}[id]??1
+}
+
 export function stride(p, route, cycles, options={}) {
-  const {trot=false,plant=trot?.44:.608,stepHeight=5.7,amplitude=1,turning=0,scale=1}=options
+  const style=footing[options.id]
+  const {trot=false,plant=(trot?.44:.608)+(style?.load??0),stepHeight=5.7,amplitude=1,turning=0,scale=1}=options
+  const running=options.id==='dutch'&&trot&&!options.backing
   const now=route(cycles)
   const track=cycle(cycles,trot)
   const lift=p.neckLift, yaw=p.neckYaw, pitch=p.headPitch
@@ -36,25 +52,36 @@ export function stride(p, route, cycles, options={}) {
   const behind=route(cycles-.5),ahead=route(cycles+.5)
   const influence=smooth(12,52,behind.origin.distanceTo(ahead.origin))
     *smooth(90,25,Math.abs(ahead.yaw-behind.yaw))
+  // Dutch drives through the opposite hind paw with each forefoot. Keep
+  // both pads together through takeoff, including on short approaches.
+  const drive=running?amplitude*influence:0
+  const hindPhase=running?.5:trot?.49:.695
+  const pawLift=running?.77:style?.lift??1
   for(let i=0;i<4;i++) {
     const def=feet[i],g=p.legs[i]
-    const phase=(def.s>0?0:.5)+(def.front?0:trot?.49:.695)
+    const phase=(def.s>0?0:.5)+(def.front?0:hindPhase)
     const center=Math.floor(cycles-phase+plant*.5)+phase
     const u=clamp((cycles-center-plant*.5)/(1-plant))
     const before=route(center),after=route(center+1)
     const anchor=footRest(def)
-    const adjust=(f)=>{
+    const contact=(f,body)=>{
+      // If this pad will still be down at the stop, land at its final
+      // resting place so the chest can settle over a stationary foot.
+      if(running&&f+plant*.5>=options.endCycle)
+        return atWorld(route(options.endCycle),anchor.clone().multiplyScalar(scale))
       const pace=smooth(4,42,route(f+.5).origin.distanceTo(route(f-.5).origin))
-      const reach=def.front?19.8:-22.3
-      return anchor.clone().add(V((reach-anchor.x)*pace,0,def.s*(def.front?-1.35:-1.06)*pace)).multiplyScalar(scale)
+      const reach=running?(def.front?21.7:-22.8):(def.front?19.8:-22.3)
+      const width=(def.front?-1.35:-1.06)+(style?.width??0)
+      const pad=anchor.clone().add(V((reach-anchor.x)*pace,0,def.s*width*pace))
+      return atWorld(body,pad.multiplyScalar(scale))
     }
-    const a=atWorld(before,adjust(center)), b=atWorld(after,adjust(center+1))
+    const a=contact(center,before), b=contact(center+1,after)
     const w=smooth(0,1,u)
     const swing=Math.sin(u*Math.PI)
     const effort=swing*smooth(0,18,a.distanceTo(b))
     const source=track.points[9+i*4]
     g.foot=atLocal(now,between(a,b,w)).divideScalar(scale)
-    g.foot.y+=effort*(stepHeight*(def.front?.84:.69)+.28*Math.max(0,source.y-2.6))
+    g.foot.y+=effort*(stepHeight*pawLift*(def.front?.84:.69)+.28*Math.max(0,source.y-2.6))
     const reach=g.foot.x-anchor.x
     g.yaw=(mix(before.yaw,after.yaw,w)-now.yaw)*.61
     g.turn=def.s*3+g.yaw*.6
@@ -71,13 +98,26 @@ export function stride(p, route, cycles, options={}) {
     // Retarget the recorded carpus and hock relative to the new contact.
     // Weight the geometric solve more strongly for pivots and short steps.
     const delta=toward(source,g.foot)
-    const marker=g.markers
+    const marker=g.markers,fore=def.front
     // The recorded forward track puts a hock on the wrong side of a
     // backwards step. Use the planted paw and joint lengths for a retreat.
     marker.weight*=options.backing?0:influence
+    if(drive){
+      // Fold the front pastern early, then reach forward for contact.
+      // Solve from the planted paw so the longer stride doesn't stretch
+      // the forearm or shorten the shin as the paw passes under the body.
+      const fold=effort*smooth(.77,.32,u)
+      const ankle=fore?5+1.18*reach-64*fold:10+1.55*(g.foot.x+22)-16*fold
+      if(fore){
+        g.shift.x+=drive*clamp(reach*.11,-2.1,2.1)
+        g.shift.y-=drive*smooth(9,18,Math.abs(reach))*1.25
+      }else g.shift.x+=drive*clamp((g.foot.x+22)*.09,-1.8,1)
+      g.angle=mix(g.angle,ankle,drive)
+      g.toe=mix(g.toe,effort*mix(fore?-53:-36,6,smooth(.26,.83,u)),drive)
+      marker.weight*=1-drive
+    }
     marker.knee.addScaledVector(delta,.39)
     marker.wrist.add(delta)
-    const fore=def.front
     const heel=toward(g.foot,marker.wrist)
     heel.x*=fore?.74:.96
     heel.y=Math.max(fore?3.1:4,heel.y)

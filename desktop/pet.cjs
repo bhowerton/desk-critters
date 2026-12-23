@@ -106,10 +106,10 @@ function positionAt(rect){
   const frame=win.getBounds()
   if(rect&&(rect.x+rect.width<=area.x||rect.x>=area.x+area.width||
     rect.y+rect.height<=area.y||rect.y>=area.y+area.height))rect=null
-  if(rect&&edge==='chin'&&rect.y-area.y<=43*options.size)rect=null
+  if(rect&&edge!=='peek'&&rect.y-area.y<=(edge==='chin'?43:98)*options.size)rect=null
   const bottom=area.y+area.height-frame.height
   const line=rect?rect.y+(edge==='peek'?rect.height*.47:0):area.y+area.height
-  const top=Math.max(area.y,Math.min(Math.round(line-frame.height*.5),bottom))
+  const top=Math.max(area.y,Math.min(Math.round(line-frame.height*(['windowwalk','focus','ambush'].includes(edge)?.81:.5)),bottom))
   if(top!==frame.y){
     win.setPosition(area.x,top)
     lastPointer=null
@@ -468,7 +468,7 @@ function create(){
   })
   ipcMain.on('edge',(event,kind)=>{
     if(event.sender===win.webContents&&!hidden&&!grip&&!options.bottomOnly)
-      watchEdge(['peek','chin'].includes(kind)?kind:null)
+      watchEdge(['peek','chin','windowwalk','focus','ambush'].includes(kind)?kind:null)
   })
   ipcMain.on('position',(event,id,amount)=>{
     if(event.sender!==win.webContents||edge||hidden||grip||!Number.isFinite(amount))return

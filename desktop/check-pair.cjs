@@ -218,4 +218,38 @@ async function checkPair({controls,pets,pair,options,changeSetting}){
   app.exit(0)
 }
 
-module.exports={captureFrame,checkWelcome,checkPair}
+async function checkBehavior(controls,pet,options){
+  const ui=(await controls.open('settings')).webContents
+  await click(ui,'#habits summary')
+  async function pick(selector,value){
+    await ui.executeJavaScript(`{
+      const input=document.querySelector(${JSON.stringify(selector)})
+      input.value=${JSON.stringify(value)}
+      input.dispatchEvent(new Event('change',{bubbles:true}))
+    }`)
+  }
+  await pick('#scope',pet.id)
+  await pick('[data-field=bathroom]','rare')
+  await wait(()=>options.individual[pet.id]?.bathroom==='rare')
+  await pick('[data-field=cleanup]','click')
+  await wait(()=>options.individual[pet.id].cleanup==='click')
+  assert.equal(options.behavior.bathroom,'off')
+  await ui.executeJavaScript('document.querySelector("[data-field=cleanup]").scrollIntoView({block:"center"})')
+  await delay(240)
+  await capture(ui,'behavior-pet')
+  await controls.open('activities')
+  await click(ui,'#collection summary')
+  await delay(220)
+  await capture(ui,'behavior-activities')
+  await click(ui,'[data-action=potty]')
+  const view=pet.win.webContents
+  const hidden=()=>view.executeJavaScript('document.getElementById("cleanup").hidden')
+  while(await hidden())await delay(120)
+  await pet.edgeBounds('desktop-cleanup')
+  await click(view,'#cleanup')
+  assert.ok(await hidden())
+  console.log('Per-pet behavior, opt-in bathroom activity and click cleanup passed')
+  app.exit(0)
+}
+
+module.exports={captureFrame,checkWelcome,checkPair,checkBehavior}

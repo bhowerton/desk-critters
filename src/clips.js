@@ -128,7 +128,7 @@ function nap(p,t,waking,id) {
     const turn=large?58*smooth(2.61,5.12,u):0
     return frame(-5+23*sin(tau*theta),18*(1-cos(tau*theta)),360*theta+turn)
   }
-  const f=stride(p,circle,(t-.52)*1.54,{turning:1,amplitude:active,plant:.51,stepHeight:5.3,scale:roster.dogScale(id)})
+  const f=stride(p,circle,(t-.52)*1.54,{id,turning:1,amplitude:active,plant:.51,stepHeight:5.3,scale:roster.dogScale(id)})
   // Shift onto the far hip and let the forelegs take the weight.
   // The head follows the chest down.
   const sink=smooth(3.82,5.14,t)
@@ -139,7 +139,8 @@ function nap(p,t,waking,id) {
   const sniff=interest*(1-.17*peak((t-1.65)/.31)-.095*peak((t-2.75)/.25))
   const low=(1-waking)*sniff
   const check=(1-waking)*hold(t,3.53,4.64,5.23,6.34)
-  const breath=cos(tau*(t-7.37)/4.14)
+  const period={stella:4.14,molly:3.63,lady:4.74,dutch:4.28}[id]??4.14
+  const breath=cos(tau*(t-7.37)/period)
   p.breath=mix(p.breath,breath,fold)
   p.shoulder.y-=6.4*low
   p.hip.lerp(large?V(-19.65,11.15,-.83):V(-15.7,10.62,.41),sink)
@@ -173,6 +174,32 @@ function nap(p,t,waking,id) {
     p.lookY=.14*curl
     p.blink=Math.max(blinkAt(t,.34,2.58,4.23,5.76,7.21),smooth(7.9,8.73,t))
   }
+  if(id==='stella'){
+    const listen=hold(t%18.1,10.7,10.91,11.68,12.13)*curl
+    p.earR-=26*listen
+    p.earL-=8*listen
+    p.blink*=1-.27*listen
+    p.neckLift+=4*listen
+  }else if(id==='molly'){
+    // Leave a gap in the curl. Catch a scent in her sleep.
+    const twitch=rest*(peak((t%13.8-9.9)/.13)+.8*peak((t%13.8-10.22)/.11))
+    p.neckYaw-=11*curl
+    p.headYaw-=21*curl
+    p.headPitch+=4*twitch
+    p.earSwing=6*twitch
+  }else if(id==='lady'){
+    const sigh=hold(t%21.7,7.37,8.31,8.63,10.17)
+    p.breath+=.82*sigh
+    p.shoulder.y+=.87*sigh
+    p.roll-=9*curl
+    p.headYaw+=13*curl
+  }else if(id==='dutch'){
+    p.headYaw-=17*curl
+    p.neckYaw-=9*curl
+    p.roll+=14*curl
+    p.open=.21*curl
+    p.pant=breath
+  }
 
   // Folded joints need explicit bend planes. A standing pole vector becomes
   // ambiguous once the hocks and wrists are lying across the floor.
@@ -187,6 +214,13 @@ function nap(p,t,waking,id) {
     [V(-7.6,2.69,24.96),18,12,V(-3.22,11.02,18.99),V(-18.56,2.91,20.52)],
     [V(2.6,2.64,-4.4),5,7,V(-1.4,7,-6.8),V(-9.3,2.78,-6.18)]
   ]
+  if(id==='lady'){
+    target[0][0].add(V(3.3,0,3.9))
+    target[2][0].add(V(-5,0,5))
+  }else if(id==='dutch'){
+    target[1][0].add(V(-6.3,0,-4.6))
+    target[0][0].add(V(1.5,0,-2.4))
+  }
   p.legs.forEach((g,i)=>{
     const [goal,yaw,roll,knee,wrist]=target[i]
     const {front,s}=feet[i]

@@ -5,6 +5,9 @@ import { stand, sit, blendCat, scale, catScale, slowBlink, lookUp, fitCat } from
 import { leapDistance, loaf } from './actions.js'
 import { clipsForCat, catScene } from './scenes.js'
 import { catStride, CatCarry, changeStance } from './gait.js'
+import { styleCat } from './style.js'
+import { activityRate } from '../routine.js'
+import catalog from '../../desktop/behavior.cjs'
 
 const {cos,sin}=Math
 const damp=(v,target,speed,dt)=>mix(v,target,1-Math.exp(-speed*dt))
@@ -35,14 +38,14 @@ export class Cat extends Companion {
     return state
   }
   get walkSoon(){return false}
-  get restInterval(){return (this.quiet?29:this.sleepy?17:10)*this.habits.rest}
+  get restInterval(){return (this.quiet?29:(this.sleepy?17:10)/activityRate(this.behavior))*this.habits.rest}
 
   // A quick flick within reach gets a single paw, even when she's
   // sitting between the dogs and there isn't room to give chase.
   watch(x,y,interactive=true){
     const last=this.pointer
     super.watch(x,y,interactive)
-    if(!interactive||!last||!this.lastFrame||!this.free||this.quiet||this.loaf||this.time-this.bat<5)return
+    if(this.behavior.follow==='off'||this.behavior.reduced||!interactive||!last||!this.lastFrame||!this.free||this.quiet||this.loaf||this.time-this.bat<5)return
     const dt=this.time-last.at
     if(dt>.19||Math.hypot(x-last.x,y-last.y)<Math.max(2,dt*75))return
     const head=atWorld(this.root,this.lastFrame.pose.head.clone().multiplyScalar(this.scale))
@@ -70,6 +73,7 @@ export class Cat extends Companion {
     this.nextTrick=Math.max(this.nextTrick,this.time+17)
   }
   act(id){
+    if(Object.hasOwn(catalog.byId,id))return super.act(id)
     if(!this.clips.some(c=>c.id===id)||id==='nap'&&this.sleep)return
     this.acknowledge()
     this.wish={action:id}
@@ -78,11 +82,12 @@ export class Cat extends Companion {
   decide(edge){
     const t=this.time
     if(!this.free)return
-    if(this.sinceTouch>(this.sleepy?28:53)*this.napFactor){
+    if(this.sinceTouch>(this.sleepy?28:53)*this.napDelay){
       this.wish={action:'nap',automatic:true}
     }else if(!this.quiet&&t>=this.nextTrick){
       // Vary the order without losing a favorite or doing it twice in a row.
-      if(!this.tricks.length)this.tricks=this.clips.filter(c=>c.id!=='nap').map(c=>c.id)
+      if(this.behavior.reduced||!this.behavior.toys)this.tricks=this.tricks.filter(id=>id!=='pounce')
+      if(!this.tricks.length)this.tricks=this.clips.filter(c=>c.id!=='nap'&&(c.id!=='pounce'||!this.behavior.reduced&&this.behavior.toys)).map(c=>c.id)
       let i=Math.floor(this.random(0,this.tricks.length))
       if(this.tricks[i]===this.lastTrick)i=(i+1)%this.tricks.length
       this.wish={action:this.tricks.splice(i,1)[0],spontaneous:true}
@@ -91,6 +96,7 @@ export class Cat extends Companion {
     }
   }
   start(wish,edge){
+    if(Object.hasOwn(catalog.byId,wish.action))return this.prepareActivity(wish,edge)
     const {trip,greet,chase,action,dodge,automatic}=wish
     const clip=this.clips.find(c=>c.id===action)
     const here=this.root.origin.x
@@ -160,7 +166,12 @@ export class Cat extends Companion {
           this.entry=p
         }
         if(m.chase)this.bat=this.time
-        if(m.greet)this.visit=this.time+1.15
+        if(m.greet){
+          this.visit=this.time+1.15
+          if(this.welcomeBack&&!this.quiet)this.wish={action:this.id==='blueboy'?'blink':'beg',spontaneous:true,after:this.time+1.3}
+          this.welcomeBack=false
+        }
+        if(m.activity)this.scene={...m.activity,activity:true}
         if(m.clip){
           this.scene={...m.clip,t:0,entry:p,home:this.root}
           this.autoNap=!!m.automatic
@@ -203,7 +214,7 @@ export class Cat extends Companion {
       this.rest()
       if(s.id==='nap')this.napFactor=this.random(.87,1.14)
       this.lastTrick=s.id
-      this.nextTrick=this.time+this.random(12,32)
+      this.nextTrick=this.time+this.random(12,32)/activityRate(this.behavior)
       this.gaze=state.pose.headYaw
       this.pitch=state.pose.headPitch
     }
@@ -275,10 +286,11 @@ export class Cat extends Companion {
     this.halfWidth=width/2
     const edge=Math.max(4,this.halfWidth-this.edgeMargin)
     if(this.match?.waiting)return this.together(now)
+    if(this.scene?.activity)return this.performActivity(dt)
     if(this.scene)return this.perform(dt)
     this.decide(edge)
     const t=this.time
-    if(this.wish&&!this.motion){
+    if(this.wish&&!this.motion&&t>=(this.wish.after??0)){
       this.loaf=Math.max(0,this.loaf-1.23*dt*this.pace)
       this.seat=Math.max(0,this.seat-1.43*dt*this.pace)
       if(!this.seat&&!this.loaf)this.start(this.wish,edge)
@@ -293,6 +305,7 @@ export class Cat extends Companion {
     p.breath=idle.breath
     this.look(p,dt,moving,idle)
     this.respond(p,dt,moving)
+    styleCat(p,this.id,t,this.style(moving,Math.max(this.seat,this.loaf)))
     if(this.exit){
       const w=smooth(.54,0,t-this.exitTime)
       blendCat(p,this.exit,w)

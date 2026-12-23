@@ -142,6 +142,29 @@ export function lounge(t){
 
 export function nap(t,id){
   const p=settleLoaf(t,id)
+  // Blue Boy stretches one foreleg past his nose and sleeps lengthwise.
+  // Clio disappears into her tucked paws with one ear left listening.
+  if(id==='blueboy'||id==='clio'){
+    const large=id==='blueboy'
+    const reach=large?smooth(1.86,3.67,t):0
+    const down=smooth(2.48,4.41,t)
+    const dream=peak(((t%14.13)-8.06)/.18)+.52*peak(((t%14.13)-8.46)/.12)
+    const paw=p.legs[0]
+    paw.foot.add(V(15.6*reach,1.46*sin(PI*reach),3.7*reach))
+    paw.knee.x+=14*reach
+    paw.yaw+=27*reach
+    paw.toe-=12*reach*dream
+    p.shoulder.z-=reach
+    p.head.add(V(large?2*down:-.82*down,-7.45*down+.21*down*p.breath,-2.1*reach))
+    p.headYaw+=down*(large?-17:21)
+    p.headPitch-=down*(large?9:18)
+    p.roll-=down*(large?11:5)
+    p.earR+=13*down+23*dream
+    p.earL+=9*down
+    p.blink=Math.max(p.blink,smooth(2.53,3.87,t))
+    p.tail.at(-1).y+=1.61*dream
+    return p
+  }
   const turn=smooth(2.44,4.77,t)
   const bed=curled(t)
   const paw=bed.legs[1]

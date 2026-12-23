@@ -6,6 +6,9 @@ const vertexShader = `
 attribute vec4 paint;
 attribute vec3 binding;
 uniform mat4 pose[NUM_JOINTS];
+#ifdef CURLY
+uniform float flutter;
+#endif
 varying vec3 P;
 varying vec3 N;
 varying vec4 pigment;
@@ -15,6 +18,11 @@ varying vec3 rest;
 void main(){
   mat4 skin = pose[int(binding.x)]*(1.-binding.z) + pose[int(binding.y)]*binding.z;
   vec4 positionWorld = modelMatrix*skin*vec4(position,1.);
+  #ifdef CURLY
+  // A small travelling ripple through the fleece lags the foot strike.
+  // Keep the nose, paw pads, collar and eyes rigid.
+  if(paint.w<-.5) positionWorld.y+=flutter*(.62+.38*sin(position.x*.22+position.z*.27));
+  #endif
   positionWorld.y = max(-.035,positionWorld.y);
   P = positionWorld.xyz;
   N = normalize(mat3(modelMatrix)*mat3(skin)*normal);
@@ -197,7 +205,7 @@ void main() {
 export function coat(palette,volumes,{molly=false,tabby=false,longhair=false,curly=false}={}) {
   return new THREE.ShaderMaterial({
     defines: {NUM_JOINTS:palette.length,ROAN:molly,TABBY:tabby,LONGHAIR:longhair,CURLY:curly},
-    uniforms:{pose:{value:palette},volumes:{value:volumes}},
+    uniforms:{pose:{value:palette},volumes:{value:volumes},flutter:{value:0}},
     vertexShader,fragmentShader,side:THREE.DoubleSide
   })
 }

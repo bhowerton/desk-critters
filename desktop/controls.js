@@ -3,6 +3,8 @@ const all=selector=>document.querySelectorAll(selector)
 const {controls}=window
 
 function show(page){
+  if(page!=='settings')$('habits').open=false
+  if(page!=='activities')$('collection').open=false
   document.querySelector('header').hidden=page==='welcome'
   for(const view of all('main'))view.hidden=view.id!==page
   for(const tab of all('nav button'))tab.setAttribute('aria-pressed',tab.getAttribute('aria-controls')===page)
@@ -77,6 +79,7 @@ function walkTime(){
   controls.change('walkHour',$('remind').checked?time.valueAsNumber/3600000:null)
 }
 document.addEventListener('change',({target:field})=>{
+  if(field.closest('#habits'))return
   if(field.id==='remind'||field.id==='time')walkTime()
   else if(field.name==='focus')controls.change(field.name,field.value)
   else if(field.type==='radio')controls.change(field.name,JSON.parse(field.value))
@@ -154,11 +157,75 @@ function updatePanel(u,mode){
   }[mode]
 }
 
-controls.onState(({options:o,focus,names,catIds,displays,display,update},page)=>{
+const titles={activity:'Activity level',zoomies:'Zoomies',social:'Spontaneous social play',mischief:'Mischief',
+  toys:'Toys and props',surprises:'Rare surprises',follow:'Follow cursor',sleep:'Sleep frequency',
+  sound:'Sound effects',reduced:'Reduced motion',bathroom:'Bathroom breaks',cleanup:'Cleanup',
+  delay:'Clean up after',visible:'Show poop',litter:'Cat litter box'}
+let lastCatalog,options
+function showActivities(activities){
+  const key=JSON.stringify(activities)
+  if(key===lastCatalog)return
+  lastCatalog=key
+  $('catalog').replaceChildren()
+  for(const group of new Set(activities.map(c=>c.group))){
+    const heading=document.createElement('h2')
+    heading.textContent=group
+    const grid=document.createElement('div')
+    grid.className='grid'
+    for(const c of activities.filter(c=>c.group===group)){
+      const button=document.createElement('button')
+      button.textContent=c.title
+      button.dataset.action=c.id
+      button.onclick=()=>controls.perform(c.id)
+      grid.append(button)
+    }
+    $('catalog').append(heading,grid)
+  }
+}
+function behaviorForm(settings,names){
+  for(const [id,name] of Object.entries(names))$('scope').add(new Option(name,id))
+  for(const [field,values] of Object.entries(settings)){
+    const row=document.createElement('label')
+    row.className='row'
+    const input=document.createElement(Array.isArray(values)?'select':'input')
+    if(Array.isArray(values))for(const v of values){
+      const label=typeof v==='number'?v+' seconds':v==='click'?'Click to clean':v==='auto'?'Automatic':v[0].toUpperCase()+v.slice(1)
+      input.add(new Option(label,v))
+    }
+    else input.type='checkbox'
+    input.dataset.field=field
+    input.onchange=()=>controls.change('behavior',{id:$('scope').value,field,
+      choice:input.type==='checkbox'?input.checked:field==='delay'?Number(input.value):input.value})
+    row.append(titles[field],input)
+    $('behavior').append(row)
+  }
+  $('scope').onchange=syncBehavior
+  $('inherit').onclick=()=>controls.change('behavior',{id:$('scope').value,field:'reset'})
+}
+function syncBehavior(){
+  const id=$('scope').value
+  const b={...options.behavior,...options.individual[id]}
+  $('inherit').hidden=!options.individual[id]
+  for(const input of all('[data-field]')){
+    const field=input.dataset.field
+    if(input.type==='checkbox')input.checked=b[field]
+    else input.value=b[field]
+    input.parentElement.hidden=field==='litter'&&id&&!options.cats.includes(id)||
+      ['litter','visible','cleanup','delay'].includes(field)&&b.bathroom==='off'||
+      field==='delay'&&b.cleanup==='click'||['cleanup','delay'].includes(field)&&!b.visible
+    input.parentElement.classList.toggle('override',Object.hasOwn(options.individual[id]??{},field))
+  }
+}
+controls.onState(({options:o,focus,names,catIds,displays,display,update,settings,activities},page)=>{
   if(page)show(page)
   if(!$('welcome').hidden)return welcome(names,o)
+  options={...o,cats:catIds}
+  if(!$('behavior').childElementCount)behaviorForm(settings,names)
+  syncBehavior()
+  showActivities(activities)
+  $('collection').querySelector('small').hidden=o.dogs.length<2
   updatePanel(update,o.updates)
-  if(page&&o.passThrough)document.querySelector('details').open=true
+  if(page&&o.passThrough)document.querySelector('#settings details').open=true
   const ids=o.dogs
   const multiple=ids.length>1
   const cat=catIds.includes(focus)
@@ -187,7 +254,7 @@ controls.onState(({options:o,focus,names,catIds,displays,display,update},page)=>
   document.querySelector('[data-action=pet]').textContent='Pet '+name
   $('withDog').textContent='With '+name
   $('moveLabel').textContent=multiple?'Move '+name+' to display':'Move to display'
-  $('walkRow').hidden=$('windowRow').hidden=!dogCount
+  $('walkRow').hidden=!dogCount
   for(const key of ['quiet','travel','passThrough'])$(key).checked=o[key]
   $('windows').checked=!o.bottomOnly&&o.windows
   $('windows').disabled=o.bottomOnly

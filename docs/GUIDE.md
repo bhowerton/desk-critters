@@ -34,12 +34,43 @@ Choose **Blue Boy → Lounge** to see him settle onto one forearm, slide the oth
 
 If a dog comes close on the same display, Clementine may swat two or three times. The dog usually backs away at once. Give them room to move. They skip this while asleep, busy with another activity or in **Quiet mode**.
 
+## More activities
+
+Right-click a pet and open **Activities → More activities**. Choose the pet at the top of the panel. The list changes with the pet, the space available and your settings. Open the heading again to return to the usual controls.
+
+| Try | What to watch for |
+|---|---|
+| Stella → Round up the critters | With company on her display, Stella checks the group as the others gather. |
+| Molly → A family of quail | Molly holds her point while three chicks follow the adult. |
+| Lady → Roll over in a nap | Lady disturbs the pet beside her. A long chest scratch can also prompt a solo belly rub. |
+| Dutch → Fetch a ball | Grab the ball, drag and release to throw again. If left alone, the game plays itself. |
+| Clementine → Knock it off | Watch what happens to the mug after the second push. |
+| Clio → Meet a reflection | Clio checks the face in the mirror with one paw. |
+| Blue Boy → Water break | He tests the water with a paw before he drinks. |
+
+Move the pointer during **Laser pointer** or **Feather wand** to guide the toy within reach. **Tug the cursor** uses a pretend pointer. The app never takes control of your mouse.
+
+Scroll to **Together** for activities with other pets on the same display. A pet can decline an invitation. To stop a game, pet or pick up one of the participants. **Zoomies** and **Contagious zoomies** use open floor space. On a crowded screen some pets bounce in place and watch the runners. Choose a smaller size or fewer pets for longer runs.
+
+## Behavior
+
+Open **Settings → Behavior** and use **Apply to** to change household defaults or one pet. Individual choices appear in blue. **Use household settings** clears that pet’s overrides. Click the Behavior heading again to return to the rest of Settings.
+
+- **Activity level**, **Zoomies** and **Sleep frequency** change the balance of play and rest. **Reduced motion** slows walks and limits spontaneous sprints, chases, jumps, window play and group games. Pets still move.
+- **Spontaneous social play**, **Mischief**, **Toys and props** and **Rare surprises** control which new activities pets pick. **Follow cursor** controls attention to the pointer. Turn it off to stop automatic pointer tracking.
+- **Sound effects** adds a quiet collar jingle, woof or meow to selected activities. Sounds start off. Quiet mode silences them.
+- **Bathroom breaks** starts off. Choose **Rare** or **Normal** to enable occasional visits and the manual **Bathroom break** activity. Automatic visits share one timer across the household. Turn off **Show poop** to keep just the animation. Cats can use a **Cat litter box**.
+- **Cleanup** can be automatic after 5, 15, 30 or 60 seconds, or you can click to clean up. Click-through uses automatic cleanup so you can keep working. Messes stay inside the app and disappear when you change displays or quit.
+
+Pets respond to recent activity, company and time of day. A sprint uses energy, a nap restores it, and an energetic cat may get the zoomies in the evening. Pets can find their own food and rest. There are no care requirements. These short-term states reset when you quit.
+
 ## Space to work
 
 - **Bottom only** is the default. Pets stay near the Dock or taskbar and skip window play. To let them explore the work area, choose **Settings → Movement → Roam freely** or uncheck **Stay at the bottom** in the paw menu.
 - With multiple displays connected, turn off **Walk between displays** to keep the pets on their respective screens. You can always drag a pet to another display or use **Move to display**.
 - **Settings → More options → Click through pets** passes clicks to the app underneath. Use the paw menu to turn it off before trying to drag or pet them.
 - **Rest on a window** and **Peek around a window** work best when the foreground window has room above or beside it. The dogs can use a screen edge when no window fits. **Play around windows** controls spontaneous window play for the dogs.
+- With **Roam freely** and **Play around windows** enabled, try **Walk a window** with a cat. **Focus companion** settles near a corner of the foreground window and **Ambush** lets a cat spring from behind its edge. When there is no suitable window, pets can perform on the floor.
 
 ## Daily routines
 
@@ -79,7 +110,7 @@ Extract the full [Studio ZIP](https://github.com/bhowerton/desk-critters/release
 | D | Toggle desktop size |
 | F | Toggle full screen when supported |
 
-Select a single pet and choose **More** for extra scenes. If the view is blank, check that the whole ZIP was extracted and the browser supports WebGL 2.
+Choose **More** for extra scenes. With a group selected you can preview social activities. For **Fetch a ball**, drag anywhere on the stage and release to throw. The **Bathroom break** preview is available on request even when the desktop setting is off. Studio has no automatic bathroom breaks or sound. If the view is blank, check that the whole ZIP was extracted and the browser supports WebGL 2.
 
 ## Privacy and settings
 

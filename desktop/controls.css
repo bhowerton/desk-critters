@@ -88,6 +88,16 @@ small { display:block; margin-top:2px }
 p { text-align:center; margin:15px 0 0 }
 summary { margin:13px 3px 0; font-weight:500; width:fit-content }
 details[open] summary { margin-bottom:9px }
+#settings:has(#habits[open])>:not(#habits),
+#activities:has(#collection[open])>:is(.grid,h2:not(#withDog)) { display:none }
+#activities:has(#collection[open]) #pair { margin-bottom:10px }
+#catalog,#behavior { max-height:408px; overflow:auto; padding:3px 14px 3px 3px; scrollbar-gutter:stable }
+#habits[open] summary,#collection[open] summary { font-weight:650 }
+#catalog h2 { margin-top:10px }
+#collection small,#habits small { margin:9px 3px }
+#behavior .override { color:var(--accent) }
+#behavior select { max-width:50% }
+#inherit { color:var(--accent); margin:10px 0 }
 select,input[type=time] { background:var(--bg); border:1px solid var(--line); padding:4px 6px; border-radius:6px; max-width:213px }
 input[type=time] { margin-left:auto; font-variant-numeric:tabular-nums }
 input[type=time]::-webkit-calendar-picker-indicator { display:none }

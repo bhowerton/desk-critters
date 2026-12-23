@@ -1,12 +1,17 @@
 <!doctype html>
 <html lang="en">
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self'">
 <title>Desk Critters</title>
 <style>
   html,body { margin:0; background:transparent; overflow:hidden; user-select:none }
   canvas { display:block; position:absolute; bottom:0; left:0; cursor:grab; touch-action:none }
+  #cleanup { position:absolute; bottom:8px; border:0; padding:0; background:none; cursor:pointer; width:27px; height:23px; transform:translateX(-50%) }
+  #cleanup::before,#cleanup::after { content:''; position:absolute; border-radius:60% 60% 46% 48%; background:linear-gradient(#b87a4d,#743c25); box-shadow:0 1px 2px #4b281657 }
+  #cleanup::before { inset:11px 1px 1px }
+  #cleanup::after { inset:4px 5px 8px 6px; transform:rotate(-9deg) }
 </style>
 <canvas></canvas>
+<button id="cleanup" hidden aria-label="Clean up" title="Click to clean up"></button>
 <script src="overlay.js"></script>
 </html>

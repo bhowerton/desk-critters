@@ -32,6 +32,10 @@ The release workflow signs and notarizes the Mac app and disk image, signs the W
 
 When a curious dog gets too close, Clementine may swat a few times. The dog usually backs away at the first tap.
 
+Open **Activities → More activities** to throw a tennis ball, chase a laser dot, start a round of zoomies or introduce two pets on the same display. Try **Molly → A family of quail**, **Dutch → Steal a sock** or **Blue Boy → Cardboard box**. In Studio, choose **More** under any pet or group.
+
+Under **Settings → Behavior**, choose the pace for everyone or customize one pet. Sounds and bathroom breaks start turned off. Pets take care of themselves, even when you leave them alone.
+
 The first time you open the desktop app, choose your pets and their size. All seven are selected at **Small** to start. Click a portrait to switch that pet on or off, then confirm your choices. Pets stay along the bottom of the screen by default. Choose **Settings → Movement → Roam freely** to let them explore the rest of the desktop.
 
 Find the **paw** in the Mac menu bar or Windows notification area. Open **Settings** to change the size or show and hide pets. Right-click a pet and choose **Activities**. **Quiet mode** pauses surprises and reminders. **Click through pets** lets you work underneath them.

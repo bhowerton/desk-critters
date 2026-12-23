@@ -1,6 +1,6 @@
 import { V, tau, clamp, mix, rad, smooth, peak } from './math.js'
 import { restPose } from './body.js'
-import { atWorld, blinkAt, frame, settle, stride } from './gait.js'
+import { atWorld, blinkAt, dogStrideLength, frame, settle, stride } from './gait.js'
 import { clips, sample } from './clips.js'
 import { affection, wag } from './moments.js'
 import { Carry, blendPose } from './carry.js'
@@ -10,6 +10,11 @@ import { habits, Idle, randomFor } from './rhythm.js'
 import { swatPose } from './swat.js'
 import pairing from '../desktop/pair.cjs'
 import roster from '../desktop/roster.cjs'
+import catalog from '../desktop/behavior.cjs'
+import { Routine,activityRate,napRate } from './routine.js'
+import { activityFrame,activityPlan } from './activities.js'
+import { styleDog } from './dog-style.js'
+import { socialPose,socialDuration } from './social.js'
 
 const {abs,sin,cos}=Math
 const damp=(v,target,k,dt)=>mix(v,target,1-Math.exp(-k*dt))
@@ -46,7 +51,7 @@ export function plan(start,end,direction,trot,{depth=0,cast=0,cat=false,backing=
   // A cat's paws pass much closer together. Limit the angle covered
   // per step so the inside and outside paws never trade places.
   const pivot=turn/(cat?56*rate:169)
-  const speed=cat?(trot?95:61)*strideLength:(trot?144:73)
+  const speed=(cat?(trot?95:61):(trot?144:73))*strideLength
   const travel=distance<1?.17:Math.max(.67,distance/speed+.28)
   const finish=abs(heading-facing)/(cat?56*rate:163)
   const duration=pivot+travel+finish
@@ -76,6 +81,8 @@ export class Companion {
     this.scale=roster.dogScale(id)
     this.cat=roster.isCat(id)
     this.habits=habits[id]
+    this.behavior=catalog.behavior()
+    this.routine=new Routine(id,seed)
     const roll=this.random=randomFor(id,seed)
     this.idle=new Idle(this.habits,roll)
     this.pace=this.habits.pace*roll(.97,1.03)
@@ -150,24 +157,77 @@ export class Companion {
   get morning(){return this.hour>=5&&this.hour<11}
   get walkSoon(){return this.walkHour!=null&&this.hour>=this.walkHour-.32&&this.hour<=this.walkHour+.17}
   get sleepy(){return this.hour>=13&&this.hour<16.5||this.hour<5||this.hour>=21.5}
-  get restInterval(){return this.quiet?22:(this.walkSoon?4.5:this.morning?6:this.sleepy?14:9)*this.habits.rest}
+  get restInterval(){return this.quiet?22:(this.walkSoon?4.5:this.morning?6:this.sleepy?14:9)*this.habits.rest/activityRate(this.behavior)}
+  get napDelay(){return napRate(this.behavior)*this.napFactor*(1+Math.min(0,this.routine.energy-.36))}
+  style(moving,sitting){
+    const m=this.motion
+    return {moving,sitting,affection:this.affection,quiet:this.quiet||this.behavior.reduced,
+      tracking:this.pointer?.until>this.time,trot:!!m?.trot,phase:m?m.t*m.rate:0,energy:this.routine.energy}
+  }
+  configure(b){
+    this.behavior=b
+    if(b.follow==='off')this.pointer=null
+    const allowed=id=>!Object.hasOwn(catalog.byId,id)||catalog.choices(this.id,b,!this.windows).some(c=>c.id===id)
+    if(!allowed(this.scene?.id)||this.quiet&&this.scene?.spontaneous){
+      this.easeOut()
+      this.scene=null
+      this.rest()
+    }
+    if(!allowed(this.wish?.action)||this.quiet&&this.wish?.spontaneous)this.wish=null
+    if(!allowed(this.motion?.activity?.id)||this.quiet&&this.motion?.activity?.spontaneous){
+      this.motion.stop=true
+      this.motion.activity=null
+    }
+  }
+  prepareActivity(wish,edge){
+    const id=wish.action
+    const mark=activityPlan(this,id,edge)
+    const pace=this.walkPace()
+    const z=['windowwalk','focus','potty','ambush'].includes(id)?0:this.root.origin.z
+    const path=plan(this.root,mark.x,mark.yaw,false,{depth:z,cat:this.cat,pace})
+    this.motion={...path,t:-.17,activity:{id,...mark,z,t:0,spontaneous:wish.spontaneous}}
+    this.wish=null
+  }
+  performActivity(dt){
+    const s=this.scene
+    if(!s.aiming)s.t+=dt
+    const state=activityFrame(this.id,s,this.behavior,this.pointer?.until>this.time?this.pointer:null)
+    this.root=state.root
+    if(s.t>=6.6){
+      this.scene=null
+      this.finish(state.pose)
+      this.rest()
+      if(this.cat)this.nextTrick=this.time+this.random(12,32)
+      if(s.id==='potty')this.onMess?.(state)
+      if(s.id==='potty'&&this.cat)this.routine.zoomAfter=this.time
+    }
+    return state
+  }
   rest(seconds=this.restInterval*this.random(.61,1.47)){
     this.deferred=false
     this.nextWalk=this.time+seconds
     const sit=seconds>3.7&&(this.quiet||this.random()<this.habits.sit)
     this.sitAt=sit?this.time+seconds*this.random(.18,.54):Infinity
   }
-  walkPace(){return this.pace*this.random(.91,1.09)}
+  walkPace(){return this.pace*this.random(.91,1.09)*(this.behavior.reduced?.78:1)}
   report(display,width){
     const {x,z}=this.lastFrame?.root.origin??this.root.origin
     const goal=this.motion?.end.origin.x??this.wish?.x??x
     const leaving=!!this.wish||!!this.motion&&this.motion.t<.9
     return {display,width,x,depth:z,free:this.free&&!this.carry,canReact:this.canReact,
-      goal,leaving,
+      goal,leaving,behavior:this.behavior,energy:this.routine.energy,sociability:this.routine.sociability,
+      pointer:this.pointer?.until>this.time?{x:this.pointer.x,y:this.pointer.y}:null,
       waiting:this.match?.waiting?this.match.token:null,
       done:this.completed,interrupted:this.interrupted}
   }
   receive(name,data){
+    if(this.molly&&(name==='territory'||name==='neighbor')&&data?.leaving&&!this[name]?.leaving){
+      const places=data.others??[data.x]
+      if(places.length){
+        const x=places.reduce((a,b)=>abs(a-this.root.origin.x)<abs(b-this.root.origin.x)?a:b)
+        this.trail={x,until:this.time+32}
+      }
+    }
     if(name==='territory')this.territory=data
     else if(name==='neighbor')this.neighbor=data
     else if(name==='meet')this.meet(data)
@@ -202,12 +262,13 @@ export class Companion {
   }
   together(now){
     const {at,token}=this.match
-    if(this.match.swats){
-      const t=at==null?0:clamp(now-at,0,pairing.swatDuration)
-      const state=swatPose(this.id,this.match,t)
+    if(this.match.swats||this.match.social){
+      const duration=this.match.social?socialDuration(this.match):pairing.swatDuration
+      const t=at==null?0:clamp(now-at,0,duration)
+      const state=(this.match.social?socialPose:swatPose)(this.id,this.match,t)
       this.root=state.root
       if(!this.cat)blendLook(state.pose,this.entry,this.time-this.match.arrived)
-      if(t===pairing.swatDuration){
+      if(t===duration){
         this.match=null
         this.completed=token
         this.finish(state.pose)
@@ -256,11 +317,16 @@ export class Companion {
   }
   watch(x,y,interactive=true){
     const prev=this.pointer
+    const away=this.sinceTouch
     const gap=x-this.root.origin.x
     const nearest=this.territory?this.territory.others.every(pos=>abs(gap)<=abs(x-pos)):
       !this.neighbor||abs(gap)<=abs(x-this.neighbor.x)
     if(this.sleep>0&&!this.wake&&interactive&&!this.quiet){
-      if(nearest&&this.sinceTouch>80)this.call(x)
+      if(nearest&&this.sinceTouch>80&&this.behavior.follow!=='off'&&!this.behavior.reduced&&this.autoNap){
+        this.call(x)
+        this.routine.excitement=clamp(away/300)
+        if(away>240)this.welcomeBack=true
+      }
       else if(this.autoNap){
         // The nearest pet notices a return first. Let the others stir
         // in place, without restarting their timers on every mousemove.
@@ -271,8 +337,9 @@ export class Companion {
     // Desk activity keeps the household awake, but only the nearest pet
     // follows it. Everyone else can finish a look at their own pace.
     if(interactive)this.sinceTouch=0
-    if(!nearest)return
-    if(interactive&&prev&&!this.quiet&&this.free&&this.time>this.chaseAfter){
+    if(!nearest||this.behavior.follow==='off')return
+    if(this.behavior.follow==='less'&&prev&&this.time-prev.at<.8)return
+    if(interactive&&prev&&!this.quiet&&!this.behavior.reduced&&this.behavior.follow==='normal'&&this.free&&this.time>this.chaseAfter){
       const dx=x-prev.x,dt=this.time-prev.at
       if(dt<.19&&y>-10&&y<133&&abs(dx)>Math.max(5,dt*160)&&abs(gap)>58&&abs(gap)<227&&gap*dx>0){
         this.chase(x)
@@ -289,8 +356,9 @@ export class Companion {
     this.pointer={x,y,at:this.time,until:this.time+this.attention}
   }
   acknowledge(){
+    this.welcomeBack=false
     if(this.match)this.stopPlay(this.match.token)
-    if(this.scene?.id==='point'||this.scene?.id==='grin'){
+    if(this.scene?.id==='point'||this.scene?.id==='grin'||this.scene?.activity){
       this.easeOut()
       this.scene=null
     }
@@ -335,17 +403,21 @@ export class Companion {
     this.visit=this.time+(this.time-this.touchedAt<.28?1.19:.46)
     this.nudgeAt=this.visit+.62
     this.rest(this.root.origin.z<-1?this.random(2.9,4.1):undefined)
+    if(this.lady&&this.touchZone==='chest'&&this.time-this.touchedAt>1.5&&!this.scene&&!this.quiet&&!this.behavior.reduced)
+      this.wish={action:'belly',after:this.time+1.22,spontaneous:true}
     this.sinceTouch=0
   }
   // Picking her up interrupts the current route, including window gestures.
   // Keep the same swing through the entire drag, including display changes.
   makeCarry(){return new Carry(this.lastFrame)}
   relocate(x,depth,held=false,hand){
+    this.welcomeBack=false
     if(this.match)this.stopPlay(this.match.token)
     this.previousPose=null
     if(held&&!this.held)this.carry=this.makeCarry()
     if(held||this.held)this.carry.move(hand?.x??x,hand?.y??depth)
     this.root=frame(x,depth,this.root.yaw)
+    if(!held)this.favorite=x
     this.held=held
     this.motion=this.wish=this.scene=null
     this.hand=this.wake=this.autoAttention=false
@@ -357,6 +429,7 @@ export class Companion {
     this.sitAt=this.nextWalk=Infinity
     if(!held)this.rest(26+this.random(0,5))
     this.pointer=null
+    this.trail=null
   }
   call(x){
     this.acknowledge()
@@ -383,6 +456,12 @@ export class Companion {
     return true
   }
   act(action){
+    if(Object.hasOwn(catalog.byId,action)){
+      if(!catalog.choices(this.id,this.behavior,!this.windows).some(c=>c.id===action))return
+      this.acknowledge()
+      this.wish={action}
+      return
+    }
     const clip=clips.find(c=>c.id===action)
     if(!clip||action==='welcome'||clip.dog&&clip.dog!==this.id)return
     if(action==='dream'&&this.sleep>=7.55&&!this.wake){
@@ -442,6 +521,14 @@ export class Companion {
       const {clearLo,clearHi}=this.territory
       x=clearLo<=clearHi?clamp(x,clearLo,clearHi):here
     }
+    if(!roam&&this.favorite!=null&&this.sleepy&&roll()<.52)x=clamp(this.favorite,lo,hi)
+    if(this.trail?.until>this.time&&!roam&&!this.quiet){
+      const spot=clamp(this.trail.x,lo,hi)
+      if(abs(spot-this.trail.x)<125){
+        this.trail=null
+        return {x:spot,depth:0,facing:spot>here?12:168,scent:true}
+      }
+    }
     const distance=Math.hypot(x-here,depth-z)
     // A crowded shelf may offer only a paw's width. Don't keep
     // spinning in place just because a timer went off.
@@ -451,7 +538,7 @@ export class Companion {
     }
     const greet=this.walkSoon&&!this.quiet
     const angle=roll(9,distance<35?78:46)
-    const trot=!this.quiet&&(greet||distance>48&&(z<-1||roll()<this.habits.trot+(this.morning&&!cat?.21:0)))
+    const trot=!this.quiet&&!this.behavior.reduced&&(greet||distance>48&&(z<-1||roll()<this.habits.trot+(this.morning&&!cat?.21:0)))
     return {x,depth,trot,greet,facing:greet?undefined:x>here?angle:180-angle}
   }
   moveTo(wish) {
@@ -474,11 +561,13 @@ export class Companion {
     const cast=field&&abs(target-here)>183&&!depth&&!this.root.origin.z?
       Math.min(this.roamDepth,abs(target-here)*.068,49):0
     const backing=!!this.match?.swats
-    this.motion={...plan(this.root,target,facing,!!trot,{depth,cast,backing,pace:this.walkPace()}),
-      t:-.27,greet,chase,dodge,trip,field,meeting:wish.meeting,backing}
+    const strideLength=dogStrideLength(this.id,trot)
+    this.motion={...plan(this.root,target,facing,!!trot,{depth,cast,backing,pace:this.walkPace(),strideLength}),
+      t:-.27,greet,chase,dodge,trip,field,scent:wish.scent,meeting:wish.meeting,backing}
     this.wish=null
   }
   begin(action,actionEdge){
+    if(Object.hasOwn(catalog.byId,action))return this.prepareActivity(this.wish,actionEdge)
     const clip=clips.find(item=>item.id===action)
     if(action==='point'){
       const {side,start,run}=fieldPass(this.root.origin.x,this.halfWidth,this.neighbor,this.territory)
@@ -569,6 +658,7 @@ export class Companion {
   }
 
   update(dt,width,now=this.time+dt) {
+    this.routine.update(this,dt)
     if(!this.sleep||!this.autoNap||this.quiet||this.wake)this.wakeAt=null
     else if(this.wakeAt!=null&&this.time>=this.wakeAt)this.wake=true
     const base=this.animate(dt,width,now)
@@ -606,7 +696,7 @@ export class Companion {
     const {t:clock,route,rate,duration,trot,trip}=active
     const moving=smooth(-.16,.24,clock)*smooth(duration+.19,duration-.18,clock)*(1-brake)
     this.root=walk(p,route,clock*rate,{amplitude:moving,trot,stepHeight:trot?8.2:5.7,
-      scale:this.scale,backing:active.backing})
+      scale:this.scale,backing:active.backing,id:this.id,endCycle:duration*rate})
     if(trip&&!trip.entered&&trip.sign*(this.root.origin[trip.axis]-trip.at)>=0){
       // Keep the stride clock and supporting paw through a display handoff.
       const shift=f=>{
@@ -631,6 +721,7 @@ export class Companion {
     const actionEdge=Math.max(0,this.halfWidth-87)
     const pointer=this.pointer?.until>t ? this.pointer : null
     if(this.match?.waiting)return this.together(now)
+    if(this.scene?.activity)return this.performActivity(dt)
     if(this.scene)return this.cinematic(dt,edge)
     if(this.sleep>0) {
       const standAt=3.80
@@ -666,16 +757,16 @@ export class Companion {
       return nap
     }
     if(!this.motion&&!this.wish&&!this.hand&&!this.held&&!this.staring){
-      if(this.sinceTouch>((this.sleepy?32:this.morning?69:49)+(this.molly?17:this.lady?-7:0))*this.napFactor) {
+      if(this.sinceTouch>((this.sleepy?32:this.morning?69:49)+(this.molly?17:this.lady?-7:0))*this.napDelay) {
         this.wish={action:'nap',automatic:true}
-      } else if(this.free&&!this.quiet&&t>=this.nextPoint){
+      } else if(this.free&&!this.quiet&&this.behavior.toys&&!this.behavior.reduced&&t>=this.nextPoint){
         this.act('point')
       } else if(this.free&&!this.quiet&&this.morning&&!this.stretched&&t>this.stretchAt) {
         this.act('stretch')
       } else if(this.id==='stella'&&this.free&&!this.quiet&&this.autoStare&&t>this.stareAfter&&this.sinceTouch<12){
         this.act('stare')
         this.autoAttention=true
-      } else if(this.free&&!this.quiet&&this.windows&&t>this.windowAfter&&this.sinceTouch<19){
+      } else if(this.free&&!this.quiet&&!this.behavior.reduced&&this.windows&&t>this.windowAfter&&this.sinceTouch<19){
         this.act(this.nextLook)
       } else if(t>=this.nextWalk) {
         this.wish=this.wander(edge)
@@ -711,7 +802,12 @@ export class Companion {
         else if(active.trip)this.root.origin.z=clamp(this.root.origin.z,-this.roamDepth,0)
         this.motion=null
         this.rest()
-        if(active.greet&&!this.wish&&!active.stop)this.greeting=t
+        if(active.scent&&!brake)this.scentAt=t
+        if(active.greet&&!this.wish&&!active.stop){
+          this.greeting=t
+          if(this.welcomeBack&&!this.quiet)this.wish={action:this.dutch?'grin':'wiggle',spontaneous:true,after:t+1.42}
+          this.welcomeBack=false
+        }
         if(active.chase&&!this.wish&&!active.stop)this.boredUntil=t+3.8
         if(active.meeting&&this.match&&!brake){
           this.match.waiting=true
@@ -719,6 +815,7 @@ export class Companion {
           this.entry=p
         }
         if(active.stop) this.stare=-Infinity
+        else if(!this.wish&&active.activity)this.scene={...active.activity,activity:true}
         else if(!this.wish&&active.action==='nap'){
           this.sleep=.001
           this.napRate=this.random(.93,1.07)*this.pace
@@ -811,6 +908,20 @@ export class Companion {
     if(this.molly){
       p.tail=Math.max(p.tail,-36+35*moving+28*this.affection)
       if(active?.field&&!this.quiet)airScent(p,time,moving)
+      if(!moving&&!this.quiet&&this.scentAt){
+        const trail=peak((t-this.scentAt-.84)/.58)*interest
+        p.neckLift-=56*trail
+        p.headPitch-=28*trail
+        p.headYaw+=18*trail*sin(time*7)
+      }
+    }
+    if(!staring)styleDog(p,this.id,t,this.style(moving,sitting))
+    else {
+      const wait=t-this.stare
+      const ask=smooth(3,13,wait)
+      p.roll+=ask*(9+5*sin(wait*.74))
+      p.brow+=.82*ask
+      p.earR+=ask*9*peak(((wait%4)-1.9)/.16)
     }
     if(this.sleep>0||this.scene)this.entry=p
     blendLook(p,this.exit,t-this.exitTime)

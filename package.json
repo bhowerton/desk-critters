@@ -14,6 +14,7 @@
   "scripts": {
     "bake": "node tools/bake.js",
     "build": "esbuild src/main.js --bundle --minify --legal-comments=inline --target=es2022 --outfile=dist/desk-critters.js",
+    "compare": "esbuild src/compare.js --bundle --target=es2022 --outfile=dist/compare.js",
     "build:desktop": "esbuild src/overlay.js --bundle --minify --legal-comments=inline --target=es2022 --outfile=desktop/overlay.js",
     "package:mac": "pnpm build:desktop && node tools/package.js darwin",
     "package:win": "pnpm build:desktop && node tools/package.js win32",

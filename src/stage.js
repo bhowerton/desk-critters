@@ -6,6 +6,7 @@ import { scale as baseCatScale } from './cat/pose.js'
 import { rollFrame } from './belly.js'
 import { yarn } from './cat/toy.js'
 import { addProps } from './props.js'
+import { toyShelf } from './toys.js'
 import roster from '../desktop/roster.cjs'
 
 function backdrop() {
@@ -201,9 +202,11 @@ export function makeStage(canvas,{transparent=false,density=1,movie=false,dog='s
       const model=cat?makeCat(density,id):makeDog(id,density)
       const shadow=floorShadow()
       const props=new THREE.Group()
-      const updateProps=cat?yarn(props,model):addProps(props,transparent,id)
+      const legacy=new THREE.Group()
+      props.add(legacy)
+      const updateProps=cat?yarn(legacy,model):addProps(legacy,transparent,id)
       scene.add(model.group,shadow.plane,props)
-      cast.set(id,{model,shadow,props,updateProps})
+      cast.set(id,{model,shadow,props,updateProps,showToy:toyShelf(props)})
     }
     return cast.get(id)
   }
@@ -236,8 +239,8 @@ export function makeStage(canvas,{transparent=false,density=1,movie=false,dog='s
     for(const state of Array.isArray(states)?states:[states])place(state,angle)
     renderer.render(scene,camera)
   }
-  function place({pose,root,cue,id=dog},angle){
-    const {model,shadow,props,updateProps}=actor(id)
+  function place({pose,root,cue,extra,id=dog},angle){
+    const {model,shadow,props,updateProps,showToy}=actor(id)
     props.visible=model.group.visible=true
     model.group.position.copy(root.origin)
     if(!transparent&&cue?.name==='peek')model.group.position.x+=47-25*cue.reveal
@@ -259,6 +262,7 @@ export function makeStage(canvas,{transparent=false,density=1,movie=false,dog='s
     shadow.plane.visible=cue?.name!=='chin'&&cue?.name!=='peek'
     shadow.update(model,joints,pose.legs,pose.lift)
     updateProps({pose,root,cue},camera)
+    showToy(extra)
   }
   return {resize,draw,camera,scene,get dog(){return actor(dog).model},model:id=>actor(id).model}
 }

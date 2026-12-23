@@ -15,7 +15,8 @@ const selections={
   spin:['play_001',1398,1602,-101],
   leap:['play_002',2892,3177,-47],
   walk:['zig_walk_001',204,330,83],
-  trot:['quad_run_001',279,384,-110]
+  trot:['quad_run_001',279,384,-110],
+  gallop:['fast_run_02_005',2220,2292,79]
 }
 const legs=['Right','Left','Right','Left'].map((side,i)=>(
   i<2?['Arm','ForeArm','Hand','Finger']:['LegUpper','Leg','Leg1','Ankle']

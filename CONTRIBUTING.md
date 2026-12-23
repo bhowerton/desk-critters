@@ -49,6 +49,10 @@ Use references you have permission to share. Keep personal photos, source captur
 
 ### Motion data
 
+Run `pnpm compare` and open [compare.html](compare.html) directly from disk. Select a shared scene, scrub to a footfall and click a pet name to adjust its movement. Solo mode shows the selected pet at a larger size. Export settings saves a JSON reference for tuning. It does not change the desktop pets.
+
+The shared activity catalog and preference validation are in [desktop/behavior.cjs](desktop/behavior.cjs). [src/routine.js](src/routine.js) chooses activities using recent behavior. [src/activities.js](src/activities.js) places the pet and prop on the same clock. [src/social.js](src/social.js) samples the shared scenes planned by [desktop/pair.cjs](desktop/pair.cjs). After packaging, run `pnpm check:mac --check-behavior` or `pnpm check:win --check-behavior` to exercise opt-in settings and cleanup in a temporary profile.
+
 The [dataset credit](README.md#licenses-and-credits) covers the checked-in tracks. To rebuild them from version 1 of the dataset, extract `raw_bvh_data` under `review/capture/` and run `pnpm bake`. You can also pass the path to that directory as an argument. Check changes to `assets/motion.json` deliberately. Ordinary builds need no dataset download.
 
 ## Verify a change

@@ -39,13 +39,14 @@ nav button[aria-pressed=false]:hover { background:#cedaea6e }
 nav button[aria-pressed=true] svg { color:#ffc1a9 }
 #more[aria-expanded=true] { background:#d8e4f0; color:var(--ink) }
 #more[aria-expanded=true] svg { color:var(--ink) }
+#moreLabel { max-width:145px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
 #moments {
   position:absolute; bottom:calc(100% + 15px); right:0; padding:7px;
   max-height:calc(100dvh - 154px); overflow:auto;
   border:1px solid #ffffffda; border-radius:25px; color:var(--ink);
   background:#fffdf8f7; box-shadow:0 14px 36px #20385421,0 2px 6px #2038540a
 }
-#moments button { display:flex; flex-direction:row; justify-content:flex-start; padding:0 15px; width:242px; height:43px; border-radius:17px; font-size:14px; gap:12px }
+#moments button { display:flex; flex-direction:row; justify-content:flex-start; padding:0 15px; width:min(288px,80vw); height:43px; border-radius:17px; font-size:14px; gap:12px }
 #moments button svg { width:18px; height:18px }
 #moments small { margin-left:auto; opacity:.65; font-size:12px; font-weight:500; font-variant-numeric:tabular-nums }
 i { display:block; background:#66d49d; width:9px; height:9px; border-radius:100%; box-shadow:0 0 0 3px #66d49d29 }
@@ -94,7 +95,7 @@ i { display:block; background:#66d49d; width:9px; height:9px; border-radius:100%
   #moments { bottom:calc(100% + 45px) }
   #dogs { padding:3px }
   #dogs button { min-width:0; height:31px; padding:0 clamp(5px,1vw,8px) }
-  nav.paired button { width:min(20vw,90px) }
+  nav.paired>button { width:min(18.3vw,90px) }
   .rule { display:none }
   i { margin:5.5px 0 }
 }

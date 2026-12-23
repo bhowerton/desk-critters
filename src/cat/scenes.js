@@ -31,7 +31,7 @@ export function catScene(scene,t,{id='clementine',view,portrait}={}){
     if(scene==='stretch')Object.assign(view,{x:-3,y:31,height:79})
     if(scene==='nap'){
       const curl=smooth(.4,5.76,t)
-      root.yaw-=41*smooth(2.1,6.32,t)
+      root.yaw+=(id==='clementine'?-41:24)*smooth(2.1,6.32,t)
       Object.assign(view,{x:-6+8*curl,y:25-16*curl+3*smooth(1.48,.25,t),z:4*curl,
         height:72-19*curl,width:115-45*curl,elevation:11+26*curl})
     }

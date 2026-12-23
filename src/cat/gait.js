@@ -33,18 +33,20 @@ export function changeStance(p,rest,amount){
 // Hold each footprint in world space, including the angle of the pads.
 // Hind feet register in the print of the forepaw on the same side at a
 // walk. The diagonal pairs move almost together when she trots.
-export function catStride(p,route,cycles,{amplitude:w,trot,scale}){
+export function catStride(p,route,cycles,{amplitude:w,trot,scale,id}){
   const now=route(cycles)
+  const heavy=id==='blueboy',delicate=id==='clio'
   const phase=tau*cycles
   const behind=route(cycles-.46),ahead=route(cycles+.46)
   const bend=clamp((ahead.yaw-behind.yaw)/63,-1,1)*w
   const speed=smooth(.1,trot?46:34,behind.origin.distanceTo(ahead.origin))*w
   const effort=Math.max(speed,Math.abs(bend)*.76)
   const hindPhase=trot?.53:.752
-  const frontBob=cos(2*phase-.38)*(trot?-.77:.46)*effort
-  const rearBob=cos(2*(phase-tau*hindPhase)-.55)*(trot?-.68:.36)*effort
-  const sway=cos(phase-.14)*effort
-  const hipSway=cos(phase-tau*hindPhase-.17)*effort
+  const bounce=effort*(heavy?1.24:delicate?.77:1)
+  const frontBob=cos(2*phase-.38)*(trot?-.77:.46)*bounce
+  const rearBob=cos(2*(phase-tau*hindPhase)-.55)*(trot?-.68:.36)*bounce
+  const sway=cos(phase-.14)*bounce
+  const hipSway=cos(phase-tau*hindPhase-.17)*bounce
   // Shoulders lead a bend, the pelvis follows, and the tail lags.
   p.hip.add(V(.32*speed,rearBob+.41*speed,.59*hipSway+.85*bend))
   p.mid.add(V(0,.44*(frontBob+rearBob)+.43*effort,-1.22*bend))
@@ -57,17 +59,20 @@ export function catStride(p,route,cycles,{amplitude:w,trot,scale}){
   const arc=smooth(0,1,speed)
   const idle=p.tail
   p.tail=idle.map(()=>V())
-  balanceTail(p,i=>mix(high[i],moving[i],arc)+effort*(2+i)*sin(phase-.52*i),
-    i=>trail*(.24+.19*i)+(3+1.36*i)*sin(phase*.48-i*.53))
+  // A Maine Coon carries more weight along the plume, so the wave
+  // reaches its tip a little later. Clio carries a high hooked tip.
+  balanceTail(p,i=>mix(high[i],moving[i],arc)+effort*((2+i)*sin(phase-.52*i)
+    +(heavy?-11:delicate?(i===5?-23:13):0)),
+    i=>trail*(.24+.19*i)+(3+1.36*i)*sin(phase*.48-i*(heavy?.71:.53)))
   p.tail=blendTail(idle,p.tail,w)
-  const stance=trot?.455:.614
+  const stance=(trot?.455:.614)+(heavy?.031:delicate?-.024:0)
   function footprint(def,home,cycle,f){
     const last=route(cycle-.12),next=route(cycle+.12)
     const pace=smooth(.47,7.44,next.origin.distanceTo(last.origin))
     const arc=clamp((next.yaw-last.yaw)/11.52,-1,1)
     const a=home.clone()
     a.x+=pace*((def.front?12.22:-12.16)-anchor(def).x)
-    a.z-=def.s*pace*(def.front?.82:.93)
+    a.z-=def.s*pace*((def.front?.82:.93)+(delicate?.43:heavy?-.39:0))
     // The inside paw takes the shorter radius. Leave a lane for the
     // outside paw to swing around it during an about-face.
     a.x+=(def.front?1:-1)*(-2*arc*def.s-1.15*Math.abs(arc))
@@ -85,7 +90,7 @@ export function catStride(p,route,cycles,{amplitude:w,trot,scale}){
     const swing=sin(u*Math.PI)*Math.min(1,a.distanceTo(b)/12)
     const fraction=smooth(0,1,u)
     g.foot=atLocal(now,between(a,b,fraction)).divideScalar(scale)
-    g.foot.y+=swing*(trot?4.64:2.68)*(1.21-.42*u)
+    g.foot.y+=swing*(trot?4.64:2.68)*(1.21-.42*u)*(delicate?1.25:heavy?.91:1)
     g.foot.z+=s*swing*(front?.44:1.27)
     const dx=g.foot.x-home.x
     const yaw=mix(before.yaw,after.yaw,fraction)-now.yaw
@@ -94,7 +99,7 @@ export function catStride(p,route,cycles,{amplitude:w,trot,scale}){
     g.toe=swing*mix(front?-45:-34,9,smooth(.21,.85,u))
     g.angle+=clamp(dx*(front?2.05:1.62),-26,26)-swing*(front?23:14)
     const glide=clamp(dx*(front?.27:.14),-2.76,2.76)
-    g.shift.add(V(glide,1.11*swing-.041*Math.abs(dx),
+    g.shift.add(V(glide,(heavy&&front?2.04:1.11)*swing-.041*Math.abs(dx),
       clamp((g.foot.z-home.z)*.29,-1.56,1.56)))
   }
   return now
@@ -132,6 +137,20 @@ export class CatCarry extends Carry {
         .add(wrist).add(V(heel*sin(rad*g.angle),-heel*cos(rad*g.angle)))
       g.toe=-52+6*wave-11*flex
       g.roll=-3*s+trail*lateral.z*2
+    }
+    if(from.id==='clio'){
+      p.roll-=17*pickup
+      p.earR+=23*pickup
+      p.blink=Math.max(p.blink,.46*pickup)
+      p.lookX=-.14*pickup
+    }else if(from.id==='blueboy'){
+      p.headPitch+=15*pickup
+      p.roll*=.37
+      p.pupil=.43
+      p.tail.at(-1).z+=4*sin(1.58*t)
+    }else{
+      p.legs[0].foot.x+=3.2*pickup*sin(6.8*t)
+      p.tail.at(-1).x+=2.3*sin(5.1*t)
     }
     fitCat(p,from.id)
     blendCat(p,from.pose,1-pickup)

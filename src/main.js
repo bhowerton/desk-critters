@@ -11,6 +11,9 @@ import { swatPose } from './swat.js'
 import pairing from '../desktop/pair.cjs'
 import { catClips, catScene, clipsForCat, loafClip, loungeClip, yarnGame } from './cat/scenes.js'
 import roster from '../desktop/roster.cjs'
+import catalog from '../desktop/behavior.cjs'
+import { activityFrame } from './activities.js'
+import { previewSocial } from './social.js'
 
 const el=id=>document.getElementById(id)
 const canvas=document.querySelector('canvas')
@@ -29,6 +32,9 @@ function start(){
   const stage=makeStage(canvas,{movie:!!capture,dog:live.id})
   const more=el('more')
   const list=el('moments')
+  const social=Object.entries(pairing.socialActions).map(([id,title])=>({id,title,duration:pairing.socialDurations[id]}))
+  const studioBehavior=catalog.behavior({bathroom:'normal'})
+  let toyPointer,throwPoint,aiming=false
   const paths={
     blink:'M3 10q9 9 18 0M6 13l-1 3m7-1v3m6-5 1 3',
     loaf:'M3 18c-2-6 2-10 7-9l1-5 4 3h2l4-3v9c0 4-4 6-8 6H4a2 2 0 0 1 0-4h5m5-4h.2m3.8 0h.2',
@@ -42,17 +48,21 @@ function start(){
     peek:'M5 20H3V4h18v16h-5M3 8h18M6 15q4-6 9 0-5 6-9 0ZM10.5 15h.1',
     chin:'M2 18h20M6 13a6 8 0 1 1 12 0q-1 4-6 4t-6-4ZM9 11h1m4 0h1'
   }
-  for(const {id,title,duration} of [...moments,catClips.find(c=>c.id==='blink'),loafClip,loungeClip]){
+  for(const {id,title,duration} of [...moments,catClips.find(c=>c.id==='blink'),loafClip,loungeClip,...catalog.catalog,...social]){
     const b=document.createElement('button')
     b.dataset.scene=id
-    b.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[id]+'"/></svg>'+
+    b.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+(paths[id]||paths.wiggle)+'"/></svg>'+
       '<span>'+title+'</span><small>'+duration.toFixed(1)+'s</small>'
     list.append(b)
   }
   function picker(open){
     list.hidden=!open
     more.setAttribute('aria-expanded',String(open))
-    if(open)(list.querySelector('[aria-pressed=true]')||list.querySelector('button:not([hidden])')).focus({preventScroll:true})
+    if(open){
+      const button=list.querySelector('[aria-pressed=true]:not([hidden])')||list.querySelector('button:not([hidden])')
+      button.focus({preventScroll:true})
+      list.scrollTop=button.offsetTop-7
+    }
   }
   more.onclick=()=>picker(list.hidden)
   document.addEventListener('pointerdown',e=>{
@@ -104,6 +114,24 @@ function start(){
       return
     }
     const view=framing(scene,time,live.id)
+    if(Object.hasOwn(pairing.socialActions,scene)){
+      const ids=roster.selection(pack.selection)
+      const leader=ids.find(id=>pairing.socialChoices(id,ids).includes(scene))
+      if(!leader)return
+      const states=previewSocial(scene,time,view,ids,leader)
+      if(!capture)view.viewport=viewport
+      stage.draw(states,view,angle)
+      return
+    }
+    if(Object.hasOwn(catalog.byId,scene)){
+      const zoom=scene==='zoom'||scene==='fetch',small=live.cat&&live.id!=='blueboy'
+      const state=activityFrame(live.id,{id:scene,t:time,x:zoom?-125:0,run:250,throw:throwPoint,
+        distance:throwPoint?throwPoint.x+125:undefined},studioBehavior,toyPointer)
+      Object.assign(view,{x:zoom?0:5,y:small?30:46,height:small?92:137,width:zoom?460:small?143:220,elevation:11})
+      if(!capture)view.viewport=viewport
+      stage.draw(state,view,angle)
+      return
+    }
     if(roster.isCat(pack.selection)){
       const cat=catScene(scene,time,{id:live.id,view,portrait:review==='face'})
       if(review==='above')view.elevation=59
@@ -235,9 +263,12 @@ function start(){
     toggle.classList.toggle('playing',value)
   }
   function choose(id){
+    toyPointer=null
+    throwPoint=null
+    aiming=false
     const scenes=roster.isCat(pack.selection)?clipsForCat(pack.selection):clips
     const game=['cats','all'].includes(pack.selection)?yarnGame:playClip
-    active=id==='play'?game:id==='together'?portraitClip:scenes.find(c=>c.id===id)
+    active=id==='play'?game:id==='together'?portraitClip:[...scenes,...catalog.catalog,...social].find(c=>c.id===id)
     if(!active)id='live'
     const extra=!!list.querySelector('[data-scene="'+id+'"]:not([hidden])')
     more.setAttribute('aria-pressed',String(extra))
@@ -270,7 +301,33 @@ function start(){
     const s=pack.span(viewport)/viewport.width
     return [(x-innerWidth*.5)*s,(viewport.top+viewport.height*.5-y)*s+pack.center]
   }
+  function aim(e){
+    const unit=Math.max(137/viewport.height,460/viewport.width)
+    throwPoint={x:clamp((e.clientX-innerWidth/2)*unit,-160,125),
+      y:clamp((viewport.top+viewport.height/2-e.clientY)*unit+46,6,78)}
+    render('fetch',t)
+  }
+  canvas.addEventListener('pointerdown',e=>{
+    if(active?.id!=='fetch'||e.button)return
+    e.stopImmediatePropagation()
+    canvas.setPointerCapture(e.pointerId)
+    aiming=true
+    t=.5
+    run(false)
+    sync()
+    aim(e)
+  })
+  canvas.addEventListener('lostpointercapture',()=>{
+    if(aiming)run(true)
+    aiming=false
+  })
   canvas.addEventListener('pointermove',e=>{
+    if(aiming)return aim(e)
+    if(active&&Object.hasOwn(catalog.byId,active.id)){
+      const height=live.cat&&live.id!=='blueboy'?92:137
+      const unit=Math.max(height/viewport.height,(live.cat&&live.id!=='blueboy'?143:220)/viewport.width)
+      toyPointer={x:(e.clientX-innerWidth/2)*unit+5,y:(viewport.top+viewport.height/2-e.clientY)*unit+height*.33}
+    }
     if(active) return
     if(!live.held&&!live.hand)for(const dog of pack.dogs)dog.watch(...toWorld(e.clientX,e.clientY))
     const hit=pack.locate(e.clientX,e.clientY)
@@ -335,6 +392,7 @@ function start(){
     release()
     if(id!==pack.selection)pack=new StudioDogs(id,seed)
     live=pack.dogs[0]
+    for(const pet of pack.dogs)pet.behavior.reduced=reduced
     updateTime()
     const group=!!pack.pair,cat=roster.isCat(id)
     const name=roster.label(roster.selection(id))
@@ -345,10 +403,13 @@ function start(){
       'Click the floor to call '+call+' · Drag to move · Shift-drag to pet'
     for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.dog===id))
     document.querySelector('nav').classList.toggle('paired',group)
-    more.hidden=group
+    more.hidden=false
     const scenes=group?['live','play',id==='all'||id==='cats'?'together':'point','nap']:
       cat?['live',...clipsForCat(id).map(c=>c.id)]:
       ['live','welcome',id==='molly'?'point':id==='lady'?'belly':id==='dutch'?'grin':'stare','nap','outside',...moments.map(m=>m.id)]
+    const ids=roster.selection(id)
+    if(group)scenes.push(...new Set(ids.flatMap(key=>pairing.socialChoices(key,ids))))
+    else scenes.push(...catalog.choices(id,studioBehavior).map(c=>c.id))
     for(const b of choices)b.hidden=!scenes.includes(b.dataset.scene)
     const stretch=list.querySelector('[data-scene=stretch]')
     const clip=(cat?catClips:moments).find(c=>c.id==='stretch')

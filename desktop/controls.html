@@ -79,6 +79,11 @@
       <button data-action="chin">Rest on a window</button>
       <button data-action="peek">Peek around a window</button>
     </div>
+    <details id="collection">
+      <summary>More activities</summary>
+      <div id="catalog"></div>
+      <small>Shared activities use pets on this display.</small>
+    </details>
   </main>
   <main id="settings" aria-label="Settings" hidden>
     <section aria-labelledby="petsTitle" class="pets">
@@ -131,6 +136,15 @@
           <input type="checkbox" id="passThrough">
         </label>
       </section>
+    </details>
+    <details id="habits">
+      <summary>Behavior</summary>
+      <section>
+        <label class="row">Apply to<select id="scope"><option value="">All pets</option></select></label>
+        <div id="behavior"></div>
+        <button id="inherit" hidden>Use household settings</button>
+      </section>
+      <small>Individual choices take priority. Quiet mode pauses spontaneous activities and sounds.</small>
     </details>
     <p id="tip">Drag to move Stella. Shift-drag to pet her.</p>
   </main>

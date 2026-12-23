@@ -8,7 +8,8 @@ const {createUpdates}=require('./updates.cjs')
 const {releases}=require('./update-feed.cjs')
 const {createControls}=require('./controls.cjs')
 const {createPet}=require('./pet.cjs')
-const {Pair}=require('./pair.cjs')
+const {Pair,socialChoices,socialActions}=require('./pair.cjs')
+const {choices,behavior,settings,forPet}=require('./behavior.cjs')
 const {ids,names,lineup,isCat,isDog,label,spotKey}=require('./roster.cjs')
 
 app.setName(productName)
@@ -36,6 +37,7 @@ let focus=roster()[0]
 let tray,controls,clock,updates
 let hidden=false,locked=false,started=false,playRequested=false
 const now=()=>Date.now()/1000
+let bathroomAfter=now()+300
 const pair=new Pair((id,name,data)=>pets.get(id)?.command(name,data))
 const selected=id=>roster().includes(id)
 const dogs=()=>roster().filter(isDog)
@@ -60,7 +62,17 @@ function tick(){
   const date=new Date()
   const {walkHour,windows,quiet,passThrough}=options
   for(const pet of pets.values())if(pet.visible){
-    pet.command('clock',{hour:smoke?12:timeOfDay(date),walkHour,windows:windows&&!options.bottomOnly,quiet,passThrough})
+    pet.command('clock',{hour:smoke?12:timeOfDay(date),walkHour,windows:windows&&!options.bottomOnly,quiet,passThrough,
+      behavior:forPet(options,pet.id)})
+  }
+  // Schedule only one break across the household, including on multi-display setups.
+  if(!quiet&&!smoke&&now()>=bathroomAfter){
+    const ready=roster().filter(id=>pets.get(id)?.visible&&forPet(options,id).bathroom!=='off')
+    const id=ready[Math.floor(Math.random()*ready.length)]
+    if(id){
+      pets.get(id).command('break')
+      bathroomAfter=now()+(forPet(options,id).bathroom==='rare'?3600:900)*(.7+Math.random()*.6)
+    }
   }
   const day=!smoke&&walkDue(options,date)
   const walker=isDog(focus)?current():pets.get(dogs()[0])
@@ -196,6 +208,21 @@ function changeSetting(key,value){
     return
   }
   updates.active()
+  if(key==='behavior'){
+    const {id,field,choice}=value??{}
+    if(id!==''&&!ids.includes(id))return
+    if(id&&field==='reset')delete options.individual[id]
+    else {
+      if(!Object.hasOwn(settings,field)||behavior({[field]:choice},true)[field]!==choice||choice===undefined)return
+      const target=id?(options.individual[id]??={}):options.behavior
+      target[field]=choice
+    }
+    stopPlay()
+    save()
+    tick()
+    controls.sync()
+    return
+  }
   if(key==='updates'&&preferences({updates:value}).updates===value){
     options.updates=value
     save()
@@ -239,6 +266,18 @@ function changeSetting(key,value){
   controls.sync()
 }
 
+function activities(){
+  if(!current())return []
+  const here=roster().filter(key=>pets.get(key)?.active?.id===current().active.id)
+  const b=forPet(options,focus)
+  const solo=choices(focus,b,options.bottomOnly||!options.windows)
+  const together=socialChoices(focus,here).filter(id=>id!=='groupZoom'||here.every(key=>{
+    const style=forPet(options,key)
+    return !style.reduced&&style.zoomies!=='off'
+  }))
+  return [...solo,...together.map(id=>({id,title:socialActions[id],group:'Together'}))]
+}
+
 function perform(action){
   if(choosing)return
   updates.active()
@@ -247,6 +286,19 @@ function perform(action){
   if(action==='credits')return shell.showItemInFolder(join(process.resourcesPath,'credits.txt'))
   if(action==='releases')return shell.openExternal(releases+'/latest').catch(()=>{})
   if(!current())return
+  if(activities().some(c=>c.id===action)){
+    if(hidden)show()
+    stopPlay()
+    if(Object.hasOwn(socialActions,action)){
+      if(!pair.beginSocial(now(),action,focus)){
+        if(!smoke)dialog.showMessageBox({type:'info',message:'These pets need more room',detail:'Try a smaller pet size or move the pets closer together on one display.'})
+        controls.sync()
+        return
+      }
+    }else current().command(action)
+    controls.close()
+    return
+  }
   const specific=isCat(focus)?['knead','groom','blink','pounce']:
     ['outside','wiggle','leash','dream','chin','peek','sniff']
   if(focus==='stella')specific.push('stare')
@@ -330,7 +382,8 @@ function ready(id){
     pet.command(isCat(id)?'blink':'wiggle')
   if(smoke&&!started){
     started=true
-    const check=process.argv.includes('--check-pair')?
+    const check=process.argv.includes('--check-behavior')?
+      ()=>require('./check-pair.cjs').checkBehavior(controls,pet,options):process.argv.includes('--check-pair')?
       ()=>require('./check-pair.cjs').checkPair({controls,pets,pair,options,changeSetting}):pet.check
     setTimeout(()=>check().catch(e=>fail(e.stack)),900)
   }
@@ -354,7 +407,7 @@ async function create(){
   })
   controls=createControls({
     smoke,changeSetting,perform,onClose:()=>choosing?app.quit():updates.active(),
-    state:()=>({options,focus,names,catIds:ids.filter(isCat),update:updates.status,display:current()?.active.id,
+    state:()=>({options,focus,names,settings,activities:activities(),catIds:ids.filter(isCat),update:updates.status,display:current()?.active.id,
       displays:areas.map(({id,label,primary})=>({id,label,primary}))})
   })
   if(smoke)setTimeout(()=>fail('Desktop check timed out'),78000)

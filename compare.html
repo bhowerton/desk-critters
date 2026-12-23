@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Motion comparison · Desk Critters Studio</title>
+  <link rel="icon" href="assets/Paw.svg">
+  <style>
+    * {box-sizing:border-box}
+    :root {font:600 15px/1.45 ui-rounded,"SF Pro Rounded","Avenir Next",system-ui,sans-serif;color:#17283d;background:#f8f9fa}
+    body {margin:0}
+    header,main {max-width:1680px;padding:0 4vw;margin:auto}
+    header,.brand,.bar,.controls,.player {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+    header {justify-content:space-between;padding-top:24px;padding-bottom:20px}
+    h1 {font-size:18px;margin:0}
+    a {font:700 italic 32px Georgia,serif;color:inherit;text-decoration:none;letter-spacing:-.055em}
+    .brand img {width:36px;height:36px}
+    .brand {gap:9px}
+    button,select {cursor:pointer;border:1px solid #ced8e4;border-radius:24px;background:white;color:inherit;font:inherit;padding:9px 16px}
+    :focus-visible {outline:3px solid #ef5a41;outline-offset:3px}
+    button:hover,select:hover {background:#e4effb}
+    button[aria-pressed=true],#toggle {background:#17283d;color:white}
+    #toggle {min-width:88px}
+    section {background:#fff;border:1px solid #dce4ec;border-radius:24px;overflow:hidden;margin:0 auto 24px}
+    #viewport {overflow-x:auto;background:#d1dfed}
+    #lineup {min-width:960px}
+    #viewport.solo #lineup {min-width:0}
+    canvas {display:block;width:100%;height:clamp(224px,21vw,350px)}
+    #names {display:grid;grid-template-columns:repeat(7,1fr);padding-bottom:17px}
+    #names button {background:transparent;border-color:transparent;justify-self:center;white-space:nowrap}
+    #names button:hover {background:#ffffff80}
+    #names button[aria-pressed=true] {background:#17283d}
+    .solo #names {display:flex;justify-content:center;flex-wrap:wrap}
+    .bar,.player {padding:18px 24px}
+    .bar {justify-content:space-between}
+    .player {gap:16px}
+    .player input {flex:1;min-width:104px}
+    input {accent-color:#17283d;margin:0;cursor:pointer;height:24px}
+    output {font-variant-numeric:tabular-nums}
+    #parameters {padding:4px 24px 24px;display:grid;gap:24px 36px;grid-template-columns:repeat(auto-fit,minmax(207px,1fr))}
+    #parameters label {display:grid;grid-template-columns:1fr auto;gap:4px}
+    #parameters input {grid-column:1/-1;width:100%}
+    #parameters output {color:#49627e}
+    #parameters label:has(:disabled) {opacity:.48}
+    input:disabled {cursor:auto}
+    p {margin:0 24px 20px;font-size:14px;font-weight:500;color:#486079}
+    #error {margin:20px;color:#992a24}
+    @media(max-width:650px) {
+      .bar,.player {padding:15px;gap:10px}
+      .controls {gap:7px}
+      button,select {padding:8px 12px;font-size:14px}
+      #time {order:3;min-width:100%}
+      #parameters {gap:14px}
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand"><img src="assets/Paw.svg" alt=""><a href="index.html">Desk Critters</a></div>
+    <h1>Studio · Motion comparison</h1>
+  </header>
+  <main>
+    <section aria-label="Playback">
+      <div class="bar">
+        <div class="controls">
+          <select id="scene" aria-label="Activity"></select>
+          <select id="speed" aria-label="Playback speed">
+            <option value=".25">¼ speed</option>
+            <option value=".5">½ speed</option>
+            <option value="1" selected>Normal speed</option>
+            <option value="1.5">1.5× speed</option>
+          </select>
+        </div>
+        <div class="controls">
+          <select id="view" aria-label="Camera">
+            <option value="0">Side view</option>
+            <option value="45">Three quarters</option>
+            <option value="90">Front view</option>
+            <option value="180">Other side</option>
+          </select>
+          <button id="solo" aria-pressed="false">Solo</button>
+        </div>
+      </div>
+      <div id="viewport">
+        <div id="lineup">
+          <canvas aria-label="Animated comparison"></canvas>
+          <div id="names" role="group" aria-label="Select a pet to adjust"></div>
+        </div>
+      </div>
+      <p id="error" role="alert" hidden></p>
+      <div class="player">
+        <button id="toggle">Pause</button>
+        <button id="restart">Restart</button>
+        <input id="time" type="range" min="0" max="6600" step="1" value="0" aria-label="Playhead">
+        <output for="time" id="stamp"></output>
+      </div>
+    </section>
+    <section aria-labelledby="selected">
+      <div class="bar">
+        <h1 id="selected"></h1>
+        <div class="controls">
+          <button id="reset">Reset pet</button>
+          <button id="save">Export settings</button>
+        </div>
+      </div>
+      <div id="parameters"></div>
+      <p>Choose a name above to tune that pet. Changes apply to this preview until you reload. Export saves all seven profiles as JSON.</p>
+    </section>
+  </main>
+  <script src="dist/compare.js"></script>
+</body>
+</html>
