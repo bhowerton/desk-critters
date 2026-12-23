@@ -38,6 +38,9 @@ if (!mac && args[0] === '--installed') {
       join(out, 'Desk-Critters-mac.dmg')])
     attached = true
     if (readlinkSync(join(mount, 'Applications')) !== '/Applications') throw Error('Missing Applications link')
+    for (const file of ['.DS_Store', '.background.tiff']) {
+      if (!existsSync(join(mount, file))) throw Error('Missing Finder layout file ' + file)
+    }
     run('codesign', ['--verify', '--deep', '--strict', join(mount, productName + '.app')])
     check(mount)
   } finally {

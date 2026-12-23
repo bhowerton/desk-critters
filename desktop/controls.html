@@ -123,6 +123,10 @@
         <span>Quiet mode<small>Pause surprises and reminders</small></span>
         <input type="checkbox" id="quiet">
       </label>
+      <label class="row" id="loginRow" hidden>
+        <span>Open at login<small id="loginHint"></small></span>
+        <input type="checkbox" id="login">
+      </label>
     </section>
     <details>
       <summary>More options</summary>
@@ -151,6 +155,15 @@
   <main id="about" aria-label="About Desk Critters" hidden>
     <h1>Desk Critters</h1>
     <p id="version"></p>
+    <section class="updater" id="installation" hidden>
+      <strong id="installStatus"></strong>
+      <small id="installPath"></small>
+      <small id="installHint">Install in Applications to enable updates and open at login. Your pets and settings stay the same.</small>
+      <div class="grid">
+        <button data-action="move-app" id="moveApp" class="primary">Move to Applications</button>
+        <button data-action="show-app">Show in Finder</button>
+      </div>
+    </section>
     <section class="updater" aria-label="Software updates">
       <div role="status">
         <strong id="updateStatus"></strong>

@@ -15,17 +15,19 @@ const release = process.argv.includes('--release')
 const arch = mac ? (process.argv.includes('--universal') ? 'universal' : process.arch) : 'x64'
 const out = resolve(process.env.DESK_CRITTERS_OUTPUT || 'release')
 const helper = resolve('dist', mac ? 'critter-window' : 'critter-window.exe')
+const installer = resolve('dist', 'critter-install')
 const run = (command, args, options) => execFileSync(command, args, { stdio: 'inherit', ...options })
 
 mkdirSync('dist', { recursive: true })
 if (mac) {
   if (process.platform !== 'darwin') throw Error('Building a Mac app requires macOS')
   const cpu = { arm64: ['arm64'], x64: ['x86_64'], universal: ['x86_64', 'arm64'] }
-  run('clang', [
+  const flags = [
     ...cpu[arch].flatMap(name => ['-arch', name]), '-mmacosx-version-min=13.0',
-    '-O2', '-Wall', '-fobjc-arc', '-framework', 'Foundation', '-framework', 'CoreGraphics',
-    'native/window.m', '-o', helper
-  ])
+    '-O2', '-Wall', '-fobjc-arc', '-framework', 'Foundation'
+  ]
+  run('clang', [...flags, '-framework', 'CoreGraphics', 'native/window.m', '-o', helper])
+  run('clang', [...flags, '-framework', 'AppKit', '-framework', 'Security', 'native/install.m', '-o', installer])
 } else {
   run('go', ['build', '-trimpath', '-ldflags=-s -w', '-o', helper, 'native/window_windows.go'], {
     env: { ...process.env, GOOS: 'windows', GOARCH: 'amd64', CGO_ENABLED: '0' }
@@ -42,7 +44,8 @@ const files = new Set([
   ...roster.ids.map(id=>id+'.png'),
   'PawTemplate.png', 'tray.png'
 ])
-if (!mac) files.add('install-windows.ps1')
+if (mac) files.add('mac-install.cjs')
+else files.add('install-windows.ps1')
 const [folder] = await packager({
   dir: 'desktop', name: app.productName, appBundleId: app.appId, appVersion: app.version,
   electronVersion: project.electronVersion, platform, arch, out, overwrite: true,
@@ -57,7 +60,7 @@ const [folder] = await packager({
   appCopyright: 'Copyright © 2026 The Desk Critters contributors',
   win32metadata: { CompanyName: 'The Desk Critters contributors', FileDescription: app.description },
   extraResource: [helper, 'LICENSE-MIT', 'LICENSE-APACHE', 'desktop/credits.txt',
-    ...(mac ? [] : ['native/GO-LICENSE.txt'])]
+    ...(mac ? [installer] : ['native/GO-LICENSE.txt'])]
 })
 const binary = join(folder, app.productName + (mac ? '.app' : '.exe'))
 await flipFuses(binary, {

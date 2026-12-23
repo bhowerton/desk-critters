@@ -4,6 +4,18 @@ On first launch, click the portraits to choose which critters appear on your des
 
 Look for the **paw** in the menu bar on macOS or the notification area on Windows. Check the hidden icons menu if Windows has tucked it away. Choose **Settings** to change your pets or their size, or **About Desk Critters** to check the version and find the credits and licenses.
 
+## Installing on Mac
+
+Open the [Mac download](https://github.com/bhowerton/desk-critters/releases/latest/download/Desk-Critters-mac.dmg). Drag **Desk Critters** onto **Applications**, then open it from Applications. If you double-click the app on the disk image instead, choose **Install**. Your pets and settings stay with you.
+
+If you're running from Downloads or the Desktop, choose **Move to Applications** when prompted. If the shared Applications folder isn't writable, the app can install in your own Applications folder. After the new copy opens, Desk Critters tries to eject its disk image or move the original app from Downloads or the Desktop to the Trash. macOS may leave that copy in place.
+
+Already have a copy? Desk Critters checks the version and publisher before offering to replace an older installation. If another copy is running, confirm that it can quit. If you have the same or a newer version installed, open that copy instead. To check which copy is running, choose **About Desk Critters → Show in Finder**.
+
+**Upgrading from Downloads?** Opening the download link saves the disk image. Your old pets keep running. Open the new disk image and double-click **Desk Critters**, then choose **Quit and Install**. If you already dragged the new app into Applications, open it there and choose **Quit and Open**. An older app left in Downloads can be moved to the Trash after you check the installed version. If the prompt doesn't appear, quit the old copy from the paw menu and open the new app again.
+
+Choose **Not Now** to try the pets first. You can install later from **About Desk Critters → Move to Applications**. After installing, choose **Settings → Open at login** to have your pets appear when you sign in. If macOS requests approval, check **System Settings → General → Login Items**.
+
 ## Getting their attention
 
 | Try | What happens |
@@ -90,7 +102,7 @@ Choose **About Desk Critters** from the paw menu, or open the **About** tab in S
 | **Install when idle** | Once a release has been public for two days, install and restart after ten minutes without interacting with the pets. Close the control window first. Updates wait through screen locks, dragging and shared play. |
 | **Off** | Only check when you click **Check for updates**. |
 
-Automatic checks retry later when offline. For a manual check, the About tab shows any error and lets you try again. On a Mac, move Desk Critters out of the disk image and into Applications before updating. On Windows, use the per-user installer. If an update fails, quit and download the latest [signed release](https://github.com/bhowerton/desk-critters/releases/latest).
+Automatic checks retry later when offline. For a manual check, the About tab shows any error and lets you try again. On a Mac, use **Move to Applications** before installing an update. If an older release won't update from a disk image or Downloads, quit it from the paw menu and open the latest [Mac download](https://github.com/bhowerton/desk-critters/releases/latest/download/Desk-Critters-mac.dmg). On Windows, use the per-user installer. If an update fails, quit and download the latest [signed release](https://github.com/bhowerton/desk-critters/releases/latest).
 
 Local builds can check on request. Use the signed installer to switch to automatic updates. Studio is a standalone download, so extract a fresh ZIP to update it.
 

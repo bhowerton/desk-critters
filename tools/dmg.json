@@ -1,0 +1,14 @@
+{
+  "title": "Desk Critters",
+  "format": "UDZO",
+  "background": "welcome.png",
+  "window": {
+    "position": {"x": 190, "y": 140},
+    "size": {"width": 600, "height": 422}
+  },
+  "icon-size": 96,
+  "contents": [
+    {"x": 142, "y": 166, "path": "Desk Critters.app"},
+    {"x": 458, "y": 166, "path": "/Applications", "type": "link"}
+  ]
+}

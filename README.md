@@ -12,7 +12,7 @@ Choose a download below or [read the latest release notes](https://github.com/bh
 
 | Platform | Download | How to start |
 | --- | --- | --- |
-| macOS 13 or later, Apple silicon and Intel | [Universal DMG](https://github.com/bhowerton/desk-critters/releases/latest/download/Desk-Critters-mac.dmg) | Open the disk image, drag **Desk Critters** to **Applications**, then open the app. |
+| macOS 13 or later, Apple silicon and Intel | [Universal DMG](https://github.com/bhowerton/desk-critters/releases/latest/download/Desk-Critters-mac.dmg) | Drag **Desk Critters** to **Applications** and open it there, or double-click the app on the disk image and choose **Install**. |
 | Windows 10 or 11, x64 | [Windows installer](https://github.com/bhowerton/desk-critters/releases/latest/download/Desk-Critters-Windows-x64.exe) | Run the installer, then open **Desk Critters** from Start. |
 | Browser with WebGL 2 | [Offline Studio ZIP](https://github.com/bhowerton/desk-critters/releases/latest/download/Desk-Critters-Studio.zip) | Extract the entire ZIP and open `index.html`. The pets stay in the browser tab. |
 
@@ -63,7 +63,7 @@ Open `index.html` in a WebGL 2 browser to try Studio. It runs directly from disk
 | Target | Additional tools | Command |
 | --- | --- | --- |
 | Mac app for this Mac | Xcode Command Line Tools | `pnpm package:mac` |
-| Universal Mac disk image | Xcode Command Line Tools | `pnpm package:mac --universal` then `pnpm dmg:mac` |
+| Universal Mac disk image | Xcode Command Line Tools, Python 3.11+ with pip | `pnpm package:mac --universal` then `pnpm dmg:mac` |
 | Windows x64 app | Go | `pnpm package:win` |
 | Windows installer | Windows, PowerShell 7, [Inno Setup 7](https://jrsoftware.org/isinfo.php) | `pnpm installer:win` after packaging |
 | Offline Studio | `zip` or Windows `tar.exe` | `pnpm package:studio` |

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.0
+
+- Mac users can now install Desk Critters from the first launch prompt. Your pets and settings come with you. If you already have the same or a newer version in Applications, Desk Critters opens that copy.
+- The Mac disk image now shows exactly where to drag the app. After a one-click install, Desk Critters reopens from Applications and tries to eject the disk image.
+- On Mac, choose Settings → Open at login to start your pets when you sign in. About Desk Critters shows where the app is running and offers to move it before you install updates.
+
 ## 0.11.0
 
 - All seven pets have new walking styles, resting poses and reactions. Try Zoomies to see how each pet accelerates, turns and catches their breath.

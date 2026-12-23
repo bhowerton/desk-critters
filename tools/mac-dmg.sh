@@ -11,7 +11,7 @@ out="${DESK_CRITTERS_OUTPUT:-release}"
 app="$out/Desk Critters-darwin-universal/Desk Critters.app"
 image="$out/Desk-Critters-mac.dmg"
 archive="$out/Desk-Critters-mac.zip"
-for binary in "$app/Contents/MacOS/Desk Critters" "$app/Contents/Resources/critter-window"; do
+for binary in "$app/Contents/MacOS/Desk Critters" "$app/Contents/Resources/"critter-{window,install}; do
   archs=$(lipo -archs "$binary")
   [[ " $archs " == *" arm64 "* && " $archs " == *" x86_64 "* ]] || {
     echo "Expected a universal binary at $binary, found $archs" >&2
@@ -33,6 +33,16 @@ cleanup() {
   rm -rf "$stage"
 }
 trap cleanup EXIT
+
+# Use a private build-only environment. No Finder control or GUI session
+# is required on CI, and the layout tools never receive signing secrets.
+mkdir "$stage/disk"
+cp tools/dmg.json "$stage/disk/"
+python=$(command -v python3)
+clean=(env -i "HOME=$HOME" "PATH=$PATH" "TMPDIR=$stage" "LANG=en_US.UTF-8")
+"${clean[@]}" "$python" -m pip install --disable-pip-version-check --no-input --only-binary=:all: \
+  --require-hashes --target "$stage/layout" -r tools/dmg-requirements.txt
+"${clean[@]}" swift tools/dmg-background.swift "$stage/disk"
 
 notarize() {
   local result="$stage/submission.json"
@@ -67,7 +77,7 @@ if "$signed"; then
     unset APPLE_API_KEY_P8 APPLE_API_KEY APPLE_API_ISSUER
     node tools/sign-mac.js "$app" "$identity" "$keychain"
   )
-  for target in "$app" "$app/Contents/Resources/critter-window"; do
+  for target in "$app" "$app/Contents/Resources/"critter-{window,install}; do
     details=$(codesign -dv --verbose=4 "$target" 2>&1)
     grep -q '^Authority=Developer ID Application:' <<< "$details"
     grep -q '^Timestamp=' <<< "$details"
@@ -78,12 +88,14 @@ if "$signed"; then
   ditto -c -k --keepParent "$app" "$stage/app.zip"
   notarize "$stage/app.zip" "$app"
   spctl --assess --type execute --verbose=2 "$app"
+  test "$("$app/Contents/Resources/critter-install" version "$(realpath "$app")")" = "$(node -p 'require("./desktop/package.json").version')"
 fi
 
-mkdir "$stage/disk"
 ditto "$app" "$stage/disk/Desk Critters.app"
-ln -s /Applications "$stage/disk/Applications"
-hdiutil create -ov -volname "Desk Critters" -srcfolder "$stage/disk" -format UDZO -fs HFS+ "$stage/installer.dmg"
+(
+  cd "$stage/disk"
+  "${clean[@]}" PYTHONPATH="$stage/layout" "$python" -m dmgbuild -s dmg.json "Desk Critters" "$stage/installer.dmg"
+)
 if "$signed"; then
   codesign --force --timestamp --sign "$identity" --keychain "$keychain" "$stage/installer.dmg"
   notarize "$stage/installer.dmg" "$stage/installer.dmg"

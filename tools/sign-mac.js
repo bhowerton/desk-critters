@@ -26,6 +26,6 @@ await sign({
     }
   }
 })
-for (const target of [app, join(app, 'Contents', 'Resources', 'critter-window')]) {
+for (const target of [app, ...['critter-window','critter-install'].map(name=>join(app,'Contents','Resources',name))]) {
   execFileSync('codesign', ['--verify', '--deep', '--strict', target], { stdio: 'inherit' })
 }

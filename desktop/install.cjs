@@ -13,7 +13,7 @@ async function checkLocation() {
     // copy cannot be updated this way.
     const bundle = resolve(process.execPath, '../../..')
     try {
-      if (bundle.startsWith('/Volumes/') || bundle.includes('/AppTranslocation/')) throw Error()
+      if (!require('./mac-install.cjs').installed(bundle,app.getPath('home'))) throw Error()
       await access(dirname(bundle), constants.W_OK)
     } catch {
       throw new UpdateError('Move Desk Critters to a writable Applications folder, then reopen it to update.')

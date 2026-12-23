@@ -17,6 +17,8 @@ if(process.platform==='win32')app.setAppUserModelId(appId)
 const launchCheck=process.argv.includes('--check-launch')
 const smoke=launchCheck||process.argv.includes('--smoke-test')
 const mac=process.platform==='darwin'
+const distribution=app.isPackaged&&release===true&&!smoke
+const installation=mac&&distribution?require('./mac-install.cjs').createMacInstall({app,dialog,shell}):null
 if(smoke){
   // Unattended checks must report failures instead of waiting for a dialog.
   process.on('uncaughtException',error=>fail(error.stack||String(error)))
@@ -208,6 +210,11 @@ function changeSetting(key,value){
     return
   }
   updates.active()
+  if(key==='login'){
+    installation?.setLogin(value)
+    controls.sync()
+    return
+  }
   if(key==='behavior'){
     const {id,field,choice}=value??{}
     if(id!==''&&!ids.includes(id))return
@@ -282,6 +289,13 @@ function perform(action){
   if(choosing)return
   updates.active()
   if(action==='check-update')return !smoke&&updates.check()
+  if(action==='show-app')return installation?.show()
+  if(action==='move-app'||action==='install-update'&&installation?.needsInstall){
+    if(!installation?.needsInstall||updates.status.phase!=='idle')return
+    const result=installation.offer()
+    controls.sync()
+    return result.finally(()=>controls.sync())
+  }
   if(action==='install-update')return !smoke&&updates.install()
   if(action==='credits')return shell.showItemInFolder(join(process.resourcesPath,'credits.txt'))
   if(action==='releases')return shell.openExternal(releases+'/latest').catch(()=>{})
@@ -399,15 +413,16 @@ function createTray(){
 }
 async function create(){
   updates=createUpdates({
-    version:app.getVersion(),profile:app.getPath('userData'),release:app.isPackaged&&release===true,
+    version:app.getVersion(),profile:app.getPath('userData'),release:distribution,
     installer:require('./install.cjs'),mode:()=>options.updates,
-    idle:()=>!hidden&&!locked&&!controls.isOpen&&!playRequested&&!pair.session&&
+    idle:()=>!installation?.needsInstall&&!hidden&&!locked&&!controls.isOpen&&!playRequested&&!pair.session&&
       ![...pets.values()].some(p=>p.held),
     notify:status=>status.phase==='downloading'&&status.progress>0?controls.sync():menu()
   })
   controls=createControls({
     smoke,changeSetting,perform,onClose:()=>choosing?app.quit():updates.active(),
-    state:()=>({options,focus,names,settings,activities:activities(),catIds:ids.filter(isCat),update:updates.status,display:current()?.active.id,
+    state:()=>({options,focus,names,settings,activities:activities(),catIds:ids.filter(isCat),update:updates.status,
+      installation:installation?.status(),display:current()?.active.id,
       displays:areas.map(({id,label,primary})=>({id,label,primary}))})
   })
   if(smoke)setTimeout(()=>fail('Desktop check timed out'),78000)
@@ -442,7 +457,8 @@ function startDesktop(){
     }
   })
 }
-if(!smoke&&!app.requestSingleInstanceLock())app.quit()
+const primary=smoke||app.requestSingleInstanceLock()
+if(!primary&&!installation)app.quit()
 else {
   if(mac)app.dock.hide()
   // The tray remains available when every pet is switched off.
@@ -460,5 +476,10 @@ else {
     clearInterval(clock)
     for(const pet of pets.values())pet.dispose()
   })
-  app.whenReady().then(create).catch(e=>fail(e.stack))
+  app.whenReady().then(async()=>{
+    // A freshly downloaded release may need to replace an older copy that
+    // already holds the lock. Only the primary ever starts the pets.
+    if(installation&&!await installation.start(primary))return app.quit()
+    return create()
+  }).catch(e=>fail(e.stack))
 }

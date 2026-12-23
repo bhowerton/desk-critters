@@ -119,9 +119,23 @@ function showNotes(notes){
   $('releaseNotes').replaceChildren(list)
 }
 
-function updatePanel(u,mode){
+function updatePanel(u,mode,installation){
   const {phase,version,release,checked,available,updated,error,notes}=u
-  const busy=phase!=='idle'&&phase!=='ready'
+  const busy=phase!=='idle'&&phase!=='ready'||!!installation?.busy
+  const needsInstall=installation&&!installation.installed
+  $('installation').hidden=$('loginRow').hidden=!installation
+  if(installation){
+    $('installStatus').textContent=needsInstall?'Running outside Applications':'Installed in Applications'
+    $('installPath').textContent=installation.path
+    $('moveApp').hidden=$('installHint').hidden=!needsInstall
+    $('moveApp').disabled=busy
+    $('moveApp').textContent=installation.busy?'Installing…':'Move to Applications'
+    $('login').disabled=needsInstall
+    $('login').checked=installation.login
+    $('loginHint').textContent=needsInstall?'Install from the About tab first':
+      installation.approval?'Allow Desk Critters in System Settings → General → Login Items.':''
+    $('loginHint').hidden=!$('loginHint').textContent
+  }
   const next={
     checking:'Checking for updates…',
     downloading:'Downloading v'+available+' · '+u.progress+'%',
@@ -144,13 +158,13 @@ function updatePanel(u,mode){
   $('checkUpdate').hidden=phase==='ready'
   $('checkUpdate').classList.toggle('primary',!busy&&!available)
   $('checkUpdate').textContent=checked?'Check again':'Check for updates'
-  $('installUpdate').hidden=!available||!release||busy
+  $('installUpdate').hidden=!available||!release||busy||!!needsInstall
   $('downloadUpdate').hidden=!available||release||busy
   $('installUpdate').classList.toggle('primary',!!available)
   $('installUpdate').textContent=phase==='ready'?'Restart now':'Install and restart'
   $('policy').hidden=!release
   $('updates').value=mode
-  $('policyHint').textContent={
+  $('policyHint').textContent=needsInstall?'You can check for updates here. Move to Applications before installing one.':{
     notify:'Check at launch and daily. You choose when to install.',
     install:'After two days, install and restart once you’ve left the pets alone for ten minutes and closed this window.',
     off:'Only check when you ask. You can still install updates here.'
@@ -216,7 +230,7 @@ function syncBehavior(){
     input.parentElement.classList.toggle('override',Object.hasOwn(options.individual[id]??{},field))
   }
 }
-controls.onState(({options:o,focus,names,catIds,displays,display,update,settings,activities},page)=>{
+controls.onState(({options:o,focus,names,catIds,displays,display,update,installation,settings,activities},page)=>{
   if(page)show(page)
   if(!$('welcome').hidden)return welcome(names,o)
   options={...o,cats:catIds}
@@ -224,7 +238,7 @@ controls.onState(({options:o,focus,names,catIds,displays,display,update,settings
   syncBehavior()
   showActivities(activities)
   $('collection').querySelector('small').hidden=o.dogs.length<2
-  updatePanel(update,o.updates)
+  updatePanel(update,o.updates,installation)
   if(page&&o.passThrough)document.querySelector('#settings details').open=true
   const ids=o.dogs
   const multiple=ids.length>1

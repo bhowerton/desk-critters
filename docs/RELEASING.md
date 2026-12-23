@@ -27,6 +27,10 @@ The [Release workflow](../.github/workflows/release.yml) builds signed desktop d
 
 ### macOS signing and notarization
 
+Use Python 3.11 or later with pip for the disk image. The build installs the hash-pinned Finder layout tools in a temporary directory. The artwork uses the family portrait in `docs/studio.png`. If you change the portrait, check the result of `swift tools/dmg-background.swift review` against the icon positions in `tools/dmg.json`.
+
+The Mac install helper verifies the app ID and Developer ID team before it can replace another copy. Keep the requirement in `native/install.m` in sync with the signing identity. The signed build checks its own identity before creating the disk image. Test a fresh install and a running upgrade on a separate Mac account, including declining the prompt, opening an existing newer installation, and opting into login. Development builds and smoke checks skip the prompt and never change login items.
+
 | Environment secret | Value |
 | --- | --- |
 | `APPLE_CERTIFICATE` | Base64-encoded PKCS#12 export containing one Developer ID Application identity and its private key |
