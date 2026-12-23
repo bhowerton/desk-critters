@@ -2,7 +2,7 @@
   "name": "desk-critters",
   "productName": "Desk Critters",
   "appId": "io.github.bhowerton.deskcritters",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "license": "(MIT OR Apache-2.0)",
   "description": "Animated 3D pets for your desktop",
   "main": "app.cjs",

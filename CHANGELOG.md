@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.11.0
 
 - All seven pets have new walking styles, resting poses and reactions. Try Zoomies to see how each pet accelerates, turns and catches their breath.
 - Dutch takes longer, lower strides across the desktop. His ears bounce with each landing and his paws stay planted as he stops.
