@@ -24,7 +24,7 @@ function init(bridge) {
   let paired=false,reportAt=0
   let scale=1.08,width,height,pixels,field=false
   let paused=false,last=0,hit=false,mouse={x:-1,y:-1}
-  let box,points,dragging=false,passThrough=false,overSince=null,menuOpen=false
+  let box,points,dragging=false,passThrough=false,overSince=null,menuUntil=0
   let edge=null,bounds=null,reminder=null
   let area,areas=[],bottomOnly=true,travel=true,cursorId,previousId
   const firstTrip=({stella:18,molly:48,clementine:67,lady:89,clio:111,blueboy:133,dutch:155})[dog]*live.random(.87,1.13)
@@ -242,7 +242,7 @@ function init(bridge) {
   bridge.onCommand(({name,data})=>{
     if(name==='pause'){
       paused=true
-      menuOpen=false
+      menuUntil=0
       ask=null
       toss()
       sound?.pause()
@@ -292,7 +292,7 @@ function init(bridge) {
         live.nextWalk=live.time+.1
       }
       if(passThrough){toss();release();accept(false)}
-    } else if(name==='menu')menuOpen=data
+    } else if(name==='menu')menuUntil=data?live.time+60:0
     else if(name==='present')live.present(data)
     else if(name==='window')bounds=data
     else if(name==='break'){
@@ -383,7 +383,7 @@ function init(bridge) {
       gl.readPixels(px,py,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel)
       over=pixel[3]>212
     }
-    if(over&&!dragging&&!menuOpen&&!live.offering&&live.free&&!live.quiet&&!live.behavior.reduced){
+    if(over&&!dragging&&live.time>=menuUntil&&!live.offering&&live.free&&!live.quiet&&!live.behavior.reduced){
       overSince??=live.time
       if(live.time-overSince>1.08&&live.scoot(pointerX()))over=false
     }else overSince=null

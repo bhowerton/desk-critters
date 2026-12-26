@@ -243,9 +243,10 @@ function popup(id){
   const pet=pets.get(id)
   // Hold on to the menu while it's open so it can't be garbage collected.
   petPopup=petMenu(id)
+  // Stop the pet from stepping out from under its own menu. Windows can
+  // refuse to open one, so wait until it actually appears.
+  petPopup.on('menu-will-show',()=>pet.command('menu',true))
   petPopup.on('menu-will-close',()=>pet.command('menu',false))
-  // Stop the pet from stepping out from under its own menu.
-  pet.command('menu',true)
   // A Mac tray menu always opens in the menu bar. On Windows the tray opens
   // a menu at the pointer and dismisses it reliably over a window that can't take focus.
   if(mac)petPopup.popup({window:pet.win})
