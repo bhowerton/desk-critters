@@ -34,7 +34,7 @@ When a curious dog gets too close, Clementine may swat a few times. The dog usua
 
 Open **Activities → More activities** to throw a tennis ball, chase a laser dot, start a round of zoomies or introduce two pets on the same display. Try **Molly → A family of quail**, **Dutch → Steal a sock** or **Blue Boy → Cardboard box**. In Studio, choose **More** under any pet or group.
 
-Under **Settings → Behavior**, choose the pace for everyone or customize one pet. Sounds and bathroom breaks start turned off. Pets take care of themselves, even when you leave them alone.
+Under **Settings → Behavior**, choose the pace for everyone or customize one pet. Sounds and bathroom breaks start turned off. Pets take care of themselves, even when you leave them alone. Over a few visits, each one learns where you like to scratch and leans that way when your hand comes over.
 
 The first time you open the desktop app, choose your pets and their size. All seven are selected at **Small** to start. Click a portrait to switch that pet on or off, then confirm your choices. Pets stay along the bottom of the screen by default. Choose **Settings → Movement → Roam freely** to let them explore the rest of the desktop.
 

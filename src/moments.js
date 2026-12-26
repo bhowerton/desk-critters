@@ -134,6 +134,35 @@ export function affection(p,{amount,side,chest,motion,nudge,aim=0},t) {
   p.lookY+=.094*nudge
 }
 
+// A quieter version of the same lean, with open eyes. It says where the
+// scratch should go before a hand arrives.
+export function offerSpot(p,zone,amount) {
+  if(!zone||amount<.001)return
+  const side=zone==='left'?-1:zone==='right'?1:0
+  if(side){
+    p.roll-=side*17*amount
+    p.headYaw+=side*7*amount
+    p.neckYaw+=side*8*amount
+    p.shoulder.z+=side*1.2*amount
+    p.neckLift-=2.4*amount
+    p[side<0?'earL':'earR']+=17*amount
+  }else if(zone==='chest'){
+    p.neckLift+=11*amount
+    p.headPitch+=21*amount
+    p.shoulder.x+=2.6*amount
+  }else if(zone==='back'){
+    p.shoulder.y-=3*amount
+    p.neckLift-=17*amount
+    p.headPitch-=5*amount
+    p.roll+=9*amount
+  }else{
+    p.neckLift-=15*amount
+    p.headPitch-=17*amount
+    p.roll+=5*amount
+  }
+  p.brow+=.5*amount
+}
+
 function care(p,t) {
   const ear=hold(t,.47,1.03,2.46,3.38)
   const chest=hold(t,3.03,3.82,5.16,5.68)

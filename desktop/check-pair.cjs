@@ -250,6 +250,36 @@ async function checkBehavior(controls,pet,options,{walks,askWalk,hide,show,menu,
   assert.ok(await hidden())
   console.log('Per-pet behavior, opt-in bathroom activity and click cleanup passed')
 
+  // A real Shift-stroke adds to what the pet has learned, and Settings can clear it.
+  options.affection[pet.id]={left:5}
+  const spot=await pet.edgeBounds('desktop-touch')
+  const top=pet.win.getBounds().y-pet.active.y
+  const x=Math.round((spot.left+spot.right)/2),y=Math.round(spot.top*.4+spot.bottom*.6-top)
+  const stroke=(type,dx=0)=>view.sendInputEvent({type,x:x+dx,y,button:'left',clickCount:1,
+    modifiers:type==='mouseMove'?['shift','leftButtonDown']:['shift']})
+  stroke('mouseDown')
+  for(let n=0;n<8;n++){
+    await delay(130)
+    stroke('mouseMove',n%2*4)
+  }
+  stroke('mouseUp')
+  await wait(()=>options.affection[pet.id].left!==5)
+  const panel=(await controls.open('settings')).webContents
+  await click(panel,'#habits summary')
+  await panel.executeJavaScript(`{
+    const scope=document.getElementById('scope')
+    scope.value=${JSON.stringify(pet.id)}
+    scope.dispatchEvent(new Event('change'))
+  }`)
+  await delay(200)
+  assert.ok((await panel.executeJavaScript('document.getElementById("spot").textContent')).endsWith('behind the left ear'))
+  await panel.executeJavaScript('document.getElementById("affection").scrollIntoView()')
+  await capture(panel,'behavior-affection')
+  await click(panel,'#forget')
+  await wait(()=>!options.affection[pet.id])
+  controls.close()
+  console.log('Learning a favorite spot and forgetting it passed')
+
   // The timer moves only once a pet has agreed to go.
   const scheduled=breakAt()
   while(breakAt()===scheduled){

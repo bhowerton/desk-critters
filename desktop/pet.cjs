@@ -491,6 +491,9 @@ function create(){
   ipcMain.on('walk-reply',(event,choice)=>{
     if(mine(event)&&!hidden)host.walkReply(choice)
   })
+  ipcMain.on('touched',(event,zone)=>{
+    if(mine(event))host.touched(id,zone)
+  })
   ipcMain.on('took-break',event=>{
     if(mine(event))host.tookBreak(id)
   })

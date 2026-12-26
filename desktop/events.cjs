@@ -4,6 +4,7 @@ const {spawn}=require('node:child_process')
 const {createInterface}=require('node:readline')
 const {selection,isDog,ids,spotKey}=require('./roster.cjs')
 const {behavior,overrides}=require('./behavior.cjs')
+const {savedAffection}=require('./affection.cjs')
 
 function savedSpot(spot){
   if(!Number.isInteger(spot?.display)||![spot.x,spot.lift].every(n=>Number.isFinite(n)&&n>=0&&n<=1))return null
@@ -17,6 +18,7 @@ function preferences(raw={}) {
   return {
     dogs:selection(p.dogs),
     behavior:behavior(p.behavior),individual:overrides(p.individual),
+    affection:savedAffection(p.affection),
     size:[1.08,1.5,2.05].includes(p.size)?p.size:1.08,
     bottomOnly:p.bottomOnly!==false,
     travel:p.travel!==false,

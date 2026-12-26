@@ -29,6 +29,8 @@ Choose **Not Now** to try the pets first. You can install later from **About Des
 | Choose **Hide for an hour** in the paw menu | The pets step out for a call or presentation and come back on their own. Choose **Show** to bring them back sooner. |
 | Choose **Hide** in the paw menu | The pets disappear until you choose **Show**. Use **Quit Desk Critters** to close the app. |
 
+Each pet remembers where you scratch it most. After about three visits to the same spot, a slow approach gets a tilted ear, a raised chin or a lowered head. A quick pass is ignored. Visits count when they're at least 45 seconds apart, and a pet can change its mind if you do. To see a pet's favorite spot or start over, open **Settings → Behavior**, choose the pet under **Apply to** and click **Forget**.
+
 Open **Settings → Pets on screen**. Click any name to show or hide that pet. A check mark means the pet is visible. **Show all** and **Hide all** change the whole group. Your selection is saved, even when it's empty. If everyone is hidden, open the paw menu and choose **Show all pets** or pick individual pets in Settings.
 
 On upgrade, **Both** keeps Stella and Molly together. The old **All three** menu option includes every pet. If you saved individual choices, add Dutch or any other pet under **Settings → Pets on screen**. Choose a name at the top of **Activities** to interact with that pet.
@@ -133,7 +135,7 @@ Each pet checks the transparent pixels of its own canvas so clicks can reach the
 
 Update checks request a small release file from GitHub. **Install when idle** also checks the public release date with GitHub’s API. GitHub and its download hosts receive ordinary web request data such as your IP address. The updater sends no pet selections, activity, settings, filenames or account identifier. It downloads only the installer for your platform. Choose **Off** to stop background checks.
 
-Desk Critters stores your pet selection, size, placement, options and last reminder date in a local file. A separate update receipt beside it holds the old and new versions, time and release notes so the app can confirm the upgrade on restart.
+Desk Critters stores your pet selection, size, placement, options, last reminder date and a running tally of each pet's scratching spots in a local file. The tally stays on your computer. A separate update receipt beside it holds the old and new versions, time and release notes so the app can confirm the upgrade on restart.
 
 | System | Preferences file |
 | --- | --- |

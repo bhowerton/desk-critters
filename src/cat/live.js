@@ -280,6 +280,25 @@ export class Cat extends Companion {
       p.tail.at(-1).z+=3.4*reach*sin(10*swipe)
     }
   }
+  leanIn(p,amount){
+    const zone=this.favoriteSpot
+    if(!zone||amount<.001)return
+    const side=zone==='left'?-1:zone==='right'?1:0
+    if(side){
+      p.roll-=side*19*amount
+      p.head.z+=side*1.6*amount
+      p[side<0?'earL':'earR']+=12*amount
+    }else if(zone==='chest'){
+      p.head.y+=1.2*amount
+      p.headPitch+=26*amount
+    }else{
+      // Dip and push forward, the way a cat asks for a head rub.
+      p.head.add(V(1.7*amount,-1.9*amount,0))
+      p.headPitch-=(zone==='back'?8:21)*amount
+      p.roll+=7*amount
+    }
+    p.tail.at(-1).y+=1.2*amount
+  }
   animate(dt,width,now){
     this.time+=dt
     this.sinceTouch+=dt
@@ -305,6 +324,7 @@ export class Cat extends Companion {
     p.breath=idle.breath
     this.look(p,dt,moving,idle)
     this.respond(p,dt,moving)
+    this.leanIn(p,this.offer*(1-moving)*(1-this.affection))
     styleCat(p,this.id,t,this.style(moving,Math.max(this.seat,this.loaf)))
     if(this.exit){
       const w=smooth(.54,0,t-this.exitTime)

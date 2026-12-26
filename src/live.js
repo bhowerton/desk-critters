@@ -2,7 +2,7 @@ import { V, tau, clamp, mix, rad, smooth, peak } from './math.js'
 import { restPose } from './body.js'
 import { atWorld, blinkAt, dogStrideLength, frame, settle, stride } from './gait.js'
 import { clips, sample } from './clips.js'
-import { affection, wag } from './moments.js'
+import { affection, offerSpot, wag } from './moments.js'
 import { Carry, blendPose } from './carry.js'
 import { airScent, fieldPass, point } from './field.js'
 import { playEnd, playPose } from './play.js'
@@ -119,6 +119,11 @@ export class Companion {
     this.chest=0
     this.nudgeAt=-Infinity
     this.greeting=-Infinity
+    // Where this person usually scratches, as learned over several visits.
+    this.favoriteSpot=null
+    this.touches={}
+    this.lastVisit=-Infinity
+    this.offer=this.offerUntil=this.offerAfter=this.handSpeed=0
     this.dodgeUntil=0
     this.chaseAfter=roll(32,51)
     this.chaseUntil=0
@@ -162,6 +167,7 @@ export class Companion {
   get restInterval(){return this.quiet?22:(this.walkSoon?4.5:this.morning?6:this.sleepy?14:9)*this.habits.rest/activityRate(this.behavior)}
   // Typing counts as company. It keeps the pets from dozing off without
   // prompting the extra play and attention that pointer movement does.
+  get offering(){return this.time<this.offerUntil}
   get alone(){return Math.min(this.sinceTouch,this.time-this.lastInput)}
   get napDelay(){return napRate(this.behavior)*this.napFactor*(1+Math.min(0,this.routine.energy-.36))}
   style(moving,sitting){
@@ -354,6 +360,7 @@ export class Companion {
       this.lastInput=this.time
     }
     if(!nearest||this.behavior.follow==='off')return
+    if(prev&&interactive)this.noticeHand(x,y,prev)
     if(this.behavior.follow==='less'&&prev&&this.time-prev.at<.8)return
     if(interactive&&prev&&!this.quiet&&!this.behavior.reduced&&this.behavior.follow==='normal'&&this.free&&this.time>this.chaseAfter){
       const dx=x-prev.x,dt=this.time-prev.at
@@ -370,6 +377,41 @@ export class Companion {
       this.chaseUntil=0
     }
     this.pointer={x,y,at:this.time,until:this.time+this.attention}
+  }
+  // Lean toward an unhurried hand. A quick pass is usually on its way to
+  // something else, so let it go by.
+  noticeHand(x,y,prev){
+    const here=this.root.origin.x
+    const gap=abs(x-here)
+    const speed=Math.hypot(x-prev.x,y-prev.y)/Math.max(.02,this.time-prev.at)
+    this.handSpeed=mix(this.handSpeed,speed,.4)
+    const reach=96*this.scale
+    if(gap>reach*1.5||y<-12||y>135){
+      this.offerUntil=0
+      return
+    }
+    if(this.handSpeed>520){
+      this.offerUntil=0
+      this.offerAfter=Math.max(this.offerAfter,this.time+1.6)
+      return
+    }
+    const closer=gap<abs(prev.x-here)||gap<40
+    if(!this.favoriteSpot||!this.free||this.offering||this.time<this.offerAfter||
+      gap>reach||!closer||this.handSpeed>270)return
+    this.offerUntil=this.time+this.random(3.4,4.8)
+    this.offerAfter=this.offerUntil+this.random(9,22)
+  }
+  updateOffer(dt){
+    if(this.hand)this.touches[this.touchZone]=(this.touches[this.touchZone]??0)+dt
+    if(this.offering&&!this.free)this.offerUntil=0
+    this.offer=damp(this.offer,Number(this.offering),this.offering?3.4:4.6,dt)
+  }
+  // One proper scratch counts once. Coming back a minute later is a new visit.
+  countVisit(){
+    const [zone,seconds]=Object.entries(this.touches).sort((a,b)=>b[1]-a[1])[0]??[]
+    if(!(seconds>=.6)||this.time-this.lastVisit<45)return
+    this.lastVisit=this.time
+    this.onTouch?.(zone)
   }
   acknowledge(){
     this.welcomeBack=false
@@ -404,6 +446,7 @@ export class Companion {
     if(!this.hand){
       this.pet(zone)
       this.touchedAt=this.time
+      this.touches={}
     }
     this.hand=true
     this.touchZone=zone
@@ -416,6 +459,7 @@ export class Companion {
   release(){
     if(!this.hand)return
     this.hand=false
+    this.countVisit()
     this.visit=this.time+(this.time-this.touchedAt<.28?1.19:.46)
     this.nudgeAt=this.visit+.62
     this.rest(this.root.origin.z<-1?this.random(2.9,4.1):undefined)
@@ -675,6 +719,7 @@ export class Companion {
 
   update(dt,width,now=this.time+dt) {
     this.routine.update(this,dt)
+    this.updateOffer(dt)
     if(!this.sleep||!this.autoNap||this.quiet||this.wake)this.wakeAt=null
     else if(this.wakeAt!=null&&this.time>=this.wakeAt)this.wake=true
     const base=this.animate(dt,width,now)
@@ -908,6 +953,7 @@ export class Companion {
     p.brow=.51*tilt
     p.blink=blinkAt(t,idle.blink)
     this.respond(p,dt,moving,sitting)
+    offerSpot(p,this.favoriteSpot,this.offer*(1-moving)*(1-this.affection))
     if(this.lady){
       const sway=moving*(active?.trot?11:7)
       const attention=this.quiet?0:interest*(idle.wag+.34*idle.listen)

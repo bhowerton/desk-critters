@@ -4,6 +4,7 @@ const fs=require('node:fs')
 const {tmpdir}=require('node:os')
 const {preferences,loadPreferences,timeOfDay}=require('./events.cjs')
 const {Walks}=require('./walk.cjs')
+const {zones,remember,favorite}=require('./affection.cjs')
 const {productName,appId,release}=require('./package.json')
 const {createUpdates}=require('./updates.cjs')
 const {releases}=require('./update-feed.cjs')
@@ -67,7 +68,7 @@ function tick(){
   const {walkHour,windows,quiet,passThrough}=options
   for(const pet of pets.values())if(pet.visible){
     pet.command('clock',{hour:smoke?12:timeOfDay(date),walkHour,windows:windows&&!options.bottomOnly,quiet,passThrough,
-      behavior:forPet(options,pet.id)})
+      behavior:forPet(options,pet.id),favorite:favorite(options.affection[pet.id])})
   }
   // Schedule only one break across the household, including on multi-display setups.
   if(!quiet&&!smoke&&now()>=bathroomAfter){
@@ -91,6 +92,15 @@ function tick(){
 }
 function tookBreak(id){
   bathroomAfter=now()+(forPet(options,id).bathroom==='rare'?3600:900)*(.7+Math.random()*.6)
+}
+
+// Only the running tally for each spot is kept, not when or how long.
+function touched(id,zone){
+  if(!zones.includes(zone))return
+  options.affection[id]=remember(options.affection[id],zone)
+  save()
+  tick()
+  controls.sync()
 }
 
 function askWalk(pet,again){
@@ -186,7 +196,7 @@ function syncPets(){
   for(const id of roster()){
     if(!pets.has(id)){
       pets.set(id,createPet(id,{smoke,options,areas,controls,save,menu,fail,refreshDisplays,updateAreas,
-        setMovement,initialSpot,ready,report,interact,popup,petMenu,walkReply,tookBreak}))
+        setMovement,initialSpot,ready,report,interact,popup,petMenu,walkReply,tookBreak,touched}))
     }
   }
   pair.enable(now(),roster())
@@ -285,6 +295,15 @@ function changeSetting(key,value){
       target[field]=choice
     }
     stopPlay()
+    save()
+    tick()
+    controls.sync()
+    return
+  }
+  if(key==='forget'){
+    if(value==='')options.affection={}
+    else if(ids.includes(value))delete options.affection[value]
+    else return
     save()
     tick()
     controls.sync()
@@ -531,7 +550,7 @@ async function create(){
   })
   controls=createControls({
     smoke,changeSetting,perform,onClose:()=>choosing?app.quit():updates.active(),
-    state:()=>({options,focus,names,settings,activities:activities(),catIds:ids.filter(isCat),update:updates.status,
+    state:()=>({options,focus,favorites:Object.fromEntries(ids.map(id=>[id,favorite(options.affection[id])])),names,settings,activities:activities(),catIds:ids.filter(isCat),update:updates.status,
       installation:installation?.status(),display:current()?.active.id,
       displays:areas.map(({id,label,primary})=>({id,label,primary}))})
   })

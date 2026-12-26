@@ -56,6 +56,7 @@ function init(bridge) {
     walk.style.left=clamp(area.width/2+scale*x,half,Math.max(half,area.width-half))+'px'
     walk.style.bottom=Math.min(innerHeight-40,104*scale)+'px'
   }
+  live.onTouch=zone=>bridge.touched(zone)
   live.onMess=state=>{
     const b=live.behavior
     if(b.visible)mess={x:state.extra.position.x-(cat?14*live.scale:0),created:live.time,display:area.id}
@@ -281,6 +282,7 @@ function init(bridge) {
       live.quiet=data.quiet
       live.windows=data.windows&&!bottomOnly
       live.configure(data.behavior)
+      live.favoriteSpot=data.favorite
       if(live.quiet||!live.behavior.sound)sound?.pause()
       passThrough=data.passThrough
       live.autoStare=!passThrough&&live.behavior.follow!=='off'&&!live.behavior.reduced
@@ -381,7 +383,7 @@ function init(bridge) {
       gl.readPixels(px,py,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel)
       over=pixel[3]>212
     }
-    if(over&&!dragging&&!menuOpen&&live.free&&!live.quiet&&!live.behavior.reduced){
+    if(over&&!dragging&&!menuOpen&&!live.offering&&live.free&&!live.quiet&&!live.behavior.reduced){
       overSince??=live.time
       if(live.time-overSince>1.08&&live.scoot(pointerX()))over=false
     }else overSince=null

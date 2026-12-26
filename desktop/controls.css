@@ -98,6 +98,9 @@ details[open] summary { margin-bottom:9px }
 #behavior .override { color:var(--accent) }
 #behavior select { max-width:50% }
 #inherit { color:var(--accent); margin:10px 0 }
+#affection { border-top:1px solid var(--line) }
+#forget { color:light-dark(#0663cd,#81bbff); font-size:12px }
+#forget:hover { text-decoration:underline }
 select,input[type=time] { background:var(--bg); border:1px solid var(--line); padding:4px 6px; border-radius:6px; max-width:213px }
 input[type=time] { margin-left:auto; font-variant-numeric:tabular-nums }
 input[type=time]::-webkit-calendar-picker-indicator { display:none }

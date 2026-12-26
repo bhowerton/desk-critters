@@ -6,6 +6,7 @@
 - Right-click a pet to open a short menu right beside it. Each pet has three favorites, and Surprise me picks something new.
 - Choose Hide for an hour before a call or presentation. The pets come back on their own.
 - Walk reminders wait for you if you're away or the screen is locked. Choose Let's go! for a happy spin and a greeting when you return, or 10 more minutes to be asked once more.
+- Pets learn where you scratch them most. After a few visits they lean that way when your pointer comes over slowly. Settings → Behavior shows each pet's favorite spot and lets you start over.
 - Bathroom breaks, if you've turned them on, no longer get skipped when a pet is busy.
 
 ## 0.12.0

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import events from '../desktop/events.cjs'
 import behavior from '../desktop/behavior.cjs'
 import walk from '../desktop/walk.cjs'
+import affection from '../desktop/affection.cjs'
 import { Companion } from '../src/live.js'
 import { Cat } from '../src/cat/live.js'
 
@@ -41,6 +42,78 @@ test('each pet menu offers three favorites that respect the settings, plus a fre
     }
     assert.equal(quickChoices(id,normal,true).length,3)
   }
+})
+
+test('a favorite spot takes a few visits, can change, and survives reloading',()=>{
+  const {remember,favorite}=affection
+  let scores
+  const visit=(zone,times)=>{for(let n=0;n<times;n++)scores=remember(scores,zone)}
+  visit('left',2)
+  assert.equal(favorite(scores),null)
+  visit('left',1)
+  assert.equal(favorite(scores),'left')
+  assert.deepEqual(events.preferences({affection:{stella:scores}}).affection,{stella:scores})
+  visit('left',60)
+  assert.deepEqual(events.preferences({affection:{stella:scores}}).affection,{stella:scores})
+  visit('chest',12)
+  assert.equal(favorite(scores),'chest')
+  // An even split isn't a favorite.
+  let mixed
+  for(let n=0;n<20;n++)mixed=remember(mixed,n%2?'left':'right')
+  assert.equal(favorite(mixed),null)
+  const odd=events.preferences({affection:{stella:{left:'9',tail:4,head:-1},ghost:{left:3}}})
+  assert.deepEqual(odd.affection,{})
+})
+
+test('pets offer a favorite spot to a slow hand and let a quick pass go by',()=>{
+  for(const make of [()=>new Companion('stella',38),()=>new Companion('dutch',38),()=>new Cat('clio',38)]){
+    const settle=spot=>{
+      const p=make()
+      p.favoriteSpot=spot
+      p.nextWalk=p.sitAt=p.nextTrick=p.nextPoint=p.routine.next=Infinity
+      for(let n=0;n<60;n++)p.update(1/30,900)
+      return p
+    }
+    // Bring the pointer in from the side at a steady speed.
+    const approach=(p,speed)=>{
+      let most=0,x=p.root.origin.x+190
+      for(let n=0;n<75;n++){
+        if(x>p.root.origin.x+20)p.watch(x-=speed/30,60)
+        p.update(1/30,900)
+        most=Math.max(most,p.offer)
+      }
+      return most
+    }
+    const plain=settle(null)
+    assert.equal(approach(plain,110),0)
+    const left=settle('left'),right=settle('right')
+    assert.ok(approach(left,110)>.8)
+    assert.ok(approach(right,110)>.8)
+    assert.ok(left.lastFrame.pose.roll>right.lastFrame.pose.roll+12)
+    assert.ok(approach(settle('left'),1400)<.05)
+    // The lean gives way to a real scratch.
+    left.stroke('left',.5)
+    for(let n=0;n<45;n++)left.update(1/30,900)
+    assert.ok(!left.offering&&left.offer<.05&&left.affection>.9)
+  }
+})
+
+test('one long scratch counts as one visit and a tap does not count',()=>{
+  const p=new Companion('stella',38),visits=[]
+  p.onTouch=zone=>visits.push(zone)
+  const scratch=(seconds,zone)=>{
+    p.stroke(zone,.4)
+    for(let n=0;n<seconds*30;n++)p.update(1/30,900)
+    p.release()
+  }
+  scratch(.2,'left')
+  assert.deepEqual(visits,[])
+  scratch(2,'left')
+  scratch(2,'left')
+  assert.deepEqual(visits,['left'])
+  for(let n=0;n<46*30;n++)p.update(1/30,900)
+  scratch(1,'chest')
+  assert.deepEqual(visits,['left','chest'])
 })
 
 test('typing keeps the pets awake and only a real break earns a welcome',()=>{

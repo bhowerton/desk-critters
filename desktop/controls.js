@@ -175,6 +175,7 @@ const titles={activity:'Activity level',zoomies:'Zoomies',social:'Spontaneous so
   toys:'Toys and props',surprises:'Rare surprises',follow:'Follow cursor',sleep:'Sleep frequency',
   sound:'Sound effects',reduced:'Reduced motion',bathroom:'Bathroom breaks',cleanup:'Cleanup',
   delay:'Clean up after',visible:'Show poop',litter:'Cat litter box'}
+const spots={left:'behind the left ear',right:'behind the right ear',head:'on the head',chest:'on the chest',back:'along the back'}
 let lastCatalog,options
 function showActivities(activities){
   const key=JSON.stringify(activities)
@@ -214,10 +215,17 @@ function behaviorForm(settings,names){
     $('behavior').append(row)
   }
   $('scope').onchange=syncBehavior
+  $('forget').onclick=()=>controls.change('forget',$('scope').value)
   $('inherit').onclick=()=>controls.change('behavior',{id:$('scope').value,field:'reset'})
 }
 function syncBehavior(){
   const id=$('scope').value
+  const {affection,favorites,names}=options
+  const known=Object.values(favorites).filter(Boolean).length
+  $('affection').hidden=id?!affection[id]:!Object.keys(affection).length
+  $('spot').textContent=id?
+    favorites[id]?names[id]+' loves a scratch '+spots[favorites[id]]:names[id]+' is still choosing a favorite spot':
+    known?known+(known===1?' pet has':' pets have')+' a favorite spot':'Your pets are still choosing favorite spots'
   const b={...options.behavior,...options.individual[id]}
   $('inherit').hidden=!options.individual[id]
   for(const input of all('[data-field]')){
@@ -230,10 +238,10 @@ function syncBehavior(){
     input.parentElement.classList.toggle('override',Object.hasOwn(options.individual[id]??{},field))
   }
 }
-controls.onState(({options:o,focus,names,catIds,displays,display,update,installation,settings,activities},page)=>{
+controls.onState(({options:o,focus,favorites,names,catIds,displays,display,update,installation,settings,activities},page)=>{
   if(page)show(page)
   if(!$('welcome').hidden)return welcome(names,o)
-  options={...o,cats:catIds}
+  options={...o,cats:catIds,favorites,names}
   if(!$('behavior').childElementCount)behaviorForm(settings,names)
   syncBehavior()
   showActivities(activities)
