@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.13.0
 
 - Pets stay awake while you type, even when the mouse is still. They save their welcome back for when you've actually been away.
 - Right-click a pet to open a short menu right beside it. Each pet has three favorites, and Surprise me picks something new.
