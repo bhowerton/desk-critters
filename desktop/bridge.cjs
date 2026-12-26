@@ -9,6 +9,8 @@ contextBridge.exposeInMainWorld('desktop',{
   drag:grip=>ipcRenderer.send('drag',grip),
   overDog:(hit,pressed)=>ipcRenderer.send('target',!!hit,!!pressed),
   contextMenu:()=>ipcRenderer.send('menu'),
+  walkReply:choice=>ipcRenderer.send('walk-reply',choice),
+  tookBreak:()=>ipcRenderer.send('took-break'),
   ready:()=>ipcRenderer.send('ready'),
   failed:message=>ipcRenderer.send('failed',String(message).slice(0,260))
 })

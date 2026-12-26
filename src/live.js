@@ -95,6 +95,8 @@ export class Companion {
     this.wish=null
     this.scene=null
     this.sinceTouch=0
+    this.lastInput=0
+    this.absence=0
     this.nextWalk=this.firstWalk=roll(...this.habits.first)
     this.sitAt=Infinity
     this.nextPoint=this.molly?roll(9.3,13.5):Infinity
@@ -158,6 +160,9 @@ export class Companion {
   get walkSoon(){return this.walkHour!=null&&this.hour>=this.walkHour-.32&&this.hour<=this.walkHour+.17}
   get sleepy(){return this.hour>=13&&this.hour<16.5||this.hour<5||this.hour>=21.5}
   get restInterval(){return this.quiet?22:(this.walkSoon?4.5:this.morning?6:this.sleepy?14:9)*this.habits.rest/activityRate(this.behavior)}
+  // Typing counts as company. It keeps the pets from dozing off without
+  // prompting the extra play and attention that pointer movement does.
+  get alone(){return Math.min(this.sinceTouch,this.time-this.lastInput)}
   get napDelay(){return napRate(this.behavior)*this.napFactor*(1+Math.min(0,this.routine.energy-.36))}
   style(moving,sitting){
     const m=this.motion
@@ -315,14 +320,22 @@ export class Companion {
     this.walkHour=walkHour
     if(this.morning&&!wasMorning&&this.habits.stretch)this.stretchAt=this.time+this.random(...this.habits.stretch)
   }
+  // The desktop reports how long the whole system has been idle. Keep the
+  // length of a real break until the pointer returns, even if typing comes first.
+  present(idle){
+    const at=this.time-Math.max(0,idle)
+    if(at<=this.lastInput)return
+    this.absence=Math.max(this.absence,at-this.lastInput)
+    this.lastInput=at
+  }
   watch(x,y,interactive=true){
     const prev=this.pointer
-    const away=this.sinceTouch
+    const away=Math.min(this.sinceTouch,Math.max(this.absence,this.time-this.lastInput))
     const gap=x-this.root.origin.x
     const nearest=this.territory?this.territory.others.every(pos=>abs(gap)<=abs(x-pos)):
       !this.neighbor||abs(gap)<=abs(x-this.neighbor.x)
     if(this.sleep>0&&!this.wake&&interactive&&!this.quiet){
-      if(nearest&&this.sinceTouch>80&&this.behavior.follow!=='off'&&!this.behavior.reduced&&this.autoNap){
+      if(nearest&&away>80&&this.behavior.follow!=='off'&&!this.behavior.reduced&&this.autoNap){
         this.call(x)
         this.routine.excitement=clamp(away/300)
         if(away>240)this.welcomeBack=true
@@ -336,7 +349,10 @@ export class Companion {
     }
     // Desk activity keeps the household awake, but only the nearest pet
     // follows it. Everyone else can finish a look at their own pace.
-    if(interactive)this.sinceTouch=0
+    if(interactive){
+      this.sinceTouch=this.absence=0
+      this.lastInput=this.time
+    }
     if(!nearest||this.behavior.follow==='off')return
     if(this.behavior.follow==='less'&&prev&&this.time-prev.at<.8)return
     if(interactive&&prev&&!this.quiet&&!this.behavior.reduced&&this.behavior.follow==='normal'&&this.free&&this.time>this.chaseAfter){
@@ -757,7 +773,7 @@ export class Companion {
       return nap
     }
     if(!this.motion&&!this.wish&&!this.hand&&!this.held&&!this.staring){
-      if(this.sinceTouch>((this.sleepy?32:this.morning?69:49)+(this.molly?17:this.lady?-7:0))*this.napDelay) {
+      if(this.alone>((this.sleepy?32:this.morning?69:49)+(this.molly?17:this.lady?-7:0))*this.napDelay) {
         this.wish={action:'nap',automatic:true}
       } else if(this.free&&!this.quiet&&this.behavior.toys&&!this.behavior.reduced&&t>=this.nextPoint){
         this.act('point')

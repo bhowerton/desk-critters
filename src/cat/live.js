@@ -82,7 +82,7 @@ export class Cat extends Companion {
   decide(edge){
     const t=this.time
     if(!this.free)return
-    if(this.sinceTouch>(this.sleepy?28:53)*this.napDelay){
+    if(this.alone>(this.sleepy?28:53)*this.napDelay){
       this.wish={action:'nap',automatic:true}
     }else if(!this.quiet&&t>=this.nextTrick){
       // Vary the order without losing a favorite or doing it twice in a row.

@@ -56,11 +56,15 @@ function timeOfDay(now){
   return now.getHours()+now.getMinutes()/60
 }
 
-function walkDue(p,now){
+// A reminder missed behind a lock screen or a hidden pet waits up to three
+// hours. `since` is when the time was chosen, so picking an earlier time in
+// Settings doesn't bring the leash at once.
+function walkDue(p,now,since=0){
   if(p.walkHour===null||p.quiet||!p.dogs.some(isDog))return
   const date=[now.getFullYear(),now.getMonth()+1,now.getDate()].join('-')
   const elapsed=now.getHours()*60+now.getMinutes()-Math.round(p.walkHour*60)
-  if(elapsed>=0&&elapsed<15&&p.lastWalk!==date)return date
+  if(now-since<(elapsed-15)*60000)return
+  if(elapsed>=0&&elapsed<180&&p.lastWalk!==date)return date
 }
 
 // Request a brief stream of four numbers only during a window gesture.

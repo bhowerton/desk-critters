@@ -38,7 +38,7 @@ if (mac) {
 const files = new Set([
   'package.json', 'app.cjs', 'bridge.cjs', 'check-pair.cjs', 'events.cjs', 'pair.cjs',
   'placement.cjs', 'pet.cjs', 'roster.cjs', 'behavior.cjs', 'index.html', 'overlay.js', 'controls-preload.cjs',
-  'updates.cjs', 'update-feed.cjs', 'install.cjs',
+  'updates.cjs', 'update-feed.cjs', 'install.cjs', 'walk.cjs',
   'controls.cjs', 'controls.css', 'controls.html', 'controls.js', 'brand.png',
   'tag.mp3', 'woof.mp3', 'meow.mp3',
   ...roster.ids.map(id=>id+'.png'),

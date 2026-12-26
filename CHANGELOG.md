@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Pets stay awake while you type, even when the mouse is still. They save their welcome back for when you've actually been away.
+- Right-click a pet to open a short menu right beside it. Each pet has three favorites, and Surprise me picks something new.
+- Choose Hide for an hour before a call or presentation. The pets come back on their own.
+- Walk reminders wait for you if you're away or the screen is locked. Choose Let's go! for a happy spin and a greeting when you return, or 10 more minutes to be asked once more.
+- Bathroom breaks, if you've turned them on, no longer get skipped when a pet is busy.
+
 ## 0.12.0
 
 - Mac users can now install Desk Critters from the first launch prompt. Your pets and settings come with you. If you already have the same or a newer version in Applications, Desk Critters opens that copy.

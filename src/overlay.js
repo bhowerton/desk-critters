@@ -24,8 +24,8 @@ function init(bridge) {
   let paired=false,reportAt=0
   let scale=1.08,width,height,pixels,field=false
   let paused=false,last=0,hit=false,mouse={x:-1,y:-1}
-  let box,points,dragging=false,passThrough=false,overSince=null
-  let edge=null,bounds=null,reminder=false
+  let box,points,dragging=false,passThrough=false,overSince=null,menuOpen=false
+  let edge=null,bounds=null,reminder=null
   let area,areas=[],bottomOnly=true,travel=true,cursorId,previousId
   const firstTrip=({stella:18,molly:48,clementine:67,lady:89,clio:111,blueboy:133,dutch:155})[dog]*live.random(.87,1.13)
   const span=cat?Math.max(196,2*live.edgeMargin):196
@@ -38,6 +38,24 @@ function init(bridge) {
     cleanup.hidden=true
   }
   cleanup.onclick=removeMess
+  // The answer floats over the dog for half a minute. The paw menu and the
+  // dog's own menu keep both choices for longer.
+  const walk=document.getElementById('walk')
+  let ask=null
+  for(const button of walk.children)button.onclick=()=>{
+    ask=null
+    walk.hidden=true
+    bridge.walkReply(button.dataset.reply)
+  }
+  function updateAsk(x){
+    if(ask&&live.time>ask.until)ask=null
+    walk.hidden=!ask||passThrough||!!edge||raised>0||dragging||!!live.carry
+    if(walk.hidden)return
+    walk.lastElementChild.hidden=ask.again
+    const half=walk.offsetWidth/2+8
+    walk.style.left=clamp(area.width/2+scale*x,half,Math.max(half,area.width-half))+'px'
+    walk.style.bottom=Math.min(innerHeight-40,104*scale)+'px'
+  }
   live.onMess=state=>{
     const b=live.behavior
     if(b.visible)mess={x:state.extra.position.x-(cat?14*live.scale:0),created:live.time,display:area.id}
@@ -206,7 +224,13 @@ function init(bridge) {
     },
     pickup(){bridge.drag(grip)}
   })
-  canvas.oncontextmenu=e=>{e.preventDefault();overSince=null;bridge.contextMenu()}
+  canvas.oncontextmenu=e=>{
+    e.preventDefault()
+    // A Control-click also starts a stroke, and the menu swallows its release.
+    release()
+    overSince=null
+    bridge.contextMenu()
+  }
   bridge.onMove((x,y,moved=true,id)=>{
     if(!area)return
     cursorId=id
@@ -217,12 +241,14 @@ function init(bridge) {
   bridge.onCommand(({name,data})=>{
     if(name==='pause'){
       paused=true
+      menuOpen=false
+      ask=null
       toss()
       sound?.pause()
       release()
       setEdge(null)
       accept(false)
-      reminder=false
+      reminder=null
     } else if(name==='pair'){
       paired=data
       reportAt=0
@@ -258,19 +284,28 @@ function init(bridge) {
       if(live.quiet||!live.behavior.sound)sound?.pause()
       passThrough=data.passThrough
       live.autoStare=!passThrough&&live.behavior.follow!=='off'&&!live.behavior.reduced
-      if(live.quiet)reminder=false
+      if(live.quiet)reminder=ask=null
       if((live.quiet||!live.autoStare)&&live.staring&&live.autoAttention){
         live.acknowledge()
         live.nextWalk=live.time+.1
       }
       if(passThrough){toss();release();accept(false)}
-    } else if(name==='window')bounds=data
+    } else if(name==='menu')menuOpen=data
+    else if(name==='present')live.present(data)
+    else if(name==='window')bounds=data
     else if(name==='break'){
-      if(live.free&&!live.quiet&&!mess&&live.behavior.bathroom!=='off'&&live.sinceTouch<26)
+      if(live.free&&!live.quiet&&!mess&&live.behavior.bathroom!=='off'&&live.sinceTouch<26){
         live.wish={action:'potty',spontaneous:true}
+        bridge.tookBreak()
+      }
     }
     else if(Object.hasOwn(catalog.byId,name))live.act(name)
-    else if(name==='walk-time')reminder=true
+    else if(name==='walk-time')reminder=data
+    else if(name==='walk-answered')reminder=ask=null
+    else if(name==='welcome-home'){
+      live.call(pointerX())
+      live.welcomeBack=true
+    }
     else if(name==='come')live.call(pointerX())
     else if(name==='chase')live.chase(pointerX())
     else if(name==='scoot'){
@@ -346,12 +381,16 @@ function init(bridge) {
       gl.readPixels(px,py,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel)
       over=pixel[3]>212
     }
-    if(over&&!dragging&&live.free&&!live.quiet&&!live.behavior.reduced){
+    if(over&&!dragging&&!menuOpen&&live.free&&!live.quiet&&!live.behavior.reduced){
       overSince??=live.time
       if(live.time-overSince>1.08&&live.scoot(pointerX()))over=false
     }else overSince=null
-    const rect=!cleanup.hidden&&cleanup.getBoundingClientRect()
-    accept(!!throwing||over||rect&&mouse.x>=rect.left&&mouse.x<=rect.right&&mouse.y>=rect.top&&mouse.y<=rect.bottom)
+    const button=[cleanup,walk].some(item=>{
+      if(item.hidden)return false
+      const rect=item.getBoundingClientRect()
+      return mouse.x>=rect.left&&mouse.x<=rect.right&&mouse.y>=rect.top&&mouse.y<=rect.bottom
+    })
+    accept(!!throwing||over||button)
   }
   const draw=now=>{
     const idle=live.sleep>7.55&&!live.wake
@@ -364,7 +403,8 @@ function init(bridge) {
       last=now
       if(reminder&&!dragging&&!live.carry&&!live.scene&&!live.wish&&!live.match){
         live.act('leash')
-        reminder=false
+        ask={again:reminder.again,until:live.time+30}
+        reminder=null
       }
       const depth=live.root.origin.z
       const state=live.update(dt,area.width/scale,Date.now()/1000)
@@ -392,6 +432,7 @@ function init(bridge) {
       setEdge(cue?.clock>=0&&cue.clock<=cue.duration?cue.name:state.ledge&&live.windows?state.ledge.action:null)
       updateMess()
       const x=state.root.origin.x
+      updateAsk(x)
       stage.draw(state,{x,y:64,z:state.root.origin.z,height:158,width:span,elevation:pitch})
       points=targets(stage,state.pose,width,height)
       box=placement(state)

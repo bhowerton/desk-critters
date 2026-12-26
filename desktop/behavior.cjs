@@ -57,4 +57,33 @@ function choices(id,b=behavior(),bottomOnly=false){
     return true
   })
 }
-module.exports={settings,behavior,overrides,forPet,catalog,byId,choices,lively}
+// Pets choose these most often on their own, and their menus offer them first.
+const favorites={
+  stella:['patrol','herd','lookdown','cursortug','beg'],
+  molly:['track','butterfly','frisbee','fetch','dig'],
+  lady:['beg','blanket','itch','focus','shake'],
+  dutch:['sock','fetch','toybed','tug','shake'],
+  clementine:['push','ambush','paper','tailspin','laser'],
+  clio:['hunt','birdwatch','moth','bag','box'],
+  blueboy:['box','supervise','ball','sprawl','drink']
+}
+const signature={
+  stella:{id:'stare',title:'The stare'},molly:{id:'point',title:'Find a bird'},
+  lady:{id:'belly',title:'Belly rub'},dutch:{id:'grin',title:'Big grin'},
+  clementine:{id:'pounce',title:'Pounce on yarn'},clio:{id:'loaf',title:'Loaf and watch'},
+  blueboy:{id:'lounge',title:'Lounge'}
+}
+// Three choices keep the menu short. Later favorites fill in for any
+// that the current settings rule out.
+function quickChoices(id,b,bottomOnly){
+  const allowed=choices(id,b,bottomOnly)
+  return [signature[id],...favorites[id].map(key=>allowed.find(c=>c.id===key)).filter(Boolean)].slice(0,3)
+}
+// Surprises skip the choices already in the menu, the previous surprise
+// and bathroom breaks, which should only happen on purpose or on schedule.
+function surprise(id,b,bottomOnly,last,random=Math.random){
+  const skip=['potty',last,...quickChoices(id,b,bottomOnly).map(c=>c.id)]
+  const pool=choices(id,b,bottomOnly).filter(c=>!skip.includes(c.id))
+  return pool[Math.floor(random()*pool.length)]?.id
+}
+module.exports={settings,behavior,overrides,forPet,catalog,byId,choices,lively,favorites,quickChoices,surprise}

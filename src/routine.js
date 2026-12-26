@@ -2,15 +2,7 @@ import catalog from '../desktop/behavior.cjs'
 import { clamp } from './math.js'
 import { randomFor } from './rhythm.js'
 
-const favorites={
-  stella:['patrol','herd','lookdown','cursortug','beg'],
-  molly:['track','butterfly','frisbee','fetch','dig'],
-  lady:['beg','blanket','itch','focus','shake'],
-  dutch:['sock','fetch','toybed','tug','shake'],
-  clementine:['push','ambush','paper','tailspin','laser'],
-  clio:['hunt','birdwatch','moth','bag','box'],
-  blueboy:['box','supervise','ball','sprawl','drink']
-}
+const {favorites}=catalog
 export const activityRate=b=>b.reduced?.55:b.activity==='low'?.6:b.activity==='high'?1.65:1
 export const napRate=b=>b.sleep==='more'?.65:b.sleep==='less'?1.65:1
 const rare=(group,id)=>group==='Surprises'||['stick','destroy','howl'].includes(id)

@@ -10,8 +10,16 @@
   #cleanup::before,#cleanup::after { content:''; position:absolute; border-radius:60% 60% 46% 48%; background:linear-gradient(#b87a4d,#743c25); box-shadow:0 1px 2px #4b281657 }
   #cleanup::before { inset:11px 1px 1px }
   #cleanup::after { inset:4px 5px 8px 6px; transform:rotate(-9deg) }
+  #walk { position:absolute; display:flex; gap:5px; transform:translateX(-50%); font:600 12px system-ui,sans-serif; white-space:nowrap }
+  #walk[hidden],#walk [hidden] { display:none }
+  #walk button { font:inherit; border:0; border-radius:14px; padding:6px 12px; cursor:pointer; color:#222329; background:#fff; box-shadow:0 1px 5px #0005 }
+  #walk button:first-child { color:#fff; background:#c2362c }
 </style>
 <canvas></canvas>
 <button id="cleanup" hidden aria-label="Clean up" title="Click to clean up"></button>
+<div id="walk" role="group" aria-label="Time for a walk?" hidden>
+  <button data-reply="go">Let’s go!</button>
+  <button data-reply="later">10 more minutes</button>
+</div>
 <script src="overlay.js"></script>
 </html>

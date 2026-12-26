@@ -38,7 +38,7 @@ Under **Settings → Behavior**, choose the pace for everyone or customize one p
 
 The first time you open the desktop app, choose your pets and their size. All seven are selected at **Small** to start. Click a portrait to switch that pet on or off, then confirm your choices. Pets stay along the bottom of the screen by default. Choose **Settings → Movement → Roam freely** to let them explore the rest of the desktop.
 
-Find the **paw** in the Mac menu bar or Windows notification area. Open **Settings** to change the size or show and hide pets. Right-click a pet and choose **Activities**. **Quiet mode** pauses surprises and reminders. **Click through pets** lets you work underneath them.
+Find the **paw** in the Mac menu bar or Windows notification area. Open **Settings** to change the size or show and hide pets. Right-click a pet for a short menu of its favorites. **Quiet mode** pauses surprises and reminders. **Click through pets** lets you work underneath them.
 
 In Studio, choose **All → Family portrait** to see everyone together. In **Cats → Play together**, Blue Boy reaches for the yarn as Clementine and Clio pass it back and forth. For a quieter moment, try **Blue Boy → More → Lounge** or **Clio → More → Loaf and watch**.
 
@@ -46,7 +46,7 @@ See the [desktop and Studio guide](docs/GUIDE.md) for gestures, keyboard shortcu
 
 ## Privacy
 
-The pets work offline without an account. Desktop update checks contact GitHub. Studio runs entirely offline. The app uses pointer position, local time, display layout and lock state. During window play a small helper reports the front window's rectangle. [Details and settings locations](docs/GUIDE.md#privacy-and-settings)
+The pets work offline without an account. Desktop update checks contact GitHub. Studio runs entirely offline. The app uses pointer position, local time, display layout, lock state and the time since your last keyboard or mouse input, but not what you type. During window play a small helper reports the front window's rectangle. [Details and settings locations](docs/GUIDE.md#privacy-and-settings)
 
 ## Build from source
 

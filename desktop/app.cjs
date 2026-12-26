@@ -2,14 +2,15 @@ const {app,Menu,Tray,nativeImage,screen,powerMonitor,dialog,shell}=require('elec
 const {join}=require('node:path')
 const fs=require('node:fs')
 const {tmpdir}=require('node:os')
-const {preferences,loadPreferences,timeOfDay,walkDue}=require('./events.cjs')
+const {preferences,loadPreferences,timeOfDay}=require('./events.cjs')
+const {Walks}=require('./walk.cjs')
 const {productName,appId,release}=require('./package.json')
 const {createUpdates}=require('./updates.cjs')
 const {releases}=require('./update-feed.cjs')
 const {createControls}=require('./controls.cjs')
 const {createPet}=require('./pet.cjs')
 const {Pair,socialChoices,socialActions}=require('./pair.cjs')
-const {choices,behavior,settings,forPet}=require('./behavior.cjs')
+const {choices,behavior,settings,forPet,quickChoices,surprise}=require('./behavior.cjs')
 const {ids,names,lineup,isCat,isDog,label,spotKey}=require('./roster.cjs')
 
 app.setName(productName)
@@ -36,10 +37,11 @@ let choosing=saved===null
 const roster=()=>options.dogs
 const pets=new Map(),views=new Map(),areas=[]
 let focus=roster()[0]
-let tray,controls,clock,updates
+let tray,controls,clock,desk,updates,petPopup,lastSurprise
 let hidden=false,locked=false,started=false,playRequested=false
 const now=()=>Date.now()/1000
-let bathroomAfter=now()+300
+let bathroomAfter=now()+300,backAt=null
+const walks=new Walks()
 const pair=new Pair((id,name,data)=>pets.get(id)?.command(name,data))
 const selected=id=>roster().includes(id)
 const dogs=()=>roster().filter(isDog)
@@ -71,18 +73,63 @@ function tick(){
   if(!quiet&&!smoke&&now()>=bathroomAfter){
     const ready=roster().filter(id=>pets.get(id)?.visible&&forPet(options,id).bathroom!=='off')
     const id=ready[Math.floor(Math.random()*ready.length)]
-    if(id){
-      pets.get(id).command('break')
-      bathroomAfter=now()+(forPet(options,id).bathroom==='rare'?3600:900)*(.7+Math.random()*.6)
-    }
+    // A busy pet ignores this. Keep asking until one accepts.
+    if(id)pets.get(id).command('break')
   }
-  const day=!smoke&&walkDue(options,date)
+  if(smoke)return
+  if(walks.expire(+date))menu()
+  const due=walks.due(options,date)
   const walker=isDog(focus)?current():pets.get(dogs()[0])
-  if(day&&walker?.visible){
-    options.lastWalk=day
-    save()
-    walker.command('walk-time')
+  // Wait for someone to be at the desk before bringing the leash.
+  if(due&&walker?.visible&&powerMonitor.getSystemIdleTime()<300){
+    if(due.day){
+      options.lastWalk=due.day
+      save()
+    }
+    askWalk(walker,due.again)
   }
+}
+function tookBreak(id){
+  bathroomAfter=now()+(forPet(options,id).bathroom==='rare'?3600:900)*(.7+Math.random()*.6)
+}
+
+function askWalk(pet,again){
+  walks.ask(pet.id,Date.now(),again)
+  pet.command('walk-time',{again})
+  menu()
+}
+function walkReply(choice){
+  const id=walks.asked?.id
+  if(!id||!['go','later'].includes(choice))return
+  updates.active()
+  walks.reply(choice,Date.now())
+  const pet=pets.get(id)
+  pet.command('walk-answered')
+  if(choice==='go'&&selected(id)){
+    stopPlay()
+    focus=id
+    pet.command('outside')
+  }
+  menu()
+}
+function greetWalker(id){
+  const pet=pets.get(id)
+  if(options.quiet||!pet?.visible)return false
+  pet.command('welcome-home')
+  return true
+}
+
+// Only the number of seconds since any input reaches the pets, never the
+// keys themselves. Check often enough that steady typing can't look like a break.
+function noticeInput(){
+  if(locked)return
+  // Compare clock times so a nap for the computer still counts.
+  if(hidden&&backAt&&Date.now()>=backAt)show()
+  if(hidden)return
+  const idle=powerMonitor.getSystemIdleTime()
+  const walker=walks.returned(idle,Date.now())
+  if(walker)greetWalker(walker)
+  for(const pet of pets.values())if(pet.visible)pet.command('present',idle)
 }
 
 function stopPlay(){
@@ -139,7 +186,7 @@ function syncPets(){
   for(const id of roster()){
     if(!pets.has(id)){
       pets.set(id,createPet(id,{smoke,options,areas,controls,save,menu,fail,refreshDisplays,updateAreas,
-        setMovement,initialSpot,ready,report,interact,popup}))
+        setMovement,initialSpot,ready,report,interact,popup,petMenu,walkReply,tookBreak}))
     }
   }
   pair.enable(now(),roster())
@@ -153,12 +200,14 @@ function syncPets(){
 }
 function show(){
   hidden=false
+  backAt=null
   syncPets()
 }
-function hide(){
+function hide(minutes){
   stopPlay()
   controls.close()
   hidden=true
+  backAt=minutes?Date.now()+minutes*60000:null
   for(const pet of pets.values())pet.hide()
   menu()
 }
@@ -180,7 +229,17 @@ function popup(id){
   updates.active()
   focus=id
   controls.sync()
-  tray?.popUpContextMenu()
+  if(!tray)return
+  const pet=pets.get(id)
+  // Hold on to the menu while it's open so it can't be garbage collected.
+  petPopup=petMenu(id)
+  petPopup.on('menu-will-close',()=>pet.command('menu',false))
+  // Stop the pet from stepping out from under its own menu.
+  pet.command('menu',true)
+  // A Mac tray menu always opens in the menu bar. On Windows the tray opens
+  // a menu at the pointer and dismisses it reliably over a window that can't take focus.
+  if(mac)petPopup.popup({window:pet.win})
+  else tray.popUpContextMenu(petPopup)
 }
 
 function setRoster(next,added){
@@ -201,6 +260,7 @@ function changeSetting(key,value){
     options.size=size
     focus=dogs[0]
     choosing=false
+    walks.reset(Date.now())
     if(!save()&&!smoke)dialog.showMessageBoxSync({
       type:'warning',message:'Couldn’t save your choices',
       detail:'They’ll apply for this session. You may be asked again next time.'
@@ -263,6 +323,7 @@ function changeSetting(key,value){
   if(key==='bottomOnly')return setMovement(value)
   if(['size','travel','quiet'].includes(key))stopPlay()
   options[key]=value
+  if(key==='walkHour')walks.reset(Date.now())
   save()
   for(const pet of pets.values()){
     if(key==='size')pet.command('size',value)
@@ -345,32 +406,79 @@ function about(){
   controls.open('about')
 }
 
-function menu(){
-  controls?.sync()
+// Opens beside the pet. Everything about the app itself stays in one submenu.
+function petMenu(id){
+  const act=action=>()=>{
+    if(!selected(id)||!pets.has(id))return
+    focus=id
+    perform(action)
+  }
+  const habits=[forPet(options,id),options.bottomOnly||!options.windows]
+  const list=Menu.buildFromTemplate([
+    {label:names[id],enabled:false},
+    ...walkItems(id),
+    {label:'Come here',click:act('come')},
+    {label:isCat(id)?'Curl up':'Take a nap',click:act('nap')},
+    {type:'separator'},
+    ...quickChoices(id,...habits).map(c=>({label:c.title,click:act(c.id)})),
+    {id:'surprise',label:'Surprise me',click:()=>{
+      lastSurprise=surprise(id,...habits,lastSurprise)
+      act(lastSurprise)()
+    }},
+    {type:'separator'},
+    {label:'More activities…',click:()=>controls.open('activities')},
+    {label:productName,submenu:appItems()}
+  ])
+  list.on('menu-will-close',updates.active)
+  return list
+}
+
+function walkItems(id=walks.asked?.id){
+  const {asked}=walks
+  if(!asked||asked.id!==id||!selected(id))return []
+  return [
+    {label:'Walk with '+names[id]+': let’s go!',click:()=>walkReply('go')},
+    ...(asked.again?[]:[{label:'Walk with '+names[id]+': 10 more minutes',click:()=>walkReply('later')}]),
+    {type:'separator'}
+  ]
+}
+const groupName=()=>roster().length===ids.length?'all pets':roster().length>2?'pets':label(roster())
+function appItems(){
   const {available,updated,phase,release}=updates.status
   const updateLabel=phase==='ready'?'Restart to update…':
     phase==='downloading'||phase==='verifying'||phase==='installing'?'Updating Desk Critters…':
     available?(release?'Update to v':'Version ')+available+'…':
     updated?'Updated to v'+updated+' · What changed…':'Check for updates…'
-  const name=roster().length===ids.length?'all pets':roster().length>2?'pets':label(roster())
   const empty=!roster().length
-  const list=Menu.buildFromTemplate([
-    ...(empty?[{label:'Show all pets',click:()=>setRoster([...ids])}]:hidden?[{label:'Show '+name,click:show}]:[
-      {label:'Come here',click:()=>perform('come')},
-      {label:'Activities…',click:()=>controls.open('activities')},
-      {type:'separator'},
-      {id:'bottom',label:'Stay at the bottom',type:'checkbox',checked:options.bottomOnly,
-        click:item=>setMovement(item.checked)}
-    ]),
+  return [
+    ...(hidden||empty?[]:[{id:'bottom',label:'Stay at the bottom',type:'checkbox',checked:options.bottomOnly,
+      click:item=>setMovement(item.checked)}]),
     {label:'Settings…',click:()=>controls.open('settings')},
     {type:'separator'},
-    ...(hidden||empty?[]:[{label:'Hide '+name,click:hide}]),
+    ...(hidden||empty?[]:[{label:'Hide for an hour',click:()=>hide(60)},{label:'Hide '+groupName(),click:()=>hide()}]),
     {label:'About '+productName+'…',click:about},
     {label:updateLabel,click:()=>{
       about()
       if(!available&&!updated&&!smoke)updates.check()
     }},
     {label:'Quit '+productName,click:()=>app.quit()}
+  ]
+}
+
+function menu(){
+  controls?.sync()
+  const empty=!roster().length
+  const list=Menu.buildFromTemplate([
+    ...(empty?[{label:'Show all pets',click:()=>setRoster([...ids])}]:hidden?[
+      {label:'Show '+groupName(),click:show},
+      ...(backAt?[{label:'Back at '+new Date(backAt).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}),enabled:false}]:[])
+    ]:[
+      ...walkItems(),
+      {label:'Come here',click:()=>perform('come')},
+      {label:'Activities…',click:()=>controls.open('activities')},
+      {type:'separator'}
+    ]),
+    ...appItems()
   ])
   list.on('menu-will-close',updates.active)
   tray?.setToolTip(productName+' · '+(empty?'No pets on screen':label(roster())))
@@ -397,7 +505,8 @@ function ready(id){
   if(smoke&&!started){
     started=true
     const check=process.argv.includes('--check-behavior')?
-      ()=>require('./check-pair.cjs').checkBehavior(controls,pet,options):process.argv.includes('--check-pair')?
+      ()=>require('./check-pair.cjs').checkBehavior(controls,pet,options,
+        {walks,askWalk,hide,show,menu,breakAt:()=>bathroomAfter}):process.argv.includes('--check-pair')?
       ()=>require('./check-pair.cjs').checkPair({controls,pets,pair,options,changeSetting}):pet.check
     setTimeout(()=>check().catch(e=>fail(e.stack)),900)
   }
@@ -409,6 +518,7 @@ function createTray(){
   tray=new Tray(icon)
   if(!mac)tray.on('click',()=>tray.popUpContextMenu())
   clock=setInterval(tick,15000)
+  desk=setInterval(noticeInput,5000)
   menu()
 }
 async function create(){
@@ -446,6 +556,7 @@ function startDesktop(){
   powerMonitor.on('lock-screen',()=>{
     stopPlay()
     locked=true
+    walks.leave()
     for(const pet of pets.values())pet.hide()
   })
   powerMonitor.on('unlock-screen',()=>{
@@ -453,7 +564,8 @@ function startDesktop(){
     locked=false
     if(!hidden){
       show()
-      if(!options.quiet)current()?.command('come')
+      const walker=walks.returned(0,Date.now())
+      if(!(walker&&greetWalker(walker))&&!options.quiet)current()?.command('come')
     }
   })
 }
@@ -474,6 +586,7 @@ else {
   app.on('before-quit',()=>{
     updates?.stop()
     clearInterval(clock)
+    clearInterval(desk)
     for(const pet of pets.values())pet.dispose()
   })
   app.whenReady().then(async()=>{

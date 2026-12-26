@@ -24,8 +24,9 @@ Choose **Not Now** to try the pets first. You can install later from **About Des
 | Flick the pointer past a cat’s paws | The cat may bat at it, even while sitting between the dogs. |
 | Hold Shift and drag | Give a longer scratch without picking up your pet. Release to see a nudge toward the pointer. |
 | Drag a pet | Your pet tucks in all four paws, swings with the movement and settles where you let go. |
-| Right-click a pet | Open the paw menu with that pet selected for individual activities. |
+| Right-click a pet | Open a short menu beside your pet with **Come here**, a nap, three favorites and **Surprise me**. **More activities** opens the full list. The **Desk Critters** submenu has Settings, Hide and Quit. |
 | Choose **Come here** | Call the selected pet over, even during a nap. |
+| Choose **Hide for an hour** in the paw menu | The pets step out for a call or presentation and come back on their own. Choose **Show** to bring them back sooner. |
 | Choose **Hide** in the paw menu | The pets disappear until you choose **Show**. Use **Quit Desk Critters** to close the app. |
 
 Open **Settings → Pets on screen**. Click any name to show or hide that pet. A check mark means the pet is visible. **Show all** and **Hide all** change the whole group. Your selection is saved, even when it's empty. If everyone is hidden, open the paw menu and choose **Show all pets** or pick individual pets in Settings.
@@ -48,7 +49,7 @@ If a dog comes close on the same display, Clementine may swat two or three times
 
 ## More activities
 
-Right-click a pet and open **Activities → More activities**. Choose the pet at the top of the panel. The list changes with the pet, the space available and your settings. Open the heading again to return to the usual controls.
+Right-click a pet, choose **More activities…** and open **More activities** in the panel. Choose the pet at the top of the panel. The list changes with the pet, the space available and your settings. Open the heading again to return to the usual controls.
 
 | Try | What to watch for |
 |---|---|
@@ -86,9 +87,11 @@ Pets respond to recent activity, company and time of day. A sprint uses energy, 
 
 ## Daily routines
 
-Each pet has a different pace, favorite gestures and resting habits. When you return after a break, the nearest pet notices first. The others wake from automatic naps in their own time.
+Each pet has a different pace, favorite gestures and resting habits. When you return after a break, the nearest pet notices first. The others wake from automatic naps in their own time. Typing counts as being at your desk, so the pets stay up while you write even if the mouse doesn't move.
 
-Set **Walk reminder** to a local time or switch it off. The default is 6 PM. Once a day, if the app is visible and active during the first 15 minutes after that time, one of the dogs brings you a red leash. The reminder pauses when no dogs are on screen.
+Set **Walk reminder** to a local time or switch it off. The default is 6 PM. Once a day, one of the dogs brings you a red leash. If you're away, the screen is locked or the pets are hidden, the leash waits up to three hours for you. The reminder pauses when no dogs are on screen.
+
+Two buttons appear over the dog. **Let's go!** earns a happy spin, and the same dog greets you when you get back. **10 more minutes** brings the leash back once. You can also answer from the paw menu or by right-clicking the dog during the next half hour. Ignoring it is fine too. The app doesn't record whether you went.
 
 **Quiet mode** pauses reminders and spontaneous activities. You can still select activities manually. Try **Take a nap**, **Stretch and yawn** or **Sweet dreams**.
 
@@ -126,7 +129,7 @@ Choose **More** for extra scenes. With a group selected you can preview social a
 
 ## Privacy and settings
 
-Each pet checks the transparent pixels of its own canvas so clicks can reach the app underneath. Desk Critters uses the pointer position, display work areas, local time and screen lock state. During a window gesture, a short-lived native helper returns four numbers describing the front window. The animation receives no window titles or desktop screenshots.
+Each pet checks the transparent pixels of its own canvas so clicks can reach the app underneath. Desk Critters uses the pointer position, display work areas, local time, screen lock state and the number of seconds since your last keyboard or mouse input. It never sees which keys you press. During a window gesture, a short-lived native helper returns four numbers describing the front window. The animation receives no window titles or desktop screenshots.
 
 Update checks request a small release file from GitHub. **Install when idle** also checks the public release date with GitHub’s API. GitHub and its download hosts receive ordinary web request data such as your IP address. The updater sends no pet selections, activity, settings, filenames or account identifier. It downloads only the installer for your platform. Choose **Off** to stop background checks.
 

@@ -218,7 +218,7 @@ async function checkPair({controls,pets,pair,options,changeSetting}){
   app.exit(0)
 }
 
-async function checkBehavior(controls,pet,options){
+async function checkBehavior(controls,pet,options,{walks,askWalk,hide,show,menu,breakAt}){
   const ui=(await controls.open('settings')).webContents
   await click(ui,'#habits summary')
   async function pick(selector,value){
@@ -249,6 +249,33 @@ async function checkBehavior(controls,pet,options){
   await click(view,'#cleanup')
   assert.ok(await hidden())
   console.log('Per-pet behavior, opt-in bathroom activity and click cleanup passed')
+
+  // The timer moves only once a pet has agreed to go.
+  const scheduled=breakAt()
+  while(breakAt()===scheduled){
+    view.send('move',300+Math.random()*9,40,true,pet.active.id)
+    pet.command('break')
+    await delay(400)
+  }
+  const labels=()=>menu().items.map(item=>item.label)
+  const asking=()=>view.executeJavaScript('!document.getElementById("walk").hidden')
+  askWalk(pet,false)
+  while(!await asking())await delay(120)
+  assert.ok(labels().some(text=>text.endsWith('10 more minutes')))
+  await pet.edgeBounds('desktop-walk')
+  await click(view,'[data-reply=later]')
+  await wait(()=>walks.snoozed)
+  assert.ok(!await asking()&&!labels().some(text=>text.startsWith('Walk with')))
+  askWalk(pet,true)
+  while(!await asking())await delay(120)
+  assert.ok(await view.executeJavaScript('document.querySelector("[data-reply=later]").hidden'))
+  await click(view,'[data-reply=go]')
+  await wait(()=>walks.out?.id===pet.id)
+  hide(60)
+  assert.ok(!pet.visible&&labels().some(text=>text.startsWith('Back at')))
+  show()
+  assert.ok(pet.visible&&!labels().some(text=>text.startsWith('Back at')))
+  console.log('Deferred bathroom breaks, walk replies and hiding for an hour passed')
   app.exit(0)
 }
 

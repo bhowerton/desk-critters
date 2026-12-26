@@ -270,6 +270,14 @@ async function checkDrag(x,y){
 }
 
 async function checkControls(){
+  const quick=host.petMenu(id)
+  const labels=quick.items.map(item=>item.label)
+  if(!labels.includes('Come here')||!labels.includes('The stare')||labels.length!==11)
+    throw Error('Unexpected pet menu: '+labels.join(', '))
+  if(!quick.items.at(-1).submenu.items.some(item=>item.label.startsWith('Quit')))
+    throw Error('The pet menu lost its app commands')
+  quick.items.find(item=>item.label==='Come here').click()
+  console.log('Pet menu:',labels.filter(Boolean).join(', '))
   const panel=await controls.open('settings')
   const ui=panel.webContents
   async function inspect(name){
@@ -428,6 +436,8 @@ async function check() {
   app.exit(0)
 }
 
+// During quit, one pet's last message can arrive after another's window closes.
+const mine=event=>!win.isDestroyed()&&event.sender===win.webContents
 function create(){
   win=new BrowserWindow({
     show:false,frame:false,transparent:true,backgroundColor:'#00000000',
@@ -447,7 +457,7 @@ function create(){
   })
   win.webContents.session.setPermissionRequestHandler((_contents,_permission,reply)=>reply(false))
   ipcMain.on('ready',event=>{
-    if(event.sender!==win.webContents||ready)return
+    if(!mine(event)||ready)return
     ready=true
     command('size',options.size)
     const saved=options[spotKey]
@@ -457,31 +467,37 @@ function create(){
     host.ready(id)
   })
   ipcMain.on('target',(event,over,pressed)=>{
-    if(event.sender!==win.webContents||hidden)return
+    if(!mine(event)||hidden)return
     if(pressed&&!grabbed)host.interact(id)
     hit=over
     grabbed=pressed
     ignoreClicks(options.passThrough||!hit||hidden)
   })
   ipcMain.on('drag',(event,value)=>{
-    if(event.sender===win.webContents)drag(value)
+    if(mine(event))drag(value)
   })
   ipcMain.on('edge',(event,kind)=>{
-    if(event.sender===win.webContents&&!hidden&&!grip&&!options.bottomOnly)
+    if(mine(event)&&!hidden&&!grip&&!options.bottomOnly)
       watchEdge(['peek','chin','windowwalk','focus','ambush'].includes(kind)?kind:null)
   })
   ipcMain.on('position',(event,id,amount)=>{
-    if(event.sender!==win.webContents||edge||hidden||grip||!Number.isFinite(amount))return
+    if(!mine(event)||edge||hidden||grip||!Number.isFinite(amount))return
     const area=areas.find(a=>a.id===id)
     if(area&&(options.travel||id===active.id))place(area,amount)
   })
   ipcMain.on('menu',event=>{
-    if(event.sender===win.webContents&&!hidden)host.popup(id)
+    if(mine(event)&&!hidden)host.popup(id)
+  })
+  ipcMain.on('walk-reply',(event,choice)=>{
+    if(mine(event)&&!hidden)host.walkReply(choice)
+  })
+  ipcMain.on('took-break',event=>{
+    if(mine(event))host.tookBreak(id)
   })
   ipcMain.on('dog-status',(event,view)=>{
-    if(event.sender===win.webContents&&!hidden)host.report(id,view)
+    if(mine(event)&&!hidden)host.report(id,view)
   })
-  ipcMain.on('failed',(event,text)=>{if(event.sender===win.webContents)fail(text)})
+  ipcMain.on('failed',(event,text)=>{if(mine(event))fail(text)})
   const query=smoke?{dog:id,seed:'38'}:{dog:id}
   win.loadFile(join(__dirname,'index.html'),{query}).catch(e=>fail(e.message))
 }
