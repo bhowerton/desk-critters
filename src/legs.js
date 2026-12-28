@@ -2,6 +2,7 @@ import { V, Joint, rad, angles, rotated, toward, between, unit, clamp, smooth } 
 import { color, shade, jointsAt } from './sculpt.js'
 import { stocking, breeches, ladyPaw } from './lady.js'
 import { cuffs } from './dutch.js'
+import { feathers, fringe } from './ziggy.js'
 
 const black=color(0x1b1a20), buff=color(0xe6ab76), white=color(0xf9edde)
 
@@ -35,20 +36,21 @@ export function segmentRotation(a,b,yaw){
 }
 
 function paw(mesh,joint,front,s,id) {
-  const molly=id==='molly',lady=id==='lady',dutch=id==='dutch'
-  const width=(front?1:.95)*(dutch?1.17:1)
+  const molly=id==='molly',lady=id==='lady',dutch=id==='dutch',ziggy=id==='ziggy'
+  const width=(front?1:.95)*(dutch||ziggy?1.17:1)
   const style={joint,color:molly?color(0x9a9a9a):white,finish:molly?-1:0,fur:.28,comb:V(1,-1),density:11}
   if(lady)Object.assign(style,{color:p=>ladyPaw(p,front,s),fur:.72,comb:V(1,-.75),density:17})
   if(dutch)Object.assign(style,cuffs,{fur:1.27,comb:V(1,-1),density:10})
+  if(ziggy)Object.assign(style,feathers,{fur:2,comb:V(1,-.9)})
   mesh.oval(V(.76,.09,0),V(dutch?4.1:3.51,dutch?3.23:2.68,2.99*width),style,angles(0,-14))
-  mesh.oval(V(-.13,-1.94,0),V(2.03,.66,2.22),{joint,color:color(dutch?0x261e22:0x563f40)})
+  mesh.oval(V(-.13,-1.94,0),V(2.03,.66,2.22),{joint,color:color(dutch||ziggy?0x261e22:0x563f40)})
   for(const k of [-1.5,-.5,.5,1.5]){
     const outer=Math.abs(k)>1
     const x=outer?2.73:3.69, z=k*1.47*width
     const pad=V(x,outer?-.93:-.8,z)
     const q=angles(k*6.4,-15)
     mesh.oval(pad,V(outer?1.97:2.19,outer?1.64:1.81,1.06),style,q)
-    mesh.oval(V(x,-2.17,z),V(1.18,.43,.81),{joint,color:color(dutch?0x241e23:0x463234)},q)
+    mesh.oval(V(x,-2.17,z),V(1.18,.43,.81),{joint,color:color(dutch||ziggy?0x241e23:0x463234)},q)
     mesh.oval(V(x+1.86,-1.79,z*1.09),V(.72,.34,.31),{joint,color:color(0x4a3831),finish:2},angles(k*5,-39))
   }
 }
@@ -72,7 +74,7 @@ const hind=[
 ]
 
 export function makeLeg(mesh,palette,{front,s},id) {
-  const molly=id==='molly',lady=id==='lady',dutch=id==='dutch'
+  const molly=id==='molly',lady=id==='lady',dutch=id==='dutch',ziggy=id==='ziggy'
   const profile=front?fore:hind
   const l1=front?14.65:18.35,l2=front?35.95:38.15,l3=front?41.75:51.65
   const upper=new Joint(palette), lower=new Joint(palette,V(0,-l1))
@@ -93,7 +95,7 @@ export function makeLeg(mesh,palette,{front,s},id) {
   // Turn the longitudinal sweep so +X in the profile points down the limb.
   const sections=profile.map(([d,h,w,x,z])=>{
     // The doodle clip leaves his ankles nearly as full as his forearms.
-    const cuff=dutch?smooth(3,l2-2,d)*smooth(l3+1.3,l3-1,d):0
+    const cuff=dutch||ziggy?smooth(3,l2-2,d)*smooth(l3+1.3,l3-1,d):0
     return [d,x,h+1.24*cuff,w+1.41*cuff,0,s*z]
   })
   mesh.loft(sections,{
@@ -102,14 +104,17 @@ export function makeLeg(mesh,palette,{front,s},id) {
     finish:molly?-2:0,weights:p=>jointsAt(chain,-p.y),
     fur:lady?p=>.49+smooth(l2,11,-p.y)*(.76+1.21*smooth(0,-3,p.x)):
       molly?.29:p=>.42+.79*smooth(l2,0,-p.y),comb:V(-.28,-1),density:10.3,
-    ...dutch&&cuffs
+    ...dutch&&cuffs,
+    ...ziggy&&feathers
   },p=>V(p.y*(molly?.91:1),-p.x,p.z*(molly?.94:1)))
   // Preserve the volume of the hamstrings through a deep stifle bend.
   if(thigh)mesh.oval(V(),lady?V(8.16,13.42,5.08):V(8.72,13.68,5.51),{
     joint:thigh,sides:40,rows:32,density:11,fur:lady?p=>.55+1.65*smooth(-2.6,.1,s*p.z):molly?.4:1.23,comb:V(-.6,-1),
     finish:molly?-2:0,color:lady?p=>breeches(p,s):molly?V(220):p=>shade(black,buff,smooth(6,12,-p.y*.74-s*p.z-p.x*.46)*.72),
-    ...dutch&&cuffs
+    ...dutch&&cuffs,
+    ...ziggy&&feathers
   })
+  if(ziggy)fringe(mesh,chain,front,s,l3)
   paw(mesh,pawBone,front,s,id)
 
   return function moveLeg(root,goal) {

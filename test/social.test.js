@@ -4,11 +4,14 @@ import { StudioDogs } from '../src/studio.js'
 import { previewSocial,socialPose } from '../src/social.js'
 import pairing from '../desktop/pair.cjs'
 import roster from '../desktop/roster.cjs'
+import { headFrame } from '../src/body.js'
+import { atWorld } from '../src/gait.js'
+import { V, rotated } from '../src/math.js'
 
 test('social scenes keep both the gaze and feet finite through shared gestures',()=>{
   for(const [action,duration] of Object.entries(pairing.socialDurations)){
     for(const t of [0,duration/2,duration]){
-      const states=previewSocial(action,t,{},roster.lineup)
+      const states=previewSocial(action,t,{},roster.ids)
       assert.ok(states.length>=2,action)
       for(const {id,pose,root} of states){
         const points=[root.origin,pose.shoulder,...pose.legs.map(g=>g.foot)]
@@ -54,4 +57,24 @@ test('a spontaneous group sprint respects individual settings and keeps the two 
     if(right-left<width*.35)ran=true
   }
   assert.ok(ran)
+})
+
+test('Ziggy and a much larger dog can both reach the tug rope',()=>{
+  const mouth=(id,{pose,root})=>{
+    const {p,q}=headFrame(pose)
+    return atWorld(root,p.add(rotated(V(14,-6),q)).multiplyScalar(roster.dogScale(id)))
+  }
+  for(const peer of ['dutch','stella'])for(const ids of [['ziggy',peer],[peer,'ziggy']]){
+    const views=Object.fromEntries(ids.map((id,i)=>[id,{x:i?60:-60,width:900,display:1}]))
+    const marks=pairing.socialMarks(ids,views,'tugPair',ids[0])
+    for(let t=1.5;t<5.5;t+=.25){
+      const [a,b]=ids.map(id=>socialPose(id,marks[id],t))
+      const rope=a.extra.position,left=mouth(ids[0],a),right=mouth(ids[1],b)
+      assert.ok(left.x<rope.x&&right.x>rope.x,'the rope should hang between them')
+      for(const jaw of [left,right]){
+        assert.ok(Math.abs(jaw.x-rope.x)<21,'the rope is out of reach')
+        assert.ok(Math.abs(jaw.y-rope.y)<9,'the rope is at the wrong height')
+      }
+    }
+  }
 })

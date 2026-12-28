@@ -2,13 +2,14 @@ import { chromium } from 'playwright-core'
 import { strict as assert } from 'node:assert'
 import { mkdir } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
+import roster from '../desktop/roster.cjs'
 
 await mkdir('review',{recursive:true})
 const browser=await chromium.launch({channel:'chrome',headless:true,
   args:process.env.CI?['--enable-unsafe-swiftshader']:['--enable-gpu']})
 try {
   const page=await browser.newPage({viewport:{width:1280,height:800}})
-  // CI draws all seven pets without a GPU, at about a frame a second or slower.
+  // CI draws all eight pets without a GPU, at about a frame a second or slower.
   if(process.env.CI)page.setDefaultTimeout(120000)
   const errors=[]
   page.on('pageerror',e=>errors.push(e.message))
@@ -16,6 +17,8 @@ try {
   const entry=process.argv[2]?pathToFileURL(process.argv[2]):new URL('../index.html',import.meta.url)
   await page.goto(entry.href)
   assert.equal(await page.locator('[data-dog=all]').getAttribute('aria-pressed'),'true')
+  const listed=await page.locator('#dogs button').evaluateAll(all=>all.map(b=>b.dataset.dog))
+  assert.deepEqual(listed,[...roster.ids,'dogs','cats','all'])
   await page.getByRole('button',{name:'Stella',exact:true}).click()
   const stable=()=>page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))))
   const capture=async name=>{
@@ -95,6 +98,11 @@ try {
   await page.locator('[data-scene=grin]').click()
   await page.locator('#timeline').fill('655')
   await capture('portrait-dutch')
+  assert.equal(await page.locator('[data-scene=tilt]').isVisible(),false)
+  await page.getByRole('button',{name:'Ziggy',exact:true}).click()
+  await page.locator('[data-scene=tilt]').click()
+  await page.locator('#timeline').fill('394')
+  await capture('portrait-ziggy')
   await page.setViewportSize({width:1120,height:720})
   await page.getByRole('button',{name:'Cats',exact:true}).click()
   await page.locator('[data-scene=play]').click()

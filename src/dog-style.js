@@ -92,6 +92,26 @@ export function styleDog(p,id,t,{moving=0,sitting=0,affection=0,quiet,tracking,t
     p.headPitch+=4*touch
     p.hip.z+=(1-sitting)*touch*2.6*sin(10*t)
     p.open=Math.max(p.open,.6*touch)
+  }else if(id==='ziggy'){
+    // His ears search separately, then his head tips toward whichever
+    // one found something. A quick trot sets the long fringe bouncing.
+    const u=t%7.1
+    const left=idle*hold(u,1.33,1.52,2.67,2.94),right=idle*hold(u,3.71,3.88,4.86,5.13)
+    const tilt=idle*(hold(u,1.61,1.97,2.72,3.09)-hold(u,3.97,4.32,4.94,5.33))
+    p.earL+=24*left-7*right+step*7*sin(2*k-1.21)
+    p.earR+=24*right-7*left+step*7*sin(2*k-1.56)
+    p.roll+=17*tilt+1.7*side
+    p.headYaw-=6*tilt
+    p.brow+=.81*Math.abs(tilt)
+    p.neckLift+=5*step+3*Math.abs(tilt)
+    p.shoulder.y+=(trot?1.5:.8)*beat
+    p.hip.y+=.9*step*sin(2*k-1.7)
+    p.headPitch+=1.6*beat
+    p.earSwing=(trot?12:7)*step*sin(2*k-1.44)-5*tilt
+    p.shoulder.z+=1.2*touch
+    p.earR+=9*touch
+    p.earL-=4*touch
+    p.wag+=14*touch*sin(16*t)
   }
 }
 
@@ -100,7 +120,7 @@ export function styleDog(p,id,t,{moving=0,sitting=0,affection=0,quiet,tracking,t
 // the available strip so launch and braking can have shorter strides.
 function gallop(p,id,x,side,distance,u){
   const scale=roster.dogScale(id)
-  const length=id==='molly'?126:id==='stella'?101:112
+  const length=id==='ziggy'?119:id==='molly'?126:id==='stella'?101:112
   const count=Math.max(1.85,distance/(length*scale)+.68)
   const cycles=mix(-.78,count+.78,u)
   const yaw=side===1?0:180
@@ -117,7 +137,7 @@ function gallop(p,id,x,side,distance,u){
   const take=k=>recorded('gallop',.175+.3625*k)
   const track=phase<.62?take(phase):blendMarkers(take(phase),take(phase-1),smooth(.62,1,phase))
   follow(p,track,w)
-  const bound=id==='dutch'?3.8:id==='lady'?2.8:id==='stella'?-.9:1.5
+  const bound=id==='dutch'?3.8:id==='ziggy'?3.3:id==='lady'?2.8:id==='stella'?-.9:1.5
   const lift=sin(tau*(phase-.13))
   p.shoulder.y+=w*(bound*lift-1.25)
   p.hip.y+=w*bound*sin(tau*(phase-.58))
@@ -204,7 +224,7 @@ export function dogZoom(t,id,run=260,side=1){
     const bounce=hold(k,0,.24,1.46,1.7)
     const phase=k*1.74
     const hop=(v)=>bounce*Math.max(0,sin(tau*v))
-    const height=id==='dutch'?14:id==='lady'?7:10
+    const height=id==='dutch'?14:id==='ziggy'?16:id==='lady'?7:10
     p.shoulder.y+=hop(phase)*height-bounce*4
     p.hip.y+=hop(phase-.17)*height*.62-bounce*2
     for(const [i,g] of p.legs.entries()){

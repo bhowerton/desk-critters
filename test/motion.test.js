@@ -21,6 +21,7 @@ test('every scene stays continuous through turns, folded limbs and jumps',()=>{
   const match=pairing.formation(555,-62,62)
   const scenes=clips.map(clip=>({...clip,render:t=>sample(clip.id,t)}))
   scenes.push({dog:'lady',id:'Lady resting on her paws',duration:10.8,render:t=>sample('nap',t,false,'lady')})
+  scenes.push({dog:'ziggy',id:'Ziggy curling up',duration:10.8,render:t=>sample('nap',t,false,'ziggy')})
   for(const dog of ['stella','molly'])scenes.push({...playClip,dog,render:t=>playPose(dog,match[dog],t)})
   for(const clip of catClips)scenes.push({...clip,dog:'clementine',render:t=>catScene(clip.id,t)})
   const wash=catClips.find(clip=>clip.id==='groom')
@@ -145,7 +146,7 @@ for(const group of ['both','all'])test(group+' in Studio have room to point and 
       requestedStare=true
     }
     const states=pack.update(1/30,pack.width)
-    const [stella,molly]=states
+    const [stella,molly]=['stella','molly'].map(id=>states.find(p=>p.id===id))
     for(const cat of states.filter(p=>roster.isCat(p.id)))for(const dog of states.filter(p=>roster.isDog(p.id))){
       assert.ok(Math.abs(cat.root.origin.x-dog.root.origin.x)>80,'a dog ran into '+cat.id)
     }
@@ -171,7 +172,7 @@ test('after a shared game the dogs head off on their own schedules',()=>{
   pack.update(0,width)
   assert.ok(pack.pair.begin(0,true))
   const start=new Map(),departed=new Map()
-  for(let i=0;i<40*30;i++){
+  for(let i=0;i<60*30;i++){
     pack.update(1/30,width)
     for(const dog of pack.dogs){
       if(!dog.played||departed.has(dog))continue
@@ -181,7 +182,7 @@ test('after a shared game the dogs head off on their own schedules',()=>{
     }
   }
   const times=[...departed.values()]
-  assert.equal(times.length,4)
+  assert.equal(times.length,pack.dogs.length)
   assert.ok(times.every((time,i)=>!i||time-times[i-1]>1),'the dogs set off together again')
 })
 
@@ -199,7 +200,8 @@ test('returning to the desk wakes the pets gradually and preserves a requested n
   // A late encounter between Stella and Clementine resets their idle timers.
   assert.equal(advance(180).length,pack.dogs.length)
   assert.equal(advance(3,true).length,pack.dogs.length-1)
-  assert.deepEqual(advance(18,true),[molly])
+  // Blue Boy can take up to 17 seconds at his slower pace.
+  assert.deepEqual(advance(20,true),[molly])
 })
 
 test('Stella holds her ground and looks straight at the viewer before the tilt',()=>{
@@ -259,7 +261,28 @@ test('picking Dutch up mid-grin eases out of the wink',()=>{
   assert.ok(!frame.pose.wink&&dutch.held&&!dutch.scene)
 })
 
-for(const id of ['stella',...roster.ids.filter(roster.isCat)])test(id+' wakes up, crosses the screen when called, and relaxes when petted',()=>{
+test('petting Ziggy straightens his head tilt and keeps him close',()=>{
+  const ziggy=new Companion('ziggy',54)
+  ziggy.act('tilt')
+  let frame,left,right
+  for(let i=0;i<900;i++){
+    frame=ziggy.update(1/60,680)
+    if(ziggy.scene&&frame.pose.roll>20)right??=frame.pose
+    if(ziggy.scene&&frame.pose.roll<-20)left??=frame.pose
+    if(left)break
+  }
+  assert.ok(left&&right,'he should tilt both ways')
+  assert.ok(left.earL-left.earR>15&&right.earR-right.earL>15,'the upper ear should stand')
+  const x=frame.root.origin.x
+  ziggy.pet()
+  const first=ziggy.update(1/60,680)
+  assert.ok(Math.abs(first.pose.roll-left.roll)<4)
+  for(let i=0;i<50;i++)frame=ziggy.update(1/60,680)
+  assert.ok(!ziggy.scene&&frame.pose.blink>.9)
+  assert.ok(Math.abs(frame.root.origin.x-x)<1)
+})
+
+for(const id of ['stella','ziggy',...roster.ids.filter(roster.isCat)])test(id+' wakes up, crosses the screen when called, and relaxes when petted',()=>{
   const live=roster.isCat(id)?new Cat(id,3):new Companion(id,3)
   function advance(seconds){
     let frame

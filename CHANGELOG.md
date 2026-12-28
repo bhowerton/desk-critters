@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Meet Ziggy, a small, shaggy black terrier mix with a brown beard, an underbite and feathery, fringed ears. If you already have a saved selection, add him under Settings → Pets on screen.
+- Choose Activities → Ziggy → Head tilt to see him trot over, sit down and tip his head from side to side. Each ear moves on its own.
+- All five dogs can play together. The bigger ones lower the rope when Ziggy joins a game of tug.
+- In Studio, choose All → Family portrait to see all eight pets.
+- The names on the welcome screen, in Studio and in Settings now follow the order the pets line up in.
+
 ## 0.13.0
 
 - Pets stay awake while you type, even when the mouse is still. They save their welcome back for when you've actually been away.

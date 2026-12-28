@@ -15,7 +15,7 @@ const byId=id=>document.getElementById(id)
 const canvas=document.querySelector('canvas')
 const scene=byId('scene')
 const clock=byId('time')
-const {lineup,names,isCat,dogScale}=roster
+const {ids,names,isCat,dogScale}=roster
 const common=behavior.choices('stella').filter(c=>c.species==='all')
 const controls=[
   ['cadence','Cadence',55,140,100,'%'],
@@ -27,8 +27,8 @@ const controls=[
   ['ear','Ear angle',-18,28,0,'°']
 ]
 const initial=()=>Object.fromEntries(controls.map(([key,,,,value])=>[key,value]))
-const settings=Object.fromEntries(lineup.map(id=>[id,initial()]))
-let selected=lineup[0],solo=false,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
+const settings=Object.fromEntries(ids.map(id=>[id,initial()]))
+let selected=ids[0],solo=false,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
 let elapsed=0,last=0,stage,dirty=true
 const walking=()=>scene.value==='walk'||scene.value==='trot'
 function updateSelection(){
@@ -63,7 +63,7 @@ function gait(id,t,options){
     pose.open=.56
     pose.neckLift-=4.5
     pose.headPitch-=6
-  }
+  }else if(id==='ziggy')pose.tail=11
   for(const {foot} of pose.legs){
     const ground=cat?1.49:2.6
     foot.y=ground+(foot.y-ground)*options.lift/100
@@ -94,7 +94,7 @@ function draw(now){
   if(playing&&last)elapsed=(elapsed+Math.min(100,now-last)*Number(byId('speed').value))%6600
   last=now
   if(playing||dirty){
-    const pets=solo?[selected]:lineup
+    const pets=solo?[selected]:ids
     const states=pets.map((id,i)=>sample(id,(i-(pets.length-1)/2)*165,elapsed/1000))
     stage.draw(states,{x:0,y:42,z:0,width:pets.length*165,height:144,elevation:8})
     clock.value=elapsed
@@ -117,7 +117,7 @@ function init(){
     scene.add(new Option(title,id))
   scene.onchange=()=>{restart();updateSelection()}
   byId('view').onchange=()=>{dirty=true}
-  for(const id of lineup){
+  for(const id of ids){
     const button=document.createElement('button')
     button.textContent=names[id]
     button.value=id

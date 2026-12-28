@@ -7,6 +7,7 @@ import {dreaming, moment, moments} from './moments.js'
 import {fieldClip, point} from './field.js'
 import {bellyClip, bellyRub} from './belly.js'
 import {grinClip, bigGrin} from './grin.js'
+import {tiltClip, headTilt} from './tilt.js'
 import roster from '../desktop/roster.cjs'
 
 const {sin,cos,PI}=Math
@@ -17,7 +18,7 @@ export const clips=[
   {id:'stare',title:'The stare',duration:10.6,dog:'stella'},
   {id:'nap',title:'Afternoon nap',duration:10.8},
   {id:'outside',title:'The outside dance',duration:6},
-  ...moments,fieldClip,bellyClip,grinClip
+  ...moments,fieldClip,bellyClip,grinClip,tiltClip
 ]
 
 function alive(p,t) {
@@ -139,7 +140,7 @@ function nap(p,t,waking,id) {
   const sniff=interest*(1-.17*peak((t-1.65)/.31)-.095*peak((t-2.75)/.25))
   const low=(1-waking)*sniff
   const check=(1-waking)*hold(t,3.53,4.64,5.23,6.34)
-  const period={stella:4.14,molly:3.63,lady:4.74,dutch:4.28}[id]??4.14
+  const period={stella:4.14,molly:3.63,lady:4.74,dutch:4.28,ziggy:3.12}[id]??4.14
   const breath=cos(tau*(t-7.37)/period)
   p.breath=mix(p.breath,breath,fold)
   p.shoulder.y-=6.4*low
@@ -199,6 +200,14 @@ function nap(p,t,waking,id) {
     p.roll+=14*curl
     p.open=.21*curl
     p.pant=breath
+  }else if(id==='ziggy'){
+    // He tucks into a tight ball, but one ear stays on duty.
+    const listen=hold(t%15.7,9.96,10.13,11.21,11.62)*curl
+    p.neckYaw+=6*curl
+    p.earR+=9*curl-31*listen
+    p.earL+=12*curl+11*peak((t%15.7-12.4)/.09)*curl
+    p.blink*=1-.34*listen
+    p.shoulder.y+=.19*fold*breath
   }
 
   // Folded joints need explicit bend planes. A standing pole vector becomes
@@ -342,7 +351,19 @@ function outside(p,t) {
   return f
 }
 
+// The recorded clips and window scenes travel at the original dogs' size.
+// Shorten the path with a small dog so his paws still grip the floor.
+const travels=['welcome','outside','stare','leash']
 export function sample(scene,t,waking=false,id='stella'){
+  const state=take(scene,t,waking,id),scale=roster.dogScale(id)
+  if(scale<1&&travels.includes(scene)){
+    state.root.origin.multiplyScalar(scale)
+    if(state.cue?.origin)state.cue.origin=state.cue.origin.clone().multiplyScalar(scale)
+  }
+  return state
+}
+
+function take(scene,t,waking,id){
   const p=restPose()
   alive(p,t)
   let f
@@ -350,6 +371,7 @@ export function sample(scene,t,waking=false,id='stella'){
     case 'point': return point(t)
     case 'belly': f=bellyRub(p,t); break
     case 'grin': f=bigGrin(p,t); break
+    case 'tilt': f=headTilt(p,t); break
     case 'stare': f=stare(p,t); break
     case 'welcome': f=welcome(p,t); break
     case 'nap':

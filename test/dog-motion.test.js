@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { dogZoom } from '../src/dog-style.js'
 import { atWorld, frame } from '../src/gait.js'
 import { Companion } from '../src/live.js'
+import { sample } from '../src/clips.js'
 import roster from '../desktop/roster.cjs'
 
 test('Dutch trots in diagonal pairs and keeps his paws planted through the stop',()=>{
@@ -28,7 +29,7 @@ test('Dutch trots in diagonal pairs and keeps his paws planted through the stop'
 })
 
 test('galloping dogs have a flight phase, brace through the pivot and stay in bounds',()=>{
-  for(const [id,run,side] of [['stella',0,-1],['lady',104,1],['molly',390,-1],['dutch',200,1]]){
+  for(const [id,run,side] of [['stella',0,-1],['lady',104,1],['molly',390,-1],['dutch',200,1],['ziggy',240,-1]]){
     const scale=roster.dogScale(id)
     let last,flight=false
     for(let i=0;i<=660;i++){
@@ -48,4 +49,29 @@ test('galloping dogs have a flight phase, brace through the pivot and stay in bo
     }
     if(run)assert.ok(flight)
   }
+})
+
+test('a small dog keeps his paws planted on walks and while he brings the leash',()=>{
+  const check=(frames,scale)=>{
+    let last
+    for(const [i,{pose,root}] of frames.entries()){
+      const paws=pose.legs.map(g=>atWorld(root,g.foot.clone().multiplyScalar(scale)))
+      paws.forEach((paw,j)=>{
+        if(last&&Math.max(last[j].y,paw.y)<=2.601*scale)assert.ok(paw.distanceTo(last[j])<.03,'paw slid at '+i)
+      })
+      last=paws
+    }
+  }
+  const ziggy=new Companion('ziggy',92)
+  ziggy.root=frame(-300,0,9)
+  ziggy.seat=-.4
+  ziggy.wish={x:300,trot:true}
+  const walk=[]
+  for(let i=0;i<900&&(!i||ziggy.motion);i++){
+    const {pose,root}=ziggy.update(.01,1200)
+    walk.push({pose,root:frame(root.origin.x,root.origin.z,root.yaw)})
+  }
+  assert.equal(ziggy.root.origin.x,300)
+  check(walk,ziggy.scale)
+  check(Array.from({length:770},(_,i)=>sample('leash',i/100,false,'ziggy')),ziggy.scale)
 })

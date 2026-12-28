@@ -19,17 +19,19 @@ function cycle(phase,trot){
 }
 
 // Alter swing and stance independently of cadence. Lady keeps her pads
-// loaded longer, Molly runs narrow and Dutch picks up his feet.
+// loaded longer, Molly runs narrow, Dutch picks up his feet and Ziggy
+// patters along on quick, light steps.
 const footing={
   stella:{load:-.011,lift:.91,width:.16},
   molly:{load:-.033,lift:1.08,width:-.33},
   lady:{load:.031,lift:.89,width:.92},
-  dutch:{load:-.016,lift:1.27,width:.51}
+  dutch:{load:-.016,lift:1.27,width:.51},
+  ziggy:{load:-.042,lift:1.19,width:-.14}
 }
 // Distance per stride at the same cadence, shared by live travel and Studio.
 export function dogStrideLength(id,trot){
   if(id==='dutch')return trot?1.23:1.08
-  return {molly:1.115,stella:.96,lady:1.04}[id]??1
+  return {molly:1.115,stella:.96,lady:1.04,ziggy:trot?.71:.64}[id]??1
 }
 
 export function stride(p, route, cycles, options={}) {

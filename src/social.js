@@ -167,15 +167,18 @@ function tug(state,mark,t){
   const w=hold(t,.23,1.16,5.58,6.72)
   const pull=w*(4.7*sin(t*4.53)+1.2*sin(t*10))
   const scale=roster.dogScale(id)
+  // Everyone brings the rope down to a small dog's level.
+  const low=[id,mark.peer].some(key=>roster.dogScale(key)<1)
+  const height=low?28:43
   p.shoulder.x+=mark.side*pull/scale
   p.hip.x-=2.1*w
   p.hip.y-=5*w
   p.neckLift=mix(p.neckLift,4,w)
   p.open=.45*w
   p.headPitch=mix(p.headPitch,-4,w)
-  p.shoulder.y+=w*(48/scale-51)
+  p.shoulder.y+=w*((height+5)/scale-51)
   p.wag+=w*18*sin(t*12)
-  if(mark.leader)state.extra={kind:'rope',position:V(mark.center+pull,43,0),scale:hold(t,.51,1.2,5.63,6.36)}
+  if(mark.leader)state.extra={kind:'rope',position:V(mark.center+mark.grip+pull,height,0),scale:hold(t,.51,1.2,5.63,6.36)}
 }
 
 function rollOver(id,mark,t){

@@ -12,7 +12,7 @@ const {createControls}=require('./controls.cjs')
 const {createPet}=require('./pet.cjs')
 const {Pair,socialChoices,socialActions}=require('./pair.cjs')
 const {choices,behavior,settings,forPet,quickChoices,surprise}=require('./behavior.cjs')
-const {ids,names,lineup,isCat,isDog,label,spotKey}=require('./roster.cjs')
+const {ids,names,isCat,isDog,label,spotKey}=require('./roster.cjs')
 
 app.setName(productName)
 if(process.platform==='win32')app.setAppUserModelId(appId)
@@ -169,7 +169,7 @@ function updateAreas(list){
 }
 
 function initialSpot(id,area,saved){
-  const order=lineup.filter(selected)
+  const order=ids.filter(selected)
   if(saved||order.length<2)return saved
   const {width}=area
   const margin=Math.min(width/2,83*options.size)
@@ -399,6 +399,7 @@ function perform(action){
   if(focus==='stella')specific.push('stare')
   if(focus==='lady')specific.push('belly')
   if(focus==='dutch')specific.push('grin')
+  if(focus==='ziggy')specific.push('tilt')
   if(focus==='clio')specific.push('loaf')
   if(focus==='blueboy')specific.push('lounge')
   if(!['come','pet','nap','stretch','chase','scoot','point','play',...specific].includes(action))return

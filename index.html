@@ -10,7 +10,7 @@
   <link rel="license" href="desktop/credits.txt" title="Motion capture and software credits">
 </head>
 <body>
-  <canvas aria-label="Stella, Molly, Clementine, Lady, Clio, Blue Boy and Dutch, interactive desktop pets"></canvas>
+  <canvas aria-label="Stella, Molly, Clementine, Lady, Clio, Blue Boy, Dutch and Ziggy, interactive desktop pets"></canvas>
   <header>
     <div class="brand">
       <svg viewBox="0 0 52 49" class="mark" aria-hidden="true">
@@ -27,15 +27,16 @@
     </div>
     <div id="dogs" role="group" aria-label="Pets on screen">
       <button data-dog="stella" aria-pressed="false">Stella</button>
-      <button data-dog="molly" aria-pressed="false">Molly</button>
       <button data-dog="clementine" aria-pressed="false">Clementine</button>
       <button data-dog="lady" aria-pressed="false">Lady</button>
-      <button data-dog="clio" aria-pressed="false">Clio</button>
       <button data-dog="blueboy" aria-pressed="false">Blue Boy</button>
       <button data-dog="dutch" aria-pressed="false">Dutch</button>
-      <button data-dog="dogs" aria-pressed="false" title="Stella, Molly, Lady and Dutch">Dogs</button>
-      <button data-dog="cats" aria-pressed="false" title="Clementine, Clio and Blue Boy">Cats</button>
-      <button data-dog="all" aria-pressed="true" title="All seven pets">All</button>
+      <button data-dog="clio" aria-pressed="false">Clio</button>
+      <button data-dog="molly" aria-pressed="false">Molly</button>
+      <button data-dog="ziggy" aria-pressed="false">Ziggy</button>
+      <button data-dog="dogs" aria-pressed="false" title="Stella, Lady, Dutch, Molly and Ziggy">Dogs</button>
+      <button data-dog="cats" aria-pressed="false" title="Clementine, Blue Boy and Clio">Cats</button>
+      <button data-dog="all" aria-pressed="true" title="All eight pets">All</button>
     </div>
     <div class="tools">
       <button id="size" aria-pressed="false" title="Preview at desktop size (D)" aria-label="Desktop size">
@@ -98,6 +99,10 @@
       <button data-scene="grin" title="Big grin (2)" aria-pressed="false" hidden>
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.4"/><path d="M8 9h.1m5.9 0q1.3-1.7 3 0M7 13q5 1 10 0-5 10-10 0Z"/></svg>
         <span>Big grin</span>
+      </button>
+      <button data-scene="tilt" title="Head tilt (2)" aria-pressed="false" hidden>
+        <svg viewBox="0 0 24 24"><g transform="rotate(-16 12 13)"><path d="M6.5 11C2 9 1.8 4 3.4 2.6 6 2.4 8.4 4.6 9 7.4q3-.8 6 0c.6-2.8 3-5 5.6-4.8C22.2 4 22 9 17.5 11c.7 5.4-1.9 9.5-5.5 9.5S5.8 16.4 6.5 11Z"/><path d="M9.7 12.3h.1m4.4 0h.1M10.3 16.5h3.4"/></g></svg>
+        <span>Head tilt</span>
       </button>
       <button data-scene="stare" title="The stare (2)" aria-pressed="false">
         <svg viewBox="0 0 24 24"><path d="M1.8 12s3.5-7 10.2-7 10.2 7 10.2 7-3.5 7-10.2 7-10.2-7-10.2-7Z"/><circle cx="12" cy="12" r="3.2"/></svg>

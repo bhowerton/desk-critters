@@ -12,7 +12,7 @@ import { smooth, peak } from './math.js'
 import pairing from '../desktop/pair.cjs'
 import roster from '../desktop/roster.cjs'
 
-const widths={all:952,dogs:594,both:312,cats:425,lady:217,dutch:217,molly:210,blueboy:288}
+const widths={all:1072,dogs:724,both:312,cats:425,lady:217,dutch:217,molly:210,ziggy:141,blueboy:288}
 
 // Studio shares a single camera and clock. Use the same meeting and
 // interruption protocol as the separate transparent desktop windows.
@@ -24,12 +24,12 @@ export class StudioDogs {
     this.dogs=ids.map(id=>roster.isCat(id)?new Cat(id,seed):new Companion(id,seed))
     const cats=ids.every(roster.isCat)
     this.width=widths[selection]??(cats?170:167)
-    const large=cats&&ids.includes('blueboy')
-    this.height=large?103:cats?74:116
-    this.center=large?36:cats?26:39
+    const large=cats&&ids.includes('blueboy'),small=selection==='ziggy'
+    this.height=large?103:cats?74:small?82:116
+    this.center=large?36:cats?26:small?28:39
     this.hits=new Map()
     if(ids.length>1){
-      const order=roster.lineup.filter(id=>ids.includes(id))
+      const order=roster.ids.filter(id=>ids.includes(id))
       for(const d of this.dogs){
         const x=(order.indexOf(d.id)-(order.length-1)/2)*(all?120:130)
         d.root=frame(x,0,x<0?47:x>0?132:73)
@@ -68,13 +68,14 @@ export class StudioDogs {
 export const portraitClip={id:'together',title:'Family portrait',duration:8}
 
 // In the shared nap, Stella has already picked a spot. Lady and Dutch
-// check it out and Molly waits a little longer before turning her circle.
+// check it out, Ziggy hurries through his circle and Molly waits a little
+// longer before turning hers.
 // Move the camera in as they settle, keeping each bed fixed on the floor.
 function settleIn(id,t,x){
-  const delay=id==='molly'?2.35:id==='dutch'?1.43:id==='lady'?.51:-.93
-  const time=Math.max(0,t-delay)*(id==='molly'?1.04:id==='dutch'?1.02:id==='lady'?.94:1)
+  const delay=id==='molly'?2.35:id==='dutch'?1.43:id==='lady'?.51:id==='ziggy'?.97:-.93
+  const time=Math.max(0,t-delay)*(id==='molly'?1.04:id==='dutch'?1.02:id==='lady'?.94:id==='ziggy'?1.12:1)
   const dog=sample('nap',time,false,id)
-  const yaw=id==='molly'?-16:id==='dutch'?39:13
+  const yaw=id==='molly'?-16:id==='dutch'?39:id==='ziggy'?24:13
   dog.id=id
   dog.root.origin.x+=5
   dog.root.origin=atWorld(frame(x,0,yaw),dog.root.origin)
@@ -121,29 +122,54 @@ function cats(scene,t,view,solo){
   return [left,middle,right]
 }
 
+// Ziggy joins on the right end, a smaller step away than the others.
+const spots={
+  nap:{stella:-361,lady:-156,dutch:56,molly:261,ziggy:382},
+  napDogs:{stella:-223,lady:-107,dutch:9,molly:125,ziggy:245},
+  play:{stella:-226,lady:-98,dutch:30,molly:158,ziggy:268},
+  playDogs:{stella:-193,lady:-83,dutch:27,molly:137,ziggy:229},
+  portrait:{stella:-213,lady:-95,dutch:35,molly:153,ziggy:211},
+  portraitDogs:{stella:-113,lady:-52,dutch:9,molly:70,ziggy:116}
+}
+// The facing and timing for each dog in a portrait.
+const portraits={
+  stella:{yaw:64,look:79,side:1,at:.62,breath:1.79,pant:13,open:.46,tilt:14,tiltAt:4.2},
+  lady:{yaw:82,look:86,side:1,at:0,breath:1.57,pant:11.3,open:.08,tilt:-9,tiltAt:4.65},
+  dutch:{yaw:98,look:95,side:-1,at:1.86,breath:1.86,pant:13.9,open:.68,tilt:-14,tiltAt:5.1},
+  molly:{yaw:116,look:101,side:-1,at:1.26,breath:2.02,pant:15,open:.46,tilt:-14,tiltAt:5.55},
+  ziggy:{yaw:113,look:106,side:-1,at:2.31,breath:2.17,pant:15.6,open:.29,tilt:-20,tiltAt:3.34}
+}
+
 export function family(scene,t,view,selection='all'){
   if(selection==='cats')return cats(scene,t,view,true)
   const all=selection==='all'
-  const ids=roster.lineup.filter(roster.isDog)
+  const ids=roster.ids.filter(roster.isDog)
+  const at=(name,id)=>spots[all?name:name+'Dogs'][id]
+  const withCats=(dogs,offset=0)=>{
+    if(!all)return dogs
+    const friends=cats(scene,t,view,false)
+    for(const cat of friends)cat.root.origin.x+=offset
+    return dogs.concat(friends)
+  }
   if(scene==='nap'){
     const curl=smooth(5.6,9.53,t)
-    const spots=all?[-311,-106,106,311]:[-174,-58,58,174]
-    const dogs=ids.map((id,i)=>settleIn(id,t,spots[i]))
-    Object.assign(view,{x:0,y:37-23*curl,width:(all?773:506)-45*curl,height:121-38*curl,elevation:11+18*curl})
-    return all?dogs.concat(cats(scene,t,view,false)):dogs
+    const dogs=ids.map(id=>settleIn(id,t,at('nap',id)))
+    Object.assign(view,{x:0,y:37-23*curl,width:(all?884:628)-45*curl,height:121-38*curl,elevation:11+18*curl})
+    return withCats(dogs,-50)
   }
   if(scene==='play'){
-    const dogs=ids.map((id,i)=>{
-      const x=(i-1.5)*(all?128:110)
-      const yaw=[37,79,106,148][i]
-      const dog=playPose(id,{x,yaw,run:0,leader:id==='molly',reply:id==='molly'?0:i+1},t)
+    const yaws={stella:36,lady:74,dutch:101,molly:136,ziggy:152}
+    const replies={molly:0,stella:1,lady:2,dutch:3,ziggy:4}
+    const dogs=ids.map(id=>{
+      const x=at('play',id)
+      const dog=playPose(id,{x,yaw:yaws[id],run:0,leader:id==='molly',reply:replies[id]},t)
       if(all)dog.root.origin.z-=54
       dog.pose.headPitch-=all?10:3
-      dog.pose.headYaw+=(i<2?1:-1)*9*peak((t-3.4)/.87)
+      dog.pose.headYaw+=(portraits[id].side)*9*peak((t-3.4)/.87)
       return dog
     })
-    Object.assign(view,{x:0,y:36,z:all?22:0,width:all?535:475,height:all?186:129,elevation:all?20:11})
-    return all?dogs.concat(cats(scene,t,view,false)):dogs
+    Object.assign(view,{x:0,y:36,z:all?22:0,width:all?604:551,height:all?186:129,elevation:all?20:11})
+    return withCats(dogs)
   }
   if(scene==='point'){
     const [stella,molly]=duet(scene,t,view)
@@ -165,32 +191,46 @@ export function family(scene,t,view,selection='all'){
     dutch.open=.51*(1-watch)
     dutch.roll=-12*peak((t-4.3)/.73)
     dutch.blink=blinkAt(t,1.81,4.6,7.12)
+    const ziggy=restPose()
+    settle(ziggy,1)
+    ziggy.neckLift=66+9*watch
+    ziggy.headPitch=-3+27*watch
+    ziggy.headYaw=-21+9*watch
+    ziggy.neckYaw=-8
+    ziggy.roll=19*peak((t-2.76)/.81)-16*peak((t-5.03)/.74)
+    ziggy.earR+=21*peak((t-6.18)/.16)-13*peak((t-2.9)/.8)
+    ziggy.earL+=16*peak((t-6.31)/.17)-11*peak((t-5.1)/.8)
+    ziggy.blink=blinkAt(t,.92,3.88,6.02,9.1)
     stella.root.origin.x-=129
-    Object.assign(view,{x:-58,width:481})
+    Object.assign(view,{x:-83,width:534})
     return [stella,{id:'lady',pose:lady,root:frame(-166,0,39)},
-      {id:'dutch',pose:dutch,root:frame(-92,0,42)},molly]
+      {id:'dutch',pose:dutch,root:frame(-92,0,42)},
+      {id:'ziggy',pose:ziggy,root:frame(-289,0,31)},molly]
   }
   const dogs=ids.map((id,i)=>{
     const pose=restPose()
-    const side=i<2?1:-1
-    const yaw=[64,82,98,116][i]
-    const notice=t-[.62,0,1.86,1.26][i]
+    const {yaw,look,side,at:start,breath,pant,open,tilt:angle,tiltAt}=portraits[id]
+    const notice=t-start
     const glance=smooth(.12,.87,notice)*smooth(2.48,1.45,notice)
-    const tilt=peak((t-4.2-i*.45)/1.05)
+    const tilt=peak((t-tiltAt)/1.05)
     settle(pose,1)
-    pose.headYaw=[79,86,95,101][i]-yaw-side*glance*32
+    pose.headYaw=look-yaw-side*glance*32
     pose.neckYaw=pose.headYaw*.49
     pose.neckLift=63
-    pose.headPitch=-8-16*glance+2*Math.sin(t*1.58+i)
-    pose.breath=Math.sin(t*[1.79,1.57,1.86,2.02][i]+i)
-    pose.roll=(i===1?-9:side*14)*tilt
+    pose.headPitch=(id==='ziggy'?-2:-8)-16*glance+2*Math.sin(t*1.58+i)
+    pose.breath=Math.sin(t*breath+i)
+    pose.roll=angle*tilt
     pose.blink=blinkAt(t+i*.53,1.18,3.14,6.5)
-    pose.open=(id==='lady'?.08:id==='dutch'?.68:.46)+.21*tilt
-    pose.pant=Math.sin(t*[13,11.3,13.9,15][i]+i)
-    return {id,pose,root:frame(all?[-183,-65,65,183][i]:(i-1.5)*61,0,yaw)}
+    pose.open=open+.21*tilt
+    pose.pant=Math.sin(t*pant+i)
+    if(id==='ziggy'){
+      pose.earL+=14*tilt+11*glance
+      pose.earR-=9*tilt
+    }
+    return {id,pose,root:frame(at('portrait',id),0,yaw)}
   })
-  Object.assign(view,{x:0,y:41,z:14,width:all?450:267,height:118,elevation:7.4})
-  return all?dogs.concat(cats(scene,t,view,false)):dogs
+  Object.assign(view,{x:0,y:41,z:14,width:all?511:315,height:118,elevation:7.4})
+  return withCats(dogs,-30)
 }
 
 export function duet(scene,t,view){

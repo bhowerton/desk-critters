@@ -19,14 +19,18 @@ const {values:args} = parseArgs({options:{
   dpr:{type:'string',default:'1'}, dog:{type:'string'}, software:{type:'boolean'}, file:{type:'string'}
 }})
 const catClip=id=>catClips.find(c=>c.id===id)
-if(roster.isCat(args.scene)||['lady','dutch'].includes(args.scene))args.dog=args.scene
+if(roster.isCat(args.scene)||['lady','dutch','ziggy'].includes(args.scene))args.dog=args.scene
 if(args.scene==='walk'&&!roster.ids.includes(args.dog))args.dog='clementine'
 if(args.scene==='loaf')args.dog='clio'
 if(args.scene==='lounge')args.dog='blueboy'
 if(args.scene==='yarn')args.dog='cats'
 if(args.scene==='belly')args.dog='lady'
 if(args.scene==='grin')args.dog='dutch'
-const reel=args.scene==='dutch'?[
+if(args.scene==='tilt')args.dog='ziggy'
+const reel=args.scene==='ziggy'?[
+  clips.find(c=>c.id==='tilt'),{id:'welcome',duration:6.6},
+  {id:'nap',from:3.21,duration:6.4},{id:'together',from:1.3,duration:4.9}
+]:args.scene==='dutch'?[
   clips.find(c=>c.id==='grin'),{id:'welcome',duration:6.6},
   {id:'nap',from:3.54,duration:6.25},{id:'together',from:1.3,duration:4.9}
 ]:args.scene==='lady'?[

@@ -124,10 +124,10 @@ function start(){
       return
     }
     if(Object.hasOwn(catalog.byId,scene)){
-      const zoom=scene==='zoom'||scene==='fetch',small=live.cat&&live.id!=='blueboy'
+      const zoom=scene==='zoom'||scene==='fetch',small=live.cat&&live.id!=='blueboy',mid=live.id==='ziggy'
       const state=activityFrame(live.id,{id:scene,t:time,x:zoom?-125:0,run:250,throw:throwPoint,
         distance:throwPoint?throwPoint.x+125:undefined},studioBehavior,toyPointer)
-      Object.assign(view,{x:zoom?0:5,y:small?30:46,height:small?92:137,width:zoom?460:small?143:220,elevation:11})
+      Object.assign(view,{x:zoom?0:5,y:small?30:mid?33:46,height:small?92:mid?102:137,width:zoom?460:small?143:mid?164:220,elevation:11})
       if(!capture)view.viewport=viewport
       stage.draw(state,view,angle)
       return
@@ -142,13 +142,14 @@ function start(){
     if(review==='above') view.elevation=59
     if(review==='face'){
       const state=sample(scene,time,false,live.id)
-      state.pose.headPitch=live.lady?-8:live.dutch?-6:1
+      state.pose.headPitch=live.lady?-8:live.dutch?-6:live.id==='ziggy'?-3:1
       state.pose.roll=0
       state.pose.neckYaw=0
       state.root.yaw=90-state.pose.headYaw+angle
       const scale=stage.model(live.id).group.scale.y
       const {x,y,z}=atWorld(state.root,headFrame(state.pose).p.multiplyScalar(scale))
-      stage.draw(state,{x,y:y-3*scale,z,height:36*scale,elevation:0,width:(live.dutch?36:44)*scale})
+      const small=live.id==='ziggy'
+      stage.draw(state,{x,y:y+(small?2:-3)*scale,z,height:(small?51:36)*scale,elevation:0,width:(small?56:live.dutch?36:44)*scale})
       return
     }
     if(!capture) {
@@ -324,8 +325,9 @@ function start(){
   canvas.addEventListener('pointermove',e=>{
     if(aiming)return aim(e)
     if(active&&Object.hasOwn(catalog.byId,active.id)){
-      const height=live.cat&&live.id!=='blueboy'?92:137
-      const unit=Math.max(height/viewport.height,(live.cat&&live.id!=='blueboy'?143:220)/viewport.width)
+      const mid=live.id==='ziggy',small=live.cat&&live.id!=='blueboy'
+      const height=small?92:mid?102:137
+      const unit=Math.max(height/viewport.height,(small?143:mid?164:220)/viewport.width)
       toyPointer={x:(e.clientX-innerWidth/2)*unit+5,y:(viewport.top+viewport.height/2-e.clientY)*unit+height*.33}
     }
     if(active) return
@@ -406,7 +408,7 @@ function start(){
     more.hidden=false
     const scenes=group?['live','play',id==='all'||id==='cats'?'together':'point','nap']:
       cat?['live',...clipsForCat(id).map(c=>c.id)]:
-      ['live','welcome',id==='molly'?'point':id==='lady'?'belly':id==='dutch'?'grin':'stare','nap','outside',...moments.map(m=>m.id)]
+      ['live','welcome',id==='molly'?'point':id==='lady'?'belly':id==='dutch'?'grin':id==='ziggy'?'tilt':'stare','nap','outside',...moments.map(m=>m.id)]
     const ids=roster.selection(id)
     if(group)scenes.push(...new Set(ids.flatMap(key=>pairing.socialChoices(key,ids))))
     else scenes.push(...catalog.choices(id,studioBehavior).map(c=>c.id))

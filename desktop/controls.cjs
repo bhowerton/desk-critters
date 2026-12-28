@@ -15,7 +15,7 @@ function createControls({smoke,state,changeSetting,perform,onClose}){
       if(!smoke)panel.focus()
       return panel
     }
-    const welcomeWidth=Math.min(890,screen.getPrimaryDisplay().workArea.width-32)
+    const welcomeWidth=Math.min(1010,screen.getPrimaryDisplay().workArea.width-32)
     const current=panel=new BrowserWindow({
       title:'Desk Critters',width:select==='welcome'?welcomeWidth:414,height:370,useContentSize:true,show:false,
       resizable:false,minimizable:false,maximizable:false,fullscreenable:false,

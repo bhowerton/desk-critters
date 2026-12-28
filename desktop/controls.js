@@ -269,6 +269,7 @@ controls.onState(({options:o,focus,favorites,names,catIds,displays,display,updat
   document.querySelector('[data-action=stare]').hidden=focus!=='stella'
   document.querySelector('[data-action=belly]').hidden=focus!=='lady'
   document.querySelector('[data-action=grin]').hidden=focus!=='dutch'
+  document.querySelector('[data-action=tilt]').hidden=focus!=='ziggy'
   document.querySelector('[data-action=loaf]').hidden=focus!=='clio'
   document.querySelector('[data-action=lounge]').hidden=focus!=='blueboy'
   document.querySelector('[data-action=stretch]').textContent=cat?'Big stretch':'Stretch and yawn'
@@ -294,7 +295,7 @@ controls.onState(({options:o,focus,favorites,names,catIds,displays,display,updat
     new Option((i+1)+'. '+label+(primary?' (Main)':''),id,false,id===display)))
   $('tip').textContent=!ids.length?'Choose a pet above to show on screen.':
     o.passThrough?'Turn off “Click through pets” to pet or move a companion.':
-    'Drag to move '+(multiple?'a pet':name)+'. Shift-drag to pet '+(multiple?'them.':['blueboy','dutch'].includes(focus)?'him.':'her.')
+    'Drag to move '+(multiple?'a pet':name)+'. Shift-drag to pet '+(multiple?'them.':['blueboy','dutch','ziggy'].includes(focus)?'him.':'her.')
   if(page)fit()
 })
 new ResizeObserver(fit).observe(document.body)

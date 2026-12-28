@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { V, Y, unit } from './math.js'
 import { doodleEye } from './dutch-head.js'
+import { ziggyEye, ziggyScale } from './ziggy-head.js'
 
 // The iris moves behind an almond-shaped aperture. The upper lid travels
 // farther than the lower, leaving a slim line visible when she sleeps.
@@ -60,10 +61,10 @@ void main(){
 }`
 
 export function makeEyes(id) {
-  const molly=id==='molly',lady=id==='lady',dutch=id==='dutch'
+  const molly=id==='molly',lady=id==='lady',dutch=id==='dutch',ziggy=id==='ziggy'
   const group=new THREE.Group()
-  group.scale.copy(molly?V(1,1.085,1.04):V(.97,1.124,1.12))
-  const amber={value:dutch?V(.23,.125,.068):lady?V(.273,.145,.075):molly?V(.71,.427,.19):V(.43,.236,.106)}
+  group.scale.copy(ziggy?ziggyScale:molly?V(1,1.085,1.04):V(.97,1.124,1.12))
+  const amber={value:ziggy?V(.32,.165,.083):dutch?V(.23,.125,.068):lady?V(.273,.145,.075):molly?V(.71,.427,.19):V(.43,.236,.106)}
   const look=new THREE.Vector2()
   const shut={value:0},wink={value:0}
   for(const s of [-1,1]) {
@@ -75,12 +76,12 @@ export function makeEyes(id) {
     const up=unit(Y.clone().projectOnPlane(normal))
     for(let i=0;i<attr.count;i++){
       const x=attr.getX(i), y=attr.getY(i)
-      const point=dutch?doodleEye(x,y,s):center.clone().addScaledVector(lateral,x*(lady?1.59:1.93)).addScaledVector(up,y*(lady?1.42:1.66))
+      const point=ziggy?ziggyEye(x,y,s):dutch?doodleEye(x,y,s):center.clone().addScaledVector(lateral,x*(lady?1.59:1.93)).addScaledVector(up,y*(lady?1.42:1.66))
         .addScaledVector(normal,.51-.276*x*x-.27*y*y)
       attr.setXYZ(i,...point)
     }
     const mat=new THREE.ShaderMaterial({vertexShader:eyeVertex,fragmentShader:eyeFragment,
-      defines:{DOODLE:dutch,OPEN_TOP:dutch?.682:molly?.59:lady?.68:.76,OPEN_BOTTOM:dutch?-.601:molly?-.55:lady?-.61:-.69},
+      defines:{DOODLE:dutch,OPEN_TOP:ziggy?.84:dutch?.682:molly?.59:lady?.68:.76,OPEN_BOTTOM:ziggy?-.8:dutch?-.601:molly?-.55:lady?-.61:-.69},
       uniforms:{shut:dutch&&s<0?wink:shut,amber,look:{value:look},side:{value:s}},side:THREE.DoubleSide})
     group.add(new THREE.Mesh(geo,mat))
   }

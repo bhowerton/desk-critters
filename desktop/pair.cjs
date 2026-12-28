@@ -63,7 +63,7 @@ function groupMarks(ids,views,leader){
   const marks={}
   for(const [i,id] of ids.entries()){
     const {lo,hi}=territory(id,views)
-    const yaw=i===0?30:i===ids.length-1?150:ids.length===3?90:i===1?77:103
+    const yaw=i===0?30:i===ids.length-1?150:ids.length===3?90:77+26*(i-1)/(ids.length-3)
     marks[id]={x:(lo+hi)/2,yaw,leader:id===leader,run:0}
   }
   return marks
@@ -71,7 +71,9 @@ function groupMarks(ids,views,leader){
 
 // Measure from the spine. A lowered dog's nose and an extended cat paw
 // meet about 95 cm apart. Leave room for the large dogs' reach and tail.
-const reach=id=>isLargeDog(id)?104:95
+// Ziggy has to come closer, but she notices him from as far away as anyone.
+const reach=id=>isLargeDog(id)?104:id==='ziggy'?76:95
+const notice=id=>Math.max(95,reach(id))
 
 function swatMarks(id,views,swats,delay){
   const cat=views.clementine,dog=views[id]
@@ -134,11 +136,13 @@ const bonds=[
   ['dutch','clementine','invite',.32],['dutch','blueboy','invite',.12],
   ['lady','dutch','wrestle',.91],['clio','lady','sharedNap',.88],
   ['molly','blueboy','greetPair',.36],['clementine','clio','stalkPair',.79],
-  ['blueboy','clementine','stealPair',.65],['blueboy','clio','groomPair',.85]
+  ['blueboy','clementine','stealPair',.65],['blueboy','clio','groomPair',.85],
+  ['ziggy','dutch','tugPair',.86],['ziggy','molly','wrestle',.79],
+  ['ziggy','clementine','watchTogether',.41]
 ]
 const bond=(a,b)=>bonds.find(([x,y])=>a===x&&b===y||a===y&&b===x)
-const extent=id=>id==='blueboy'?110:isLargeDog(id)?84:isDog(id)?68:56
-const nose=id=>id==='blueboy'?43:id==='clio'?29:isCat(id)?33:isLargeDog(id)?64:58
+const extent=id=>id==='blueboy'?110:isLargeDog(id)?84:id==='ziggy'?52:isDog(id)?68:56
+const nose=id=>id==='blueboy'?43:id==='clio'?29:isCat(id)?33:id==='ziggy'?39:isLargeDog(id)?64:58
 function pointerFor(ids,views){
   const recent=ids.map(id=>views[id]).filter(v=>Number.isFinite(v.pointer?.x)&&Number.isFinite(v.pointer?.y))
   return recent.sort((a,b)=>b.at-a.at)[0]?.pointer
@@ -205,6 +209,8 @@ function socialMarks(ids,views,action,leader){
       depth:0,joinAfter:.23*distance,delay:Math.min(1.8,distance*.44),
       center,slot:i,accepted:true,toys:ids.every(key=>views[key].behavior?.toys!==false)}
   }
+  // The rope hangs between the two noses, nearer to a smaller dog.
+  if(action==='tugPair')for(const mark of Object.values(marks))mark.grip=(nose(ids[0])-nose(ids[1]))/2
   if(action==='watchTogether')for(const mark of Object.values(marks))mark.butterflyX=marks[leader].x
   if(action==='cursorPair'){
     const pointer=pointerFor(ids,views)
@@ -288,8 +294,8 @@ class Pair {
     for(const id of neighbors){
       const dog=views[id]
       const distance=Math.abs(dog.x-cat.x),height=Math.abs(dog.depth-cat.depth)
-      if(distance>reach(id)+20||height>37)this.near.delete(id)
-      if(this.near.has(id)||distance>reach(id)+3||height>19)continue
+      if(distance>notice(id)+20||height>37)this.near.delete(id)
+      if(this.near.has(id)||distance>notice(id)+3||height>19)continue
       if(!dog.canReact||!cat.canReact||now-Math.min(cat.at,dog.at)>.65)continue
       if([dog,cat].some(v=>v.behavior?.social===false||v.behavior?.mischief===false||v.behavior?.reduced))continue
       this.near.add(id)

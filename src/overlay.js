@@ -27,7 +27,7 @@ function init(bridge) {
   let box,points,dragging=false,passThrough=false,overSince=null,menuUntil=0
   let edge=null,bounds=null,reminder=null
   let area,areas=[],bottomOnly=true,travel=true,cursorId,previousId
-  const firstTrip=({stella:18,molly:48,clementine:67,lady:89,clio:111,blueboy:133,dutch:155})[dog]*live.random(.87,1.13)
+  const firstTrip=({stella:18,molly:48,clementine:67,lady:89,clio:111,blueboy:133,dutch:155,ziggy:177})[dog]*live.random(.87,1.13)
   const span=cat?Math.max(196,2*live.edgeMargin):196
   let raised=0,displayId,pitch=6.1,tripAt=firstTrip,grip,shiftY=0
   const pixel=new Uint8Array(4)
@@ -82,7 +82,7 @@ function init(bridge) {
     if(live.match&&!live.match.leader)return
     const action=scene.id??scene.social
     const clip=['zoom','groupZoom','wiggle','leash','party','jump','pounce'].includes(action)?'tag':
-      ['beg','grin','invite','fetch','greetPair','hunt'].includes(action)?cat?'meow':'woof':null
+      ['beg','grin','tilt','invite','fetch','greetPair','hunt'].includes(action)?cat?'meow':'woof':null
     if(!clip)return
     lastSound=live.time
     sound=new Audio(clip+'.mp3')
@@ -362,7 +362,7 @@ function init(bridge) {
       const usable=r&&Math.max(left,right)>margin
       const reverse=usable?right>left:root.origin.x<0
       const line=usable?(reverse?r.x+r.width:r.x):(reverse?0:innerWidth)
-      const offset=scale*(47-25*reveal)
+      const offset=scale*(47-25*reveal)*(cat?1:Math.min(1,roster.dogScale(dog)))
       const center=usable?clamp(r.y+r.height*.47,margin,innerHeight-margin):innerHeight*.68
       result.left=line-width*.5+(reverse?-offset:offset)
       result.top=center-points.head.y

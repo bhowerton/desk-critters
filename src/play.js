@@ -9,7 +9,7 @@ import roster from '../desktop/roster.cjs'
 const {sin,PI}=Math
 const hold=(t,a,b,c,d)=>smooth(a,b,t)*smooth(d,c,t)
 export const playClip={id:'play',title:'Play together',duration:pairing.playDuration}
-const responseLag=mark=>mark.leader?0:mark.reply===3?1.32:mark.reply===2?.94:.43
+const responseLag=mark=>mark.leader?0:[.43,.43,.94,1.32,1.63][mark.reply??1]
 export const playEnd=mark=>playClip.duration-responseLag(mark)
 
 function bow(p,t){
@@ -63,7 +63,7 @@ function prance(p,t,height){
 export function playPose(id,mark,t){
   const {x,yaw,run,leader}=mark
   const late=mark.reply>=2
-  const wait=mark.reply===3?.83:0
+  const wait=[0,0,0,.83,1.29][mark.reply??0]
   const pace=habits[id].pace
   const rate=2.17*pace
   const p=restPose()

@@ -63,6 +63,7 @@ const favorites={
   molly:['track','butterfly','frisbee','fetch','dig'],
   lady:['beg','blanket','itch','focus','shake'],
   dutch:['sock','fetch','toybed','tug','shake'],
+  ziggy:['stick','zoom','beg','catch','blanket'],
   clementine:['push','ambush','paper','tailspin','laser'],
   clio:['hunt','birdwatch','moth','bag','box'],
   blueboy:['box','supervise','ball','sprawl','drink']
@@ -70,6 +71,7 @@ const favorites={
 const signature={
   stella:{id:'stare',title:'The stare'},molly:{id:'point',title:'Find a bird'},
   lady:{id:'belly',title:'Belly rub'},dutch:{id:'grin',title:'Big grin'},
+  ziggy:{id:'tilt',title:'Head tilt'},
   clementine:{id:'pounce',title:'Pounce on yarn'},clio:{id:'loaf',title:'Loaf and watch'},
   blueboy:{id:'lounge',title:'Lounge'}
 }

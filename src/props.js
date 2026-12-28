@@ -112,7 +112,8 @@ function panel(){
 }
 
 export function addProps(scene,transparent,id) {
-  const reach=p=>p.multiplyScalar(roster.dogScale(id))
+  // The stage already shrinks this group around a small dog.
+  const reach=p=>p.multiplyScalar(Math.max(1,roster.dogScale(id)))
   const arrow=pointer(),lead=leash(),file=download(),shadow=contactShadow()
   let bird
   const windowPanel=transparent?null:panel()
@@ -180,7 +181,7 @@ export function addProps(scene,transparent,id) {
       const t=cue.time
       const {p,q}=headFrame(pose)
       const low=id==='molly'||id==='dutch'
-      const ear=p.clone().add(rotated(V(-4,(low?-1.8:id==='lady'?4:7.42)+1.66*Math.cos(13*t),id==='dutch'?11:9),q))
+      const ear=p.clone().add(rotated(V(-4,(low?-1.8:id==='lady'?4:id==='ziggy'?8.3:7.42)+1.66*Math.cos(13*t),id==='dutch'?11:id==='ziggy'?9.8:9),q))
       const bib=pose.shoulder.clone().add(V(10.2,1.32+2.37*Math.cos(t*11.1),4.6))
       const hand=between(ear,bib,smooth(2.62,3.62,t))
       const enter=between(V(-9,68,43),atWorld(root,reach(hand)),smooth(.04,.63,t))

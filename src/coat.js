@@ -174,7 +174,7 @@ void main() {
     cool*=.37;
     rim*=.58;
   }
-  #elif defined(LONGHAIR)
+  #elif defined(LONGHAIR) || defined(SHAGGY)
   // The long, soft coat scatters the rim lights through the underfur.
   lit+=vec3(.028,.026,.029)*highlight;
   warm*=.44;
@@ -202,9 +202,9 @@ void main() {
   }
   gl_FragColor = vec4(lit*occlusion,1.);
 }`
-export function coat(palette,volumes,{molly=false,tabby=false,longhair=false,curly=false}={}) {
+export function coat(palette,volumes,{molly=false,tabby=false,longhair=false,curly=false,shaggy=false}={}) {
   return new THREE.ShaderMaterial({
-    defines: {NUM_JOINTS:palette.length,ROAN:molly,TABBY:tabby,LONGHAIR:longhair,CURLY:curly},
+    defines: {NUM_JOINTS:palette.length,ROAN:molly,TABBY:tabby,LONGHAIR:longhair,CURLY:curly,SHAGGY:shaggy},
     uniforms:{pose:{value:palette},volumes:{value:volumes},flutter:{value:0}},
     vertexShader,fragmentShader,side:THREE.DoubleSide
   })

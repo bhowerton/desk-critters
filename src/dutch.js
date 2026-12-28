@@ -43,17 +43,20 @@ export function chainCollar(mesh,profile,chain){
   }
 }
 
+const plume=[[-3,0,.1,.1],[0,0,2.83,2.6],[6,-.11,3.1,2.98],[14,-.43,3.8,3.5],
+  [23,-.7,4.75,4.23],[29,-.81,4.28,3.88],[35,-.6,3.39,2.8],[39,-.32,1.8,1.49],[42,0,.08,.07]]
 // A high tail folds forward at the tip. For a sit or a nap, unroll it
 // joint by joint into a soft sweep along the ground beside his haunch.
-export function flagTail(mesh,palette,rump){
+export function flagTail(mesh,palette,rump,{profile=plume,feather,...style}={}){
   const bones=Array.from({length:10},(_,i)=>[i*4.6,new Joint(palette,V(i*4.6))])
-  mesh.loft([[-3,0,.1,.1],[0,0,2.83,2.6],[6,-.11,3.1,2.98],[14,-.43,3.8,3.5],
-    [23,-.7,4.75,4.23],[29,-.81,4.28,3.88],[35,-.6,3.39,2.8],[39,-.32,1.8,1.49],[42,0,.08,.07]],{
+  mesh.loft(profile,{
     rows:58,sides:36,weights:p=>jointsAt(bones,p.x),
     color:p=>shade(cream,milk,.58+.42*smooth(1,33,p.x)),
     comb:p=>V(1,-.32+.025*p.y,.044*p.z),drape:V(0,-.65),curl:.41,
-    fur:p=>1.75+3.73*peak((p.x-28)/12.4),density:8.1
+    fur:p=>1.75+3.73*peak((p.x-28)/12.4),density:8.1,
+    ...style
   })
+  feather?.(mesh,bones)
   return ({hip,back,wag,tail,tailBeat=0})=>{
     const low=smooth(33,16,hip.y)
     const lift=smooth(-55,6,tail)

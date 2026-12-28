@@ -79,6 +79,9 @@ export class Companion {
     this.dutch=id==='dutch'
     this.large=roster.isLargeDog(id)
     this.scale=roster.dogScale(id)
+    this.ziggy=id==='ziggy'
+    // Eye level for pointers. The larger dogs share the original height.
+    this.eyes=Math.min(1,this.scale)
     this.cat=roster.isCat(id)
     this.habits=habits[id]
     this.behavior=catalog.behavior()
@@ -90,7 +93,7 @@ export class Companion {
     this.napFactor=roll(.87,1.14)
     this.napRate=1
     this.time=0
-    this.root=this.dutch?frame(0,0,99):this.lady?frame(0,0,61):this.molly?frame(5,0,113):frame(-5,0,67)
+    this.root=this.ziggy?frame(0,0,74):this.dutch?frame(0,0,99):this.lady?frame(0,0,61):this.molly?frame(5,0,113):frame(-5,0,67)
     this.motion=null
     this.wish=null
     this.scene=null
@@ -100,7 +103,7 @@ export class Companion {
     this.nextWalk=this.firstWalk=roll(...this.habits.first)
     this.sitAt=Infinity
     this.nextPoint=this.molly?roll(9.3,13.5):Infinity
-    this.gaze=this.dutch?-9:this.lady?29:this.molly?-20:20
+    this.gaze=this.ziggy?13:this.dutch?-9:this.lady?29:this.molly?-20:20
     this.pitch=-9
     this.affection=0
     this.curiosity=1
@@ -416,7 +419,7 @@ export class Companion {
   acknowledge(){
     this.welcomeBack=false
     if(this.match)this.stopPlay(this.match.token)
-    if(this.scene?.id==='point'||this.scene?.id==='grin'||this.scene?.activity){
+    if(['point','grin','tilt'].includes(this.scene?.id)||this.scene?.activity){
       this.easeOut()
       this.scene=null
     }
@@ -636,7 +639,7 @@ export class Companion {
       return
     }
     const target=clip?.heading??(action==='outside'?11:action==='stare'?90:0)
-    const room=action==='outside'?226:action==='leash'?119:action==='grin'?105:87
+    const room=action==='outside'?226:action==='leash'?119:action==='grin'?105:action==='tilt'?74:87
     const limit=Math.max(-actionEdge,this.halfWidth-room)
     // The center may be occupied by a sleeping cat. Come as close as
     // possible without stepping into her path.
@@ -707,7 +710,7 @@ export class Companion {
     const greet=smooth(0,.39,since)*smooth(2.31,1.31,since)
     const nudge=weight*(peak((t-this.nudgeAt)/.24)+.51*peak((t-this.nudgeAt-.52)/.195))
     const pointer=this.pointer
-    const nose=atWorld(this.root,V(39,56))
+    const nose=atWorld(this.root,V(39,56).multiplyScalar(this.eyes))
     const aim=pointer?clamp((nose.x-pointer.x)*.49,-14,14):0
     const amount=this.affection*weight
     affection(p,{amount,side:this.side,chest:this.chest,motion:this.rub,nudge,aim},t)
@@ -728,7 +731,7 @@ export class Companion {
       blendPose(base.pose,this.previousPose,weight)
       if(!weight)this.previousPose=null
     }
-    if(this.large){
+    if(this.large||this.ziggy){
       const p=base.pose
       // The brush follows the sweep at the tail base by about a tenth
       // of a second. A tiny follow-through remains as she settles.
@@ -866,7 +869,7 @@ export class Companion {
         if(active.scent&&!brake)this.scentAt=t
         if(active.greet&&!this.wish&&!active.stop){
           this.greeting=t
-          if(this.welcomeBack&&!this.quiet)this.wish={action:this.dutch?'grin':'wiggle',spontaneous:true,after:t+1.42}
+          if(this.welcomeBack&&!this.quiet)this.wish={action:this.dutch?'grin':this.ziggy?'tilt':'wiggle',spontaneous:true,after:t+1.42}
           this.welcomeBack=false
         }
         if(active.chase&&!this.wish&&!active.stop)this.boredUntil=t+3.8
@@ -900,7 +903,7 @@ export class Companion {
     const sitting=smooth(0,1,this.seat)
     if(!this.motion?.trip)this.root.origin.x=clamp(this.root.origin.x,-edge,edge)
     const f=this.root
-    const nose=atWorld(f,V(26,61))
+    const nose=atWorld(f,V(26,61).multiplyScalar(this.eyes))
     let want=90-f.yaw
     let lift=-11
     const staring=this.staring
@@ -909,7 +912,7 @@ export class Companion {
     if(tracking){
       const dx=pointer.x-nose.x
       want=Math.atan2(32,dx)/rad-f.yaw
-      lift=clamp((pointer.y-62)*.49-9,-27,-5)
+      lift=clamp((pointer.y-62*this.eyes)*.49-9,-27,this.ziggy?7:-5)
     }
     want-=360*Math.round(want/360)
     if(!tracking&&!this.hand&&!staring){
@@ -937,7 +940,7 @@ export class Companion {
     p.neckYaw=clamp(.35*this.gaze,-23,23)
     p.neckLift+=-3+this.pitch*.25+(staring?.18:.74)*breath-12*sniff
     p.lookX=clamp(look*.011,-.245,.245)
-    p.lookY=clamp((lift-this.pitch)*.009+(tracking?smooth(68,125,pointer.y)*.19:0),-.15,.21)
+    p.lookY=clamp((lift-this.pitch)*.009+(tracking?smooth(68,125,pointer.y+62*(1-this.eyes))*.19:0),-.15,.21)
     p.breath=breath
     p.shoulder.y+=.28*breath
     p.shoulder.x+=sniff*1.17
@@ -947,7 +950,7 @@ export class Companion {
       p.earL+=14*idle.left+3*sin(2.13*time)+tilt*(side<0?11:3)
       p.earR+=14*idle.right-3*sin(1.37*time)+tilt*(side>0?11:3)
     }
-    const open=this.lady?.18:this.molly?.42:.32
+    const open=this.lady?.18:this.ziggy?.24:this.molly?.42:.32
     p.open=staring?0:.56*moving+(open*(1-sitting)*hold+.51*interest*idle.pant)*(1-.87*sniff)
     p.pant=sin(time*14)
     p.brow=.51*tilt
@@ -966,6 +969,12 @@ export class Companion {
       p.wag+=(13*moving+22*happy)*sin(7.63*time)
       p.earSwing=moving*(active?.trot?6.3:3.4)*sin(time*7.14)
       p.open=Math.max(p.open,Math.min(.88,.75*happy+.56*moving)*(1-.82*sniff))
+    }
+    if(this.ziggy){
+      // The plume stays up over his back and quivers when he's pleased.
+      const happy=this.quiet?0:interest*(idle.wag+.6*idle.listen)+this.affection
+      p.tail=Math.max(p.tail,-24+41*moving+29*happy)
+      p.wag+=(9*moving+19*happy)*sin(11.2*time)
     }
     if(this.molly){
       p.tail=Math.max(p.tail,-36+35*moving+28*this.affection)
