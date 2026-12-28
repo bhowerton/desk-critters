@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.14.0
 
 - Meet Ziggy, a small, shaggy black terrier mix with a brown beard, an underbite and feathery, fringed ears. If you already have a saved selection, add him under Settings → Pets on screen.
 - Choose Activities → Ziggy → Head tilt to see him trot over, sit down and tip his head from side to side. Each ear moves on its own.
