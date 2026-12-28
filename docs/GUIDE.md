@@ -87,6 +87,7 @@ Pets respond to recent activity, company and time of day. A sprint uses energy, 
 - **Bottom only** is the default. Pets stay near the Dock or taskbar and skip window play. To let them explore the work area, choose **Settings → Movement → Roam freely** or uncheck **Stay at the bottom** in the paw menu.
 - With multiple displays connected, turn off **Walk between displays** to keep the pets on their respective screens. You can always drag a pet to another display or use **Move to display**.
 - **Settings → More options → Click through pets** passes clicks to the app underneath. Use the paw menu to turn it off before trying to drag or pet them.
+- On a Mac, when you type, pets in front of the window you're using walk to its nearer side, or close to the edge of the screen if the window fills it. They sit there until you've stopped typing for 10 seconds, then go back. Pick a pet up while you type and it stays where you put it. To keep them where they are, turn off **Settings → More options → Make room while I type**.
 - **Rest on a window** and **Peek around a window** work best when the foreground window has room above or beside it. The dogs can use a screen edge when no window fits. **Play around windows** controls spontaneous window play for the dogs.
 - With **Roam freely** and **Play around windows** enabled, try **Walk a window** with a cat. **Focus companion** settles near a corner of the foreground window and **Ambush** lets a cat spring from behind its edge. When there is no suitable window, pets can perform on the floor.
 
@@ -134,7 +135,7 @@ Choose **More** for extra scenes. With a group selected you can preview social a
 
 ## Privacy and settings
 
-Each pet checks the transparent pixels of its own canvas so clicks can reach the app underneath. Desk Critters uses the pointer position, display work areas, local time, screen lock state and the number of seconds since your last keyboard or mouse input. It never sees which keys you press. During a window gesture, a short-lived native helper returns four numbers describing the front window. The animation receives no window titles or desktop screenshots.
+Each pet checks the transparent pixels of its own canvas so clicks can reach the app underneath. Desk Critters uses the pointer position, display work areas, local time, screen lock state and the number of seconds since your last keyboard or mouse input. It never sees which keys you press. On a Mac, while **Make room while I type** is on, as it is by default, a native helper also reports how many keys went down, not which ones, and the front window's position. This needs no Mac permission and nothing is saved. During a window gesture, a short-lived native helper returns four numbers describing the front window. The animation receives no window titles or desktop screenshots.
 
 Update checks request a small release file from GitHub. **Install when idle** also checks the public release date with GitHub’s API. GitHub and its download hosts receive ordinary web request data such as your IP address. The updater sends no pet selections, activity, settings, filenames or account identifier. It downloads only the installer for your platform. Choose **Off** to stop background checks.
 

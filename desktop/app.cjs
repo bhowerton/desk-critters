@@ -10,6 +10,7 @@ const {createUpdates}=require('./updates.cjs')
 const {releases}=require('./update-feed.cjs')
 const {createControls}=require('./controls.cjs')
 const {createPet}=require('./pet.cjs')
+const {Room,followTyping}=require('./room.cjs')
 const {Pair,socialChoices,socialActions}=require('./pair.cjs')
 const {choices,behavior,settings,forPet,quickChoices,surprise}=require('./behavior.cjs')
 const {ids,names,isCat,isDog,label,spotKey}=require('./roster.cjs')
@@ -44,6 +45,8 @@ const now=()=>Date.now()/1000
 let bathroomAfter=now()+300,backAt=null
 const walks=new Walks()
 const pair=new Pair((id,name,data)=>pets.get(id)?.command(name,data))
+const room=new Room((id,x)=>pets.get(id)?.command('room',x))
+let stopTyping=null,making=null
 const selected=id=>roster().includes(id)
 const dogs=()=>roster().filter(isDog)
 const current=()=>pets.get(focus)
@@ -65,9 +68,9 @@ function save(){
 function tick(){
   if(hidden||locked)return
   const date=new Date()
-  const {walkHour,windows,quiet,passThrough}=options
+  const {walkHour,windows,quiet,passThrough,makeRoom}=options
   for(const pet of pets.values())if(pet.visible){
-    pet.command('clock',{hour:smoke?12:timeOfDay(date),walkHour,windows:windows&&!options.bottomOnly,quiet,passThrough,
+    pet.command('clock',{hour:smoke?12:timeOfDay(date),walkHour,windows:windows&&!options.bottomOnly,quiet,passThrough,makeRoom:makeRoom&&(mac||smoke),
       behavior:forPet(options,pet.id),favorite:favorite(options.affection[pet.id])})
   }
   // Schedule only one break across the household, including on multi-display setups.
@@ -78,6 +81,7 @@ function tick(){
     if(id)pets.get(id).command('break')
   }
   if(smoke)return
+  watchTyping()
   if(walks.expire(+date))menu()
   const due=walks.due(options,date)
   const walker=isDog(focus)?current():pets.get(dogs()[0])
@@ -117,6 +121,7 @@ function walkReply(choice){
   pet.command('walk-answered')
   if(choice==='go'&&selected(id)){
     stopPlay()
+    letPetsBack()
     focus=id
     pet.command('outside')
   }
@@ -142,14 +147,45 @@ function noticeInput(){
   for(const pet of pets.values())if(pet.visible)pet.command('present',idle)
 }
 
+// The helper runs only on a Mac, and only while the setting is on and
+// there's someone to move. Windows has no keystroke count to read.
+function watchTyping(){
+  const wanted=mac&&!smoke&&options.makeRoom&&!hidden&&!locked&&roster().length>0
+  if(!wanted){
+    stopTyping?.()
+    stopTyping=null
+    letPetsBack()
+  }else if(!stopTyping){
+    // If the helper ever stops, the next tick starts another.
+    stopTyping=followTyping(join(process.resourcesPath,'critter-window'),typed,()=>{stopTyping=null})
+  }
+}
+function typed(count,rect){
+  room.typed(count,rect,now())
+  if(!room.active)return
+  makeWay()
+  making??=setInterval(makeWay,500)
+}
+function makeWay(){
+  const here=[...views].filter(([id])=>selected(id)&&pets.get(id)?.visible&&!pets.get(id).held)
+  room.update(now(),Object.fromEntries(here),areas,options.size)
+  if(!room.active)letPetsBack()
+}
+function letPetsBack(){
+  clearInterval(making)
+  making=null
+  room.release()
+}
+
 function stopPlay(){
   playRequested=false
   if(pair.session)pair.stop(now())
 }
 function report(id,view){
-  if(!selected(id)||roster().length<2||hidden||locked||!areas.some(a=>a.id===view?.display))return
+  if(!selected(id)||hidden||locked||!areas.some(a=>a.id===view?.display))return
   if(![view.width,view.x,view.depth].every(Number.isFinite))return
   views.set(id,{x:view.x,depth:view.depth,display:view.display})
+  if(roster().length<2)return
   pair.report(id,view,now(),options.quiet||playRequested)
   if(playRequested&&pair.begin(now(),true))playRequested=false
 }
@@ -219,6 +255,7 @@ function hide(minutes){
   hidden=true
   backAt=minutes?Date.now()+minutes*60000:null
   for(const pet of pets.values())pet.hide()
+  watchTyping()
   menu()
 }
 function setMovement(bottomOnly){
@@ -231,12 +268,14 @@ function setMovement(bottomOnly){
 }
 function interact(id){
   updates.active()
+  room.spare(id)
   if(isDog(id)||pair.session?.ids.includes(id))stopPlay()
   focus=id
   controls.sync()
 }
 function popup(id){
   updates.active()
+  room.spare(id)
   focus=id
   controls.sync()
   if(!tray)return
@@ -338,7 +377,7 @@ function changeSetting(key,value){
     }
     return
   }
-  if(!['bottomOnly','size','walkHour','quiet','travel','windows','passThrough'].includes(key))return
+  if(!['bottomOnly','size','walkHour','quiet','travel','windows','passThrough','makeRoom'].includes(key))return
   if(preferences({[key]:value})[key]!==value||options[key]===value)return
   if(key==='bottomOnly')return setMovement(value)
   if(['size','travel','quiet'].includes(key))stopPlay()
@@ -381,6 +420,8 @@ function perform(action){
   if(action==='credits')return shell.showItemInFolder(join(process.resourcesPath,'credits.txt'))
   if(action==='releases')return shell.openExternal(releases+'/latest').catch(()=>{})
   if(!current())return
+  // Choosing an activity says more than the typing before it.
+  letPetsBack()
   if(activities().some(c=>c.id===action)){
     if(hidden)show()
     stopPlay()
@@ -527,7 +568,7 @@ function ready(id){
     started=true
     const check=process.argv.includes('--check-behavior')?
       ()=>require('./check-pair.cjs').checkBehavior(controls,pet,options,
-        {walks,askWalk,hide,show,menu,breakAt:()=>bathroomAfter}):process.argv.includes('--check-pair')?
+        {walks,askWalk,hide,show,menu,breakAt:()=>bathroomAfter,typed,room,views}):process.argv.includes('--check-pair')?
       ()=>require('./check-pair.cjs').checkPair({controls,pets,pair,options,changeSetting}):pet.check
     setTimeout(()=>check().catch(e=>fail(e.stack)),900)
   }
@@ -552,7 +593,7 @@ async function create(){
   })
   controls=createControls({
     smoke,changeSetting,perform,onClose:()=>choosing?app.quit():updates.active(),
-    state:()=>({options,focus,favorites:Object.fromEntries(ids.map(id=>[id,favorite(options.affection[id])])),names,settings,activities:activities(),catIds:ids.filter(isCat),update:updates.status,
+    state:()=>({mac,options,focus,favorites:Object.fromEntries(ids.map(id=>[id,favorite(options.affection[id])])),names,settings,activities:activities(),catIds:ids.filter(isCat),update:updates.status,
       installation:installation?.status(),display:current()?.active.id,
       displays:areas.map(({id,label,primary})=>({id,label,primary}))})
   })
@@ -579,6 +620,7 @@ function startDesktop(){
     locked=true
     walks.leave()
     for(const pet of pets.values())pet.hide()
+    watchTyping()
   })
   powerMonitor.on('unlock-screen',()=>{
     updates.active()
@@ -608,6 +650,8 @@ else {
     updates?.stop()
     clearInterval(clock)
     clearInterval(desk)
+    clearInterval(making)
+    stopTyping?.()
     for(const pet of pets.values())pet.dispose()
   })
   app.whenReady().then(async()=>{

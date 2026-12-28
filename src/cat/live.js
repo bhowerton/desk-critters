@@ -131,7 +131,8 @@ export class Cat extends Companion {
     const path=plan(this.root,x,yaw,!!wish.trot,{depth,cat:true,pace,strideLength:this.scale/scale})
     // Give the last weight-bearing paw time to complete its step after
     // the body arrives, instead of interpolating four feet into place.
-    this.motion={...path,duration:path.duration+.32/pace,t:-.31,trip,greet,chase,clip,automatic,meeting:wish.meeting}
+    this.motion={...path,duration:path.duration+.32/pace,t:-.31,trip,greet,chase,clip,automatic,meeting:wish.meeting,
+      room:wish.room,home:wish.home}
     this.wish=null
   }
   travel(p,dt,idleTime){
@@ -304,6 +305,7 @@ export class Cat extends Companion {
     this.sinceTouch+=dt
     this.halfWidth=width/2
     const edge=Math.max(4,this.halfWidth-this.edgeMargin)
+    this.keepClear(edge)
     if(this.match?.waiting)return this.together(now)
     if(this.scene?.activity)return this.performActivity(dt)
     if(this.scene)return this.perform(dt)
@@ -314,7 +316,7 @@ export class Cat extends Companion {
       this.seat=Math.max(0,this.seat-1.43*dt*this.pace)
       if(!this.seat&&!this.loaf)this.start(this.wish,edge)
     }
-    if(this.free&&!this.loaf&&t>this.sitAt)this.seat=Math.min(1,this.seat+dt*.98*this.pace)
+    if(this.settled&&!this.loaf&&t>this.sitAt)this.seat=Math.min(1,this.seat+dt*.98*this.pace)
     const idle=this.idle.sample(t)
     const p=fitCat(stand(idle.time),this.id)
     const moving=this.motion?this.travel(p,dt,idle.time):0

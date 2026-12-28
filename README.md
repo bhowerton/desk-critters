@@ -47,7 +47,7 @@ See the [desktop and Studio guide](docs/GUIDE.md) for gestures, keyboard shortcu
 
 ## Privacy
 
-The pets work offline without an account. Desktop update checks contact GitHub. Studio runs entirely offline. The app uses pointer position, local time, display layout, lock state and the time since your last keyboard or mouse input, but not what you type. During window play a small helper reports the front window's rectangle. [Details and settings locations](docs/GUIDE.md#privacy-and-settings)
+The pets work offline without an account. Desktop update checks contact GitHub. Studio runs entirely offline. The app uses pointer position, local time, display layout, lock state and the time since your last keyboard or mouse input, but not what you type. On a Mac it also counts key presses, without seeing which keys, so pets can step aside while you type. You can turn that off. During window play a small helper reports the front window's rectangle. [Details and settings locations](docs/GUIDE.md#privacy-and-settings)
 
 ## Build from source
 

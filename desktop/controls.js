@@ -238,7 +238,7 @@ function syncBehavior(){
     input.parentElement.classList.toggle('override',Object.hasOwn(options.individual[id]??{},field))
   }
 }
-controls.onState(({options:o,focus,favorites,names,catIds,displays,display,update,installation,settings,activities},page)=>{
+controls.onState(({options:o,focus,favorites,names,catIds,displays,display,update,installation,settings,activities,mac},page)=>{
   if(page)show(page)
   if(!$('welcome').hidden)return welcome(names,o)
   options={...o,cats:catIds,favorites,names}
@@ -278,7 +278,8 @@ controls.onState(({options:o,focus,favorites,names,catIds,displays,display,updat
   $('withDog').textContent='With '+name
   $('moveLabel').textContent=multiple?'Move '+name+' to display':'Move to display'
   $('walkRow').hidden=!dogCount
-  for(const key of ['quiet','travel','passThrough'])$(key).checked=o[key]
+  for(const key of ['quiet','travel','passThrough','makeRoom'])$(key).checked=o[key]
+  $('roomRow').hidden=!mac
   $('windows').checked=!o.bottomOnly&&o.windows
   $('windows').disabled=o.bottomOnly
   $('freeHint').hidden=!o.bottomOnly

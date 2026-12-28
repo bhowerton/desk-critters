@@ -229,7 +229,7 @@ async function checkPair({controls,pets,pair,options,changeSetting}){
   app.exit(0)
 }
 
-async function checkBehavior(controls,pet,options,{walks,askWalk,hide,show,menu,breakAt}){
+async function checkBehavior(controls,pet,options,{walks,askWalk,hide,show,menu,breakAt,typed,room,views}){
   const ui=(await controls.open('settings')).webContents
   await click(ui,'#habits summary')
   async function pick(selector,value){
@@ -290,6 +290,22 @@ async function checkBehavior(controls,pet,options,{walks,askWalk,hide,show,menu,
   await wait(()=>!options.affection[pet.id])
   controls.close()
   console.log('Learning a favorite spot and forgetting it passed')
+
+  // Typing in a window that fills the display sends the pet out of the middle.
+  pet.moveToDisplay(pet.active,{x:pet.active.width/2-30,remember:false})
+  await wait(()=>Math.abs((views.get(pet.id)?.x??999)*options.size+30)<3)
+  const full=pet.active
+  typed(1,full)
+  assert.ok(!room.active)
+  typed(3,full)
+  const aside=-full.width*.29
+  await wait(()=>views.get(pet.id).x*options.size<aside)
+  await delay(600)
+  const waiting=await pet.edgeBounds('desktop-room')
+  assert.ok(waiting.right<full.width*.4)
+  room.release()
+  await wait(()=>views.get(pet.id).x*options.size>-60)
+  console.log('Making room while typing passed')
 
   // The timer moves only once a pet has agreed to go.
   const scheduled=breakAt()

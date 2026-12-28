@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- On a Mac, pets in front of your window now walk aside while you type. They come back 10 seconds after you stop. The app counts key presses without seeing which keys, so there's no permission to grant. To keep pets where they are, turn off Settings → More options → Make room while I type.
+
 ## 0.14.0
 
 - Meet Ziggy, a small, shaggy black terrier mix with a brown beard, an underbite and feathery, fringed ears. If you already have a saved selection, add him under Settings → Pets on screen.

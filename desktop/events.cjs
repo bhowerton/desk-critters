@@ -26,6 +26,7 @@ function preferences(raw={}) {
     passThrough:p.passThrough===true,
     quiet:p.quiet===true,
     windows:p.windows!==false,
+    makeRoom:p.makeRoom!==false,
     updates:['install','off'].includes(p.updates)?p.updates:'notify',
     walkHour:p.walkHour===null?null:validHour?minutes/60:18,
     lastWalk:typeof p.lastWalk==='string'?p.lastWalk:''

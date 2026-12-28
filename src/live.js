@@ -128,6 +128,8 @@ export class Companion {
     this.lastVisit=-Infinity
     this.offer=this.offerUntil=this.offerAfter=this.handSpeed=0
     this.dodgeUntil=0
+    // Where to wait while someone types, and where to go afterwards.
+    this.room=null
     this.chaseAfter=roll(32,51)
     this.chaseUntil=0
     this.boredUntil=0
@@ -155,11 +157,12 @@ export class Companion {
   get walkEdge(){return Math.max(this.halfWidth-(this.large?84:68),8)}
   get canReact(){
     const m=this.motion
-    return !this.quiet&&!this.hand&&!this.held&&!this.carry&&!this.wish&&!this.sleep&&!this.staring&&
+    return !this.quiet&&!this.room&&!this.hand&&!this.held&&!this.carry&&!this.wish&&!this.sleep&&!this.staring&&
       !this.scene&&!this.match&&!m?.trip&&!m?.greet&&!m?.chase&&!m?.action&&!m?.clip&&!m?.dodge&&!m?.stop&&
       this.visit<this.time&&this.greeting+2.49<this.time
   }
-  get free(){
+  get free(){return !this.room&&this.settled}
+  get settled(){
     return !this.match&&!this.scene&&!this.motion&&!this.wish&&!this.sleep&&!this.staring&&
       !this.hand&&!this.held&&this.time>=this.settleUntil&&
       this.visit+1.15<this.time&&this.greeting+2.49<this.time
@@ -221,7 +224,7 @@ export class Companion {
     this.deferred=false
     this.nextWalk=this.time+seconds
     const sit=seconds>3.7&&(this.quiet||this.random()<this.habits.sit)
-    this.sitAt=sit?this.time+seconds*this.random(.18,.54):Infinity
+    this.sitAt=this.room?this.time+this.random(.4,1.5):sit?this.time+seconds*this.random(.18,.54):Infinity
   }
   walkPace(){return this.pace*this.random(.91,1.09)*(this.behavior.reduced?.78:1)}
   report(display,width){
@@ -493,6 +496,7 @@ export class Companion {
     if(!held)this.rest(26+this.random(0,5))
     this.pointer=null
     this.trail=null
+    this.room=null
   }
   call(x){
     this.acknowledge()
@@ -517,6 +521,44 @@ export class Companion {
     this.wish={x:clamp(here+sign*114,lo,hi),trot:true,dodge:true}
     this.dodgeUntil=this.time+4
     return true
+  }
+  // Wait at `x` until told otherwise, then go back to the earlier spot.
+  makeRoom(x){
+    if(x!=null){
+      if(!this.room){
+        const here=this.root.origin.x
+        this.room={home:this.motion?.home??this.wish?.home??here}
+        if(this.settled)this.sitAt=Math.min(this.sitAt,this.time+this.random(.4,1.5))
+      }
+      this.room.x=x
+      return
+    }
+    if(!this.room)return
+    const {home}=this.room
+    this.room=null
+    if(this.held||this.hand||this.carry)return
+    if(this.wish?.room)this.wish=null
+    // Leave one at a time instead of all jumping up together.
+    const after=this.time+this.random(.2,2.4)
+    if(!this.wish&&abs(home-(this.motion?.end.origin.x??this.root.origin.x))>30)
+      this.wish={x:home,depth:this.root.origin.z,home,facing:this.facingIn(home),after}
+    else if(!this.motion)this.rest()
+  }
+  // Turn a little towards the viewer on arrival.
+  facingIn(x){return x>this.root.origin.x?this.random(38,64):this.random(116,142)}
+  keepClear(edge){
+    if(!this.room||this.held||this.hand||this.carry||this.wish?.room||this.motion?.room||this.motion?.trip||this.scene?.window)return
+    const x=clamp(this.room.x,-edge,edge)
+    if(abs(x-this.root.origin.x)<15&&!this.match)return
+    // Nobody touched the pet, so this mustn't count as attention.
+    const {sinceTouch}=this
+    this.acknowledge()
+    this.sinceTouch=sinceTouch
+    if(this.scene&&!this.sleep&&!this.scene.interrupted){
+      this.easeOut()
+      this.scene=null
+    }
+    this.wish={x,depth:this.root.origin.z,facing:this.facingIn(x),trot:!this.behavior.reduced,room:true}
   }
   act(action){
     if(Object.hasOwn(catalog.byId,action)){
@@ -620,13 +662,14 @@ export class Companion {
     if(this.territory&&chase)target=clamp(target,this.territory.lo,this.territory.hi)
     const facing=wish.facing??(trip?.axis==='z'?74:greet?(right?48:132):(right?11:169))
     const depth=wish.depth??(chase||dodge?this.root.origin.z:0)
-    const field=this.molly&&!this.quiet&&!greet&&!chase&&!dodge&&!trip&&!wish.meeting
+    const field=this.molly&&!this.quiet&&!greet&&!chase&&!dodge&&!trip&&!wish.meeting&&!wish.room
     const cast=field&&abs(target-here)>183&&!depth&&!this.root.origin.z?
       Math.min(this.roamDepth,abs(target-here)*.068,49):0
     const backing=!!this.match?.swats
     const strideLength=dogStrideLength(this.id,trot)
     this.motion={...plan(this.root,target,facing,!!trot,{depth,cast,backing,pace:this.walkPace(),strideLength}),
-      t:-.27,greet,chase,dodge,trip,field,scent:wish.scent,meeting:wish.meeting,backing}
+      t:-.27,greet,chase,dodge,trip,field,scent:wish.scent,meeting:wish.meeting,backing,
+      room:wish.room,home:wish.home}
     this.wish=null
   }
   begin(action,actionEdge){
@@ -784,6 +827,7 @@ export class Companion {
     const edge=this.walkEdge
     const actionEdge=Math.max(0,this.halfWidth-87)
     const pointer=this.pointer?.until>t ? this.pointer : null
+    this.keepClear(edge)
     if(this.match?.waiting)return this.together(now)
     if(this.scene?.activity)return this.performActivity(dt)
     if(this.scene)return this.cinematic(dt,edge)
@@ -820,7 +864,7 @@ export class Companion {
       }
       return nap
     }
-    if(!this.motion&&!this.wish&&!this.hand&&!this.held&&!this.staring){
+    if(!this.motion&&!this.wish&&!this.hand&&!this.held&&!this.staring&&!this.room){
       if(this.alone>((this.sleepy?32:this.morning?69:49)+(this.molly?17:this.lady?-7:0))*this.napDelay) {
         this.wish={action:'nap',automatic:true}
       } else if(this.free&&!this.quiet&&this.behavior.toys&&!this.behavior.reduced&&t>=this.nextPoint){

@@ -21,7 +21,7 @@ function init(bridge) {
   const stage=makeStage(canvas,{transparent:true,density:.22,dog})
   const gl=canvas.getContext('webgl2')
   const live=cat?new Cat(dog,seed):new Companion(dog,seed)
-  let paired=false,reportAt=0
+  let paired=false,watched=false,reportAt=0
   let scale=1.08,width,height,pixels,field=false
   let paused=false,last=0,hit=false,mouse={x:-1,y:-1}
   let box,points,dragging=false,passThrough=false,overSince=null,menuUntil=0
@@ -280,6 +280,7 @@ function init(bridge) {
     } else if(name==='clock'){
       live.setClock(data.hour,data.walkHour)
       live.quiet=data.quiet
+      watched=data.makeRoom
       live.windows=data.windows&&!bottomOnly
       live.configure(data.behavior)
       live.favoriteSpot=data.favorite
@@ -294,6 +295,7 @@ function init(bridge) {
       if(passThrough){toss();release();accept(false)}
     } else if(name==='menu')menuUntil=data?live.time+60:0
     else if(name==='present')live.present(data)
+    else if(name==='room')live.makeRoom(data)
     else if(name==='window')bounds=data
     else if(name==='break'){
       if(live.free&&!live.quiet&&!mess&&live.behavior.bathroom!=='off'&&live.sinceTouch<26){
@@ -411,7 +413,7 @@ function init(bridge) {
       const depth=live.root.origin.z
       const state=live.update(dt,area.width/scale,Date.now()/1000)
       playSound()
-      if(paired&&now>=reportAt){
+      if((paired||watched)&&now>=reportAt){
         bridge.report(live.report(area.id,area.width/scale))
         reportAt=now+(live.match?90:260)
       }
