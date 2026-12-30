@@ -71,6 +71,7 @@ function tick(){
   const {walkHour,windows,quiet,passThrough,makeRoom}=options
   for(const pet of pets.values())if(pet.visible){
     pet.command('clock',{hour:smoke?12:timeOfDay(date),walkHour,windows:windows&&!options.bottomOnly,quiet,passThrough,makeRoom:makeRoom&&(mac||smoke),
+      saving:!smoke&&powerMonitor.isOnBatteryPower(),
       behavior:forPet(options,pet.id),favorite:favorite(options.affection[pet.id])})
   }
   // Schedule only one break across the household, including on multi-display setups.
@@ -615,6 +616,7 @@ function startDesktop(){
   updates.start()
   powerMonitor.on('resume',()=>{updates.active();updates.tick()})
   for(const change of ['display-metrics-changed','display-added','display-removed'])screen.on(change,refreshDisplays)
+  for(const change of ['on-battery','on-ac'])powerMonitor.on(change,tick)
   powerMonitor.on('lock-screen',()=>{
     stopPlay()
     locked=true

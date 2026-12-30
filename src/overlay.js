@@ -4,6 +4,7 @@ import { Cat } from './cat/live.js'
 import { clipsForCat } from './cat/scenes.js'
 import { clamp, smooth, mix } from './math.js'
 import { bindPetting,targets } from './interaction.js'
+import { Pace,full,gentle } from './pace.js'
 import { clips } from './clips.js'
 import placementMath from '../desktop/placement.cjs'
 import roster from '../desktop/roster.cjs'
@@ -21,9 +22,11 @@ function init(bridge) {
   const stage=makeStage(canvas,{transparent:true,density:.22,dog})
   const gl=canvas.getContext('webgl2')
   const live=cat?new Cat(dog,seed):new Companion(dog,seed)
+  const pace=new Pace(stage.dog)
   let paired=false,watched=false,reportAt=0
   let scale=1.08,width,height,pixels,field=false
   let paused=false,last=0,hit=false,mouse={x:-1,y:-1}
+  let step=full,timer=null,waiting=false,redraw=true,probe=true,solid=false,saving=false
   let box,points,dragging=false,passThrough=false,overSince=null,menuUntil=0
   let edge=null,bounds=null,reminder=null
   let area,areas=[],bottomOnly=true,travel=true,cursorId,previousId
@@ -99,9 +102,15 @@ function init(bridge) {
     canvas.style.width=width+'px'
     canvas.style.height=height+'px'
     stage.resize(width,height,pixels)
+    redraw=true
   }
   resize()
-  window.onresize=()=>{if(pixels!==Math.min(devicePixelRatio,2))resize()}
+  window.onresize=()=>{
+    if(pixels!==Math.min(devicePixelRatio,2))resize()
+    // The strip can change height without any change to the pet.
+    redraw=true
+    wake()
+  }
   const worldX=x=>(x-area.width*.5)/scale
   const pointerX=()=>worldX(clamp(mouse.x,0,area.width))
   function useArea(next){
@@ -217,6 +226,7 @@ function init(bridge) {
     },
     hold(pressed,e,carried){
       dragging=pressed
+      wake()
       if(pressed)grip={x:e.clientX-box.left-width/2,y:e.clientY-box.top-height}
       if(carried)bridge.drag(null)
       canvas.style.cursor=pressed?'grabbing':'grab'
@@ -238,8 +248,16 @@ function init(bridge) {
     if(Math.hypot(x-mouse.x,y-mouse.y)>4)overSince=null
     mouse={x,y}
     live.watch(worldX(x),(innerHeight+shiftY-y)/scale-13,moved&&!edge&&!dragging)
+    // Answer a pointer over the pet without waiting for the next look.
+    probe=true
+    if(inside())wake()
   })
   bridge.onCommand(({name,data})=>{
+    // Routine news about the household can wait for the next look.
+    if(!['neighbor','territory','clock','present','pair'].includes(name)){
+      redraw=true
+      wake()
+    }
     if(name==='pause'){
       paused=true
       menuUntil=0
@@ -286,6 +304,7 @@ function init(bridge) {
       live.favoriteSpot=data.favorite
       if(live.quiet||!live.behavior.sound)sound?.pause()
       passThrough=data.passThrough
+      saving=!!data.saving
       live.autoStare=!passThrough&&live.behavior.follow!=='off'&&!live.behavior.reduced
       if(live.quiet)reminder=ask=null
       if((live.quiet||!live.autoStare)&&live.staring&&live.autoAttention){
@@ -374,17 +393,29 @@ function init(bridge) {
     return result
   }
 
+  function inside(){
+    if(!box||passThrough)return false
+    const {x,y}=local(mouse.x,mouse.y)
+    return x>=0&&x<box.maxX&&y>=0&&y<box.maxY
+  }
   // Sample our own transparent render target, respecting both occlusion
   // and reflection. Pass clicks through while getting out of the way.
-  function target() {
-    let over=false
-    const {x,y}=local(mouse.x,mouse.y)
-    if(!passThrough&&live.time>live.dodgeUntil&&x>=0&&x<box.maxX&&y>=0&&y<box.maxY){
-      const px=Math.min(canvas.width-1,Math.floor(x*pixels))
-      const py=Math.max(0,canvas.height-1-Math.floor(y*pixels))
-      gl.readPixels(px,py,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel)
-      over=pixel[3]>212
+  // The pixels are only there to read straight after drawing. Between
+  // drawings neither the pet nor the pointer has moved, so the answer stands.
+  function target(drawn) {
+    const near=inside()
+    if(drawn){
+      solid=false
+      if(near){
+        const {x,y}=local(mouse.x,mouse.y)
+        const px=Math.min(canvas.width-1,Math.floor(x*pixels))
+        const py=Math.max(0,canvas.height-1-Math.floor(y*pixels))
+        gl.readPixels(px,py,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel)
+        solid=pixel[3]>212
+      }
+      probe=false
     }
+    let over=near&&solid&&live.time>live.dodgeUntil
     if(over&&!dragging&&live.time>=menuUntil&&!live.offering&&live.free&&!live.quiet&&!live.behavior.reduced){
       overSince??=live.time
       if(live.time-overSince>1.08&&live.scoot(pointerX()))over=false
@@ -396,14 +427,35 @@ function init(bridge) {
     })
     accept(!!throwing||over||button)
   }
-  const draw=now=>{
-    const idle=live.sleep>7.55&&!live.wake
-    const dreaming=idle&&(live.sleep-7.55)%27.4<6.33
-    const fast=live.motion||live.scene&&!idle||live.match||live.wake||live.wish||dragging||live.carry||live.affection>.05
-    const step=fast?1000/60:idle&&!dreaming?1000/12:1000/30
-    if(area&&!paused&&now-last>=step-1.5){
+  // Sleep between looks rather than waking for every refresh of the display.
+  function next(){
+    if(!area||paused){
+      waiting=true
+      return
+    }
+    // Fast frames line up with the display. Slow ones needn't, and asking
+    // for the next refresh wakes the graphics process even with nothing new.
+    const synced=step<gentle||document.hidden
+    const wait=last+step*1000-performance.now()-(synced?5:0)
+    if(synced&&wait<7)requestAnimationFrame(draw)
+    else timer=setTimeout(()=>{
+      timer=null
+      if(synced)requestAnimationFrame(draw)
+      else draw(performance.now())
+    },wait)
+  }
+  function wake(){
+    step=Math.min(step,gentle)
+    if(timer===null&&!waiting)return
+    clearTimeout(timer)
+    timer=null
+    waiting=false
+    requestAnimationFrame(draw)
+  }
+  function draw(now){
+    if(area&&!paused&&now-last>=step*1000-1.5){
       if(pixels!==Math.min(devicePixelRatio,2))resize()
-      const dt=clamp((now-last)/1000,0,.105)
+      const dt=clamp((now-last)/1000,0,.15)
       last=now
       if(reminder&&!dragging&&!live.carry&&!live.scene&&!live.wish&&!live.match){
         live.act('leash')
@@ -425,6 +477,7 @@ function init(bridge) {
         displayId=area.id
         const bounds=strip(area,offset)
         shiftY=area.y+area.height-offset-bounds.y-bounds.height
+        redraw=true
         if(!live.held)bridge.position(displayId,offset)
       }
       const {cue}=state
@@ -437,15 +490,26 @@ function init(bridge) {
       updateMess()
       const x=state.root.origin.x
       updateAsk(x)
-      stage.draw(state,{x,y:64,z:state.root.origin.z,height:158,width:span,elevation:pitch})
-      points=targets(stage,state.pose,width,height)
-      box=placement(state)
-      const dy=box.top-(innerHeight-height)
-      canvas.style.transform='translate3d('+box.left+'px,'+dy+'px,0)'+(box.reverse?' scaleX(-1)':'')
-      canvas.style.clipPath=edge?'inset(0 '+(width-box.maxX)+'px '+(height-box.maxY)+'px 0)':'none'
-      target()
+      stage.prepare(state,{x,y:64,z:state.root.origin.z,height:158,width:span,elevation:pitch})
+      pace.measure(state.pose,scale,dt,pitch)
+      const held=dragging||!!live.carry||live.affection>.05
+      const brisk=!!(live.motion?.trot||live.match||cue||state.extra||edge)
+      const busy=held||brisk||!!(live.motion||live.wake||live.wish)
+      step=pace.step({held,brisk,busy,saving,scene:!!live.scene&&!live.sleep})
+      const drawn=busy||redraw||pace.stale||probe&&inside()
+      if(drawn){
+        redraw=false
+        stage.render()
+        pace.drawn()
+        points=targets(stage,state.pose,width,height)
+        box=placement(state)
+        const dy=box.top-(innerHeight-height)
+        canvas.style.transform='translate3d('+box.left+'px,'+dy+'px,0)'+(box.reverse?' scaleX(-1)':'')
+        canvas.style.clipPath=edge?'inset(0 '+(width-box.maxX)+'px '+(height-box.maxY)+'px 0)':'none'
+      }
+      target(drawn)
     }
-    requestAnimationFrame(draw)
+    next()
   }
   draw(1000/30)
   bridge.ready()

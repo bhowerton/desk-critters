@@ -211,7 +211,9 @@ function compose(scene,t,id) {
 }
 
 export function makeStage(canvas,{transparent=false,density=1,movie=false,dog='stella'}={}) {
-  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:transparent,preserveDrawingBuffer:movie})
+  // On a laptop with two graphics chips, the desktop pets use the frugal one.
+  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:transparent,preserveDrawingBuffer:movie,
+    powerPreference:transparent?'low-power':'default'})
   const scene=new THREE.Scene()
   const camera=new THREE.PerspectiveCamera(16,1,1,1200)
   const cast=new Map()
@@ -244,7 +246,8 @@ export function makeStage(canvas,{transparent=false,density=1,movie=false,dog='s
     renderer.setPixelRatio(pixelRatio)
     renderer.setSize(width,height,false)
   }
-  function draw(states,view,angle=0){
+  // Posing is cheap next to drawing. The overlay checks the pose first.
+  function prepare(states,view,angle=0){
     const {x,y,z,height,elevation}=view
     if(view.viewport){
       const {left,top,width,height}=view.viewport
@@ -257,9 +260,14 @@ export function makeStage(canvas,{transparent=false,density=1,movie=false,dog='s
     camera.updateProjectionMatrix()
     camera.position.set(x,y+distance*Math.sin(rad*elevation),z+distance*Math.cos(rad*elevation))
     camera.lookAt(x,y,z)
+    camera.updateMatrixWorld()
     for(const {model,shadow,props} of cast.values())model.group.visible=shadow.plane.visible=props.visible=false
     for(const state of Array.isArray(states)?states:[states])place(state,angle)
-    renderer.render(scene,camera)
+  }
+  const render=()=>renderer.render(scene,camera)
+  function draw(...shot){
+    prepare(...shot)
+    render()
   }
   function place({pose,root,cue,extra,id=dog},angle){
     const {model,shadow,props,size,updateProps,showToy}=actor(id)
@@ -288,5 +296,5 @@ export function makeStage(canvas,{transparent=false,density=1,movie=false,dog='s
       cue:cue&&{...cue,offset:(cue.offset||0)/size,origin:cue.origin?.clone().divideScalar(size)}},camera)
     showToy(extra)
   }
-  return {resize,draw,camera,scene,get dog(){return actor(dog).model},model:id=>actor(id).model}
+  return {resize,prepare,render,draw,camera,scene,get dog(){return actor(dog).model},model:id=>actor(id).model}
 }

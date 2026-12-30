@@ -7,12 +7,33 @@ const roster=require('./roster.cjs')
 const {strip,dragSpot,saveSpot,restoreSpot}=require('./placement.cjs')
 const mac=process.platform==='darwin'
 
+// All the pets share one look at the pointer. Look less often once it has
+// been still for a second, so the computer can rest between looks.
+const watchers=new Map()
+let watching=null,movedAt=0,seen=null
+function look(){
+  const point=screen.getCursorScreenPoint(),now=Date.now()
+  if(point.x!==seen?.x||point.y!==seen.y){
+    seen=point
+    movedAt=now
+  }
+  for(const follow of [...watchers.keys()])follow()
+  schedule()
+}
+function schedule(){
+  clearTimeout(watching)
+  watching=null
+  if(!watchers.size)return
+  const held=[...watchers.values()].some(Boolean)
+  watching=setTimeout(look,held?1000/60:Date.now()-movedAt<1000?1000/30:100)
+}
+
 // One small transparent strip per pet. Native mouse capture, display
 // coordinates and window tracking belong exclusively to that strip.
 function createPet(id,host){
 const {smoke,options,areas,save,controls,menu,fail,refreshDisplays,updateAreas,setMovement}=host
 const spotKey=roster.spotKey(id)
-let win,interval,lastPointer,stopBounds
+let win,lastPointer,stopBounds
 let hit=false,grabbed=false,ignoring=true,hidden=true,ready=false,edge=null
 let active,offset=0,grip=null
 
@@ -142,8 +163,9 @@ function cursor(){
   return {...point,id:areas.length===1?active.id:screen.getDisplayNearestPoint(point).id}
 }
 function pollPointer(){
-  clearInterval(interval)
-  if(!smoke&&!hidden)interval=setInterval(pointer,1000/(grip?60:30))
+  if(smoke||hidden)watchers.delete(pointer)
+  else watchers.set(pointer,!!grip)
+  schedule()
 }
 function pointer(){
   if(hidden||!ready||win.isDestroyed()) return
@@ -511,7 +533,7 @@ return {
   get held(){return grabbed||!!grip},
   get win(){return win},get ready(){return ready},checkFrame,
   updateClicks:()=>ignoreClicks(options.passThrough||!hit||hidden),
-  dispose(){clearInterval(interval);stopBounds?.()}
+  dispose(){watchers.delete(pointer);schedule();stopBounds?.()}
 }
 }
 

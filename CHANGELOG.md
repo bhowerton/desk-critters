@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Pets are much easier on your computer, using a third to a half less processor time in our tests. Resting and sleeping pets redraw only when something visibly moves, and the app no longer wakes for every refresh of the screen.
+- On battery power, trots and games run at half the frame rate to save energy. A pet you're holding or petting stays smooth.
+
 ## 0.15.0
 
 - On a Mac, pets in front of your window now walk aside while you type. They come back 10 seconds after you stop. The app counts key presses without seeing which keys, so there's no permission to grant. To keep pets where they are, turn off Settings → More options → Make room while I type.
