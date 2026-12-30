@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.16.0
 
 - Pets are much easier on your computer, using a third to a half less processor time in our tests. Resting and sleeping pets redraw only when something visibly moves, and the app no longer wakes for every refresh of the screen.
 - On battery power, trots and games run at half the frame rate to save energy. A pet you're holding or petting stays smooth.
